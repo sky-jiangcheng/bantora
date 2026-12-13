@@ -9,7 +9,7 @@
 
 ## 0. 摘要
 
-当前代码是**六边形 + Actor**：UI / CLI → `opensay-app`（`CoachService` + `CoachActor`）→ `opensay-core`，`model` 与 `store` 作为适配器挂在 app 外侧。核心逻辑零 GUI 依赖，`core` 的 73 个测试可秒级验证。
+当前代码是**六边形 + Actor**：UI → `opensay-app`（`CoachService` + `CoachActor`）→ `opensay-core`，`model` 与 `store` 作为适配器挂在 app 外侧。核心逻辑零 GUI 依赖，`core` 的 73 个测试可秒级验证。
 
 Phase 0–3 已全部落地：模型客户端、SQLite 持久化、Actor 串行、统一错误域、评测 CLI、TTS / ASR 与局域网只读同步。下面保留原迁移计划作为设计依据；与实现不一致处，以代码为准。
 
@@ -20,9 +20,9 @@ Phase 0–3 已全部落地：模型客户端、SQLite 持久化、Actor 串行�
 ### 1.1 分层
 
 ```text
-桌面 App（Tauri + TS） / CLI（行模式）
-        │ invoke / 斜杠命令
-src-tauri/commands.rs（薄壳） · cli/commands.rs
+桌面 App（Tauri + TS）
+        │ invoke
+src-tauri/commands.rs（薄壳）
         │
 opensay-app：CoachService + CoachActor（mpsc 串行）
         ├── opensay-model：OpenAI 兼容 + SSE + 重试
@@ -39,7 +39,6 @@ opensay-app：CoachService + CoachActor（mpsc 串行）
 | `store/` | SQLite 仓储：sessions / turns / messages / scores | 状态推进 |
 | `app/` | `CoachService` 编排、`CoachActor` 独占状态、落库回滚 | UI 文案、命令解析 |
 | `src-tauri/` | 命令转发、事件推送、局域网只读服务 | 业务规则 |
-| `cli/` | 斜杠命令、行模式渲染 | 业务规则 |
 | `frontend/` | 渲染、输入、调用命令、类型镜像 | 判定业务状态 |
 
 ### 1.3 依赖方向

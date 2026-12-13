@@ -236,7 +236,7 @@ export const zh = {
   'settings.cardRole': '对话角色',
   'settings.cardRoleDesc': '换个人陪你练：语气、话题、开场都会跟着换。',
   'settings.cardProfile': '我的成长',
-  'settings.cardProfileDesc': '等级看累计总分，奖牌看每一轮的成绩。',
+  'settings.cardProfileDesc': '等级看累计总分，通关次数解锁新角色。',
   'settings.instant': '即时生效',
   'settings.theme': '主题',
   'settings.uiLang': '界面语言',

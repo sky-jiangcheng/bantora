@@ -9,7 +9,7 @@
 
 ## 0. Summary
 
-The current code is **hexagonal + Actor**: UI / CLI → `opensay-app` (`CoachService` + `CoachActor`) → `opensay-core`, with `model` and `store` attached outside the app as adapters. Core logic has zero GUI dependencies, and the 73 tests in `core` can be verified in seconds.
+The current code is **hexagonal + Actor**: UI → `opensay-app` (`CoachService` + `CoachActor`) → `opensay-core`, with `model` and `store` attached outside the app as adapters. Core logic has zero GUI dependencies, and the 73 tests in `core` can be verified in seconds.
 
 Phases 0–3 have all landed: model client, SQLite persistence, Actor serialization, unified error domain, evaluation CLI, TTS / ASR, and read-only LAN sync. The original migration plan is kept below as the design basis; where it differs from the implementation, the code is authoritative.
 
@@ -20,9 +20,9 @@ Phases 0–3 have all landed: model client, SQLite persistence, Actor serializat
 ### 1.1 Layering
 
 ```text
-Desktop App (Tauri + TS) / CLI (line mode)
-        │ invoke / slash commands
-src-tauri/commands.rs (thin shell) · cli/commands.rs
+Desktop App (Tauri + TS)
+        │ invoke
+src-tauri/commands.rs (thin shell)
         │
 opensay-app: CoachService + CoachActor (mpsc serialization)
         ├── opensay-model: OpenAI-compatible + SSE + retry
@@ -39,7 +39,6 @@ opensay-app: CoachService + CoachActor (mpsc serialization)
 | `store/` | SQLite repository: sessions / turns / messages / scores | State advancement |
 | `app/` | `CoachService` orchestration, `CoachActor` exclusive state, persistence rollback | UI copy, command parsing |
 | `src-tauri/` | Command forwarding, event push, read-only LAN service | Business rules |
-| `cli/` | Slash commands, line-mode rendering | Business rules |
 | `frontend/` | Rendering, input, command invocation, type mirror | Deciding business state |
 
 ### 1.3 Dependency Direction

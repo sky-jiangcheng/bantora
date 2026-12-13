@@ -5,8 +5,12 @@
  * - **奖牌**看单次得分：达到放行线给皇冠，之后按分数档给金 / 银 / 铜；
  * - **等级**看累计总分：每 100 分升一级；
  * - **通关**指这一轮被放行（自动放行或达标），拿到的是皇冠。
+ *
+ * 累计展示只留通关数：金 / 银 / 铜是没过关时的安慰分，攒着没有用途，
+ * 摆四枚徽章只会让人分不清哪枚有用。通关数拿来解锁陪练角色。
  */
 import type { ProgressScore, Verdict } from '../types/desktop';
+import type { RoleId } from '../types/config';
 
 /** 奖牌档位。皇冠最高，其次金、银、铜。 */
 export type MedalTier = 'crown' | 'gold' | 'silver' | 'bronze' | 'none';
@@ -73,11 +77,9 @@ export function toNextLevel(totalScore: number): number {
   return inLevel === 0 ? LEVEL_STEP : LEVEL_STEP - inLevel;
 }
 
-/** 一次练习的战绩：等级、奖牌收集、最好成绩。 */
+/** 一次练习的战绩：等级、通关数、最好成绩。 */
 export interface Awards {
   level: number;
-  /** 每一档奖牌拿到几次，按 crown → bronze 排列。 */
-  medals: Record<Exclude<MedalTier, 'none'>, number>;
   /** 历史最高分。 */
   best: number;
   /** 拿到过皇冠的次数，也就是通关次数。 */
@@ -85,12 +87,32 @@ export interface Awards {
   total: number;
 }
 
-const EMPTY_MEDALS: Record<Exclude<MedalTier, 'none'>, number> = {
-  crown: 0,
-  gold: 0,
-  silver: 0,
-  bronze: 0,
+/** 陪练角色解锁所需的通关次数。老师一直可用，其余按难度递增。 */
+export const ROLE_UNLOCK_AT: Record<RoleId, number> = {
+  teacher: 0,
+  classmate: 1,
+  mum: 3,
+  dad: 6,
+  friend: 10,
 };
+
+/** 角色是否解锁：当前在用的一直算解锁，避免配置里选着却被锁住的矛盾。 */
+export function isRoleUnlocked(role: RoleId, crowns: number, current: RoleId): boolean {
+  return role === current || crowns >= ROLE_UNLOCK_AT[role];
+}
+
+/** 下一个待解锁角色；全解锁返回 null。顺序即界面上的角色顺序。 */
+export function nextUnlock(
+  crowns: number,
+  current: RoleId,
+  roles: readonly RoleId[],
+): { role: RoleId; need: number } | null {
+  for (const role of roles) {
+    if (isRoleUnlocked(role, crowns, current)) continue;
+    return { role, need: ROLE_UNLOCK_AT[role] - crowns };
+  }
+  return null;
+}
 
 /**
  * 从历史打分汇总奖牌与等级。
@@ -102,30 +124,13 @@ export function awardsFrom(
   scores: ProgressScore[],
   passLine = 85,
 ): Awards {
-  const medals = { ...EMPTY_MEDALS };
   let total = 0;
   let best = 0;
+  let crowns = 0;
   for (const s of scores) {
     total += s.total;
     if (s.total > best) best = s.total;
-    const tier: MedalTier = isCleared(s.verdict, s.total, passLine)
-      ? 'crown'
-      : medalBelowPass(s.total);
-    if (tier !== 'none') medals[tier] += 1;
+    if (isCleared(s.verdict, s.total, passLine)) crowns += 1;
   }
-  return {
-    level: levelFor(total),
-    medals,
-    best,
-    crowns: medals.crown,
-    total,
-  };
+  return { level: levelFor(total), best, crowns, total };
 }
-
-/** 奖牌档位从高到低的顺序，界面按这个顺序摆。 */
-export const MEDAL_ORDER: Array<Exclude<MedalTier, 'none'>> = [
-  'crown',
-  'gold',
-  'silver',
-  'bronze',
-];

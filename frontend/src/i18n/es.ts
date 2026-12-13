@@ -235,7 +235,7 @@ export const es: Record<keyof typeof zh, string> = {
   'settings.cardRole': 'Compañero de práctica',
   'settings.cardRoleDesc': 'Al cambiar de persona cambian el tono, los temas y la primera frase.',
   'settings.cardProfile': 'Tu progreso',
-  'settings.cardProfileDesc': 'Los niveles salen de la puntuación total; las medallas, de cada ronda.',
+  'settings.cardProfileDesc': 'Los niveles salen de la puntuación total; cada ronda superada desbloquea compañeros.',
   'settings.instant': 'Al instante',
   'settings.theme': 'Tema',
   'settings.uiLang': 'Idioma de la interfaz',

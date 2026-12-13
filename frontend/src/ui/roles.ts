@@ -10,8 +10,9 @@
 import type { RoleId, RoleInfo } from '../types/config';
 import type { MascotName } from '../mascots';
 import { mascotImg } from '../mascots';
-import { store } from '../state/store';
+import { store, thresholds } from '../state/store';
 import { api } from '../bridge';
+import { ROLE_UNLOCK_AT, awardsFrom, isRoleUnlocked } from '../lib/awards';
 import { t } from '../i18n';
 import { el } from '../lib/dom';
 
@@ -83,6 +84,11 @@ export function currentRole(): RoleId {
   return role && ROLES.some((r) => r.id === role) ? role : 'teacher';
 }
 
+/** 当前通关数：解锁判断的唯一口径。 */
+function currentCrowns(): number {
+  return awardsFrom(store.progress?.scores ?? [], thresholds(store.config).confirm).crowns;
+}
+
 export function roleView(id: RoleId): RoleView {
   return ROLES.find((r) => r.id === id) ?? ROLES[0];
 }
@@ -129,22 +135,32 @@ export function roleRelation(id?: RoleId): string {
  */
 export function rolePicker(): HTMLElement {
   const current = currentRole();
+  const crowns = currentCrowns();
   const picker = el('div', 'role-picker');
   picker.setAttribute('role', 'radiogroup');
   picker.setAttribute('aria-label', t('role.pickLabel'));
   for (const view of ROLES) {
     const active = view.id === current;
-    const btn = el('button', `role-btn${active ? ' active' : ''}`);
+    const unlocked = isRoleUnlocked(view.id, crowns, current);
+    const btn = el('button', `role-btn${active ? ' active' : ''}${unlocked ? '' : ' is-locked'}`);
     btn.type = 'button';
     btn.setAttribute('role', 'radio');
     btn.setAttribute('aria-checked', String(active));
-    btn.title = t(view.nameKey);
+    btn.title = unlocked
+      ? t(view.nameKey)
+      : t('role.locked', { need: String(ROLE_UNLOCK_AT[view.id] - crowns) });
     const art = el('span', 'role-btn-art');
     art.innerHTML = mascotImg(view.avatar);
     btn.append(art);
     btn.append(el('span', 'role-btn-name', t(view.nameKey)));
+    if (!unlocked) {
+      btn.append(
+        el('span', 'role-btn-lock', t('role.locked', { need: String(ROLE_UNLOCK_AT[view.id] - crowns) })),
+      );
+    }
     btn.addEventListener('click', () => {
       if (view.id === currentRole()) return;
+      if (!isRoleUnlocked(view.id, currentCrowns(), currentRole())) return;
       void setCurrentRole(view.id);
     });
     picker.append(btn);
@@ -161,6 +177,7 @@ export function rolePicker(): HTMLElement {
  */
 export async function setCurrentRole(role: RoleId): Promise<void> {
   if (!ROLES.some((r) => r.id === role)) return;
+  if (!isRoleUnlocked(role, currentCrowns(), currentRole())) return;
   if (store.config) store.config.app.role = role;
   document.dispatchEvent(new CustomEvent('opensay:role-change', { detail: role }));
   try {

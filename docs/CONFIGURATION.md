@@ -2,7 +2,7 @@
 
 > **English** · [简体中文](CONFIGURATION.zh-CN.md)
 
-OpenSay's desktop app, CLI, and LAN sync share the same configuration contract.
+OpenSay's desktop app and LAN sync share the same configuration contract.
 
 > Authoritative definition: [`config.schema.json`](../config.schema.json) · TS mirror: [`frontend/src/config/schema.ts`](../frontend/src/config/schema.ts) · Rust implementation: [`core/src/config.rs`](../core/src/config.rs)
 
@@ -16,7 +16,7 @@ OpenSay's desktop app, CLI, and LAN sync share the same configuration contract.
 | Master key | `~/.config/opensay/master.key` (permissions 600) |
 | Session database | Specified by `persistence.db_path`, default `~/Library/Application Support/opensay/coach.db` |
 
-The desktop app persists immediately after saving, while the CLI takes effect on the next launch; the same applies in reverse. If the configuration fails to load, the app starts with the default configuration instead of crashing.
+The desktop app persists immediately after saving. If the configuration fails to load, the app starts with the default configuration instead of crashing.
 
 ---
 

@@ -482,7 +482,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
               <div class="card-head">
                 <div>
                   <h4 class="card-title" data-i18n="settings.cardProfile">我的成长</h4>
-                  <p class="card-desc" data-i18n="settings.cardProfileDesc">等级看累计总分，奖牌看每一轮的成绩。</p>
+                  <p class="card-desc" data-i18n="settings.cardProfileDesc">等级看累计总分，通关次数解锁新角色。</p>
                 </div>
               </div>
               <div class="card-body" id="settings-profile"></div>

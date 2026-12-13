@@ -43,7 +43,7 @@ Rules:
 3. Every transition records a `Transition` (seq / action / target state / score / verdict / description), which can drive UI animations and debug replay;
 4. Illegal transitions return an error directly and never silently change state.
 
-Implementation: `core/src/state.rs`; both the desktop app and the CLI only consume `MachineSnapshot` and never make verdicts on their own.
+Implementation: `core/src/state.rs`; the desktop app only consumes `MachineSnapshot` and never makes verdicts on its own.
 
 ---
 
@@ -82,9 +82,9 @@ Both are stored with the score, so **older records can still be copied**. The "c
 | Restore | Rebuild the state machine from the database and replay the conversation, scorecard, and trail |
 | Review | `analyze_session`: break a whole conversation down into highlights, problems (with better phrasings) and next steps |
 | Mode badge | Every session says whether it is practice, boost, or translate; opening one switches the UI back to that mode |
-| Score | Every session carries its latest score (`last_score`); the list shows "score · partner · time" on a second line, and the CLI `/sessions` prints the same |
+| Score | Every session carries its latest score (`last_score`); the list shows "score · partner · time" on a second line |
 
-The desktop app operates in the left sidebar; the CLI equivalents are `/sessions` `/pick` `/pin` `/rename` `/delete` `/export` `/restore`.
+All session operations live in the left sidebar.
 
 ---
 
@@ -96,7 +96,7 @@ Three sub-tabs live together in the main-area **Insights** view (switched from t
 - **Progress**: sessions, scoring count, average, best and pass rate; a 14-day daily-average bar chart; per-dimension averages; recent hints from Yi (each can be pasted into the input). Supports "back up all sessions" and refresh.
 - **Assessment**: the level card, collapsed to one line by default, refreshable by hand (it also refreshes on an interval, and fails silently at startup); the recommended partner and topics apply with one click.
 
-Commands: `list_mistakes` / `low_score_turns` / `progress_overview` / `assess_level`; CLI: `/review`.
+Commands: `list_mistakes` / `low_score_turns` / `progress_overview` / `assess_level`.
 
 ---
 
@@ -125,7 +125,7 @@ Commands: `list_mistakes` / `low_score_turns` / `progress_overview` / `assess_le
 
 **The two modes are two separate conversations**: the mode lives on the session (`sessions.mode`), so switching modes restores that mode's most recent session and never carries the previous context over. Every row in the session list carries a mode badge.
 
-The desktop input area switches between "Practice partner / Boost / Translate"; the CLI uses `/chat`.
+The desktop input area switches between "Practice partner / Boost / Translate".
 
 ---
 

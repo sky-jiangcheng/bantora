@@ -1,7 +1,7 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/opensay-icon.svg" width="96" alt="OpenSay" /></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/opensay-icon-v2.svg" width="96" alt="OpenSay" /></a>
 </p>
 
 <h1 align="center">OpenSay 开口</h1>
@@ -9,7 +9,7 @@
 <p align="center">
   <b>本地优先的口语表达陪练：英语 / 日语 / 德语 / 西班牙语。</b><br/>
   设定一个话题 → 开口回答 → 模型按目标语言的 rubric 打分并给出升级表达 → 教练直接接着往下聊。<br/>
-  桌面 App 与 CLI 共用同一份本地配置和 SQLite 会话库；模型可以跑在 Ollama，也可以接任意 OpenAI 兼容服务。<br/>
+  本地配置与 SQLite 会话库都放在自己机器上；模型可以跑在 Ollama，也可以接任意 OpenAI 兼容服务。<br/>
   英语是实测基线；日语 / 德语 / 西班牙语已全链路可用，但仍是 🧪 未实测状态。
 </p>
 
@@ -42,16 +42,15 @@
 | 🗣️ **只输入不输出**：背单词、看范文，临场还是开不了口。 | **强制输出闭环**：每轮必须提交回答，提交一次教练就给出打分、升级表达与点评，然后直接续聊。 |
 | 🎯 **评分是黑盒**：只给一个总分，不知道错在哪、怎么改。 | **可解释打分**：目标语言的四维 rubric（英语为语法 / 用词地道性 / 句式多样性 / 连贯性），带权重、评语与改进建议。 |
 | 🔒 **数据默认上云**：练习记录、口音、API Key 都交给第三方。 | **本地优先**：默认 Ollama + SQLite；API Key 加密落盘；局域网同步只返回剥离密钥的只读快照。 |
-| 🧩 **桌面和 CLI 各一套**：配置、会话、判定规则到处漂移。 | **一套内核**：业务规则只在 `core/`，桌面 App、CLI、评测 CLI 共用同一份实现与配置。 |
+| 🧩 **多个入口各一套**：配置、会话、判定规则到处漂移。 | **一套内核**：业务规则只在 `core/`，桌面 App 与评测 CLI 共用同一份实现与配置。 |
 
 ---
 
-## 三个入口，一套内核
+## 两个入口，一套内核
 
 | 入口 | 适合 | 能做什么 |
 | :--- | :--- | :--- |
 | **桌面 App** | 日常练习 | 对话 / 轨迹 / 洞察三视图、按语言的评分卡、带分数的会话列表、搜索与置顶、错题 / 进步 / 评估、助力、翻译模式、TTS 朗读、语音输入、局域网只读同步。 |
-| **CLI** | 管道 / 无 GUI 环境 | 只有轻量行模式：`/sessions` `/restore` `/review` `/trail` `/chat` 等会话命令，与桌面共用配置与会话库。交互式练习请用桌面 App。 |
 | **评测 CLI** | 模型选型 / 回归 | 金标集回放、均分与方差报告、期望判定、CI 退出码。 |
 
 ---
@@ -71,22 +70,7 @@
 
 安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/OpenSay.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
 
-### 方式 B：从源码运行 CLI（行模式）
-
-CLI 只有轻量行模式，面向管道、脚本与无 GUI 环境；全屏 TUI 已移除，交互式练习请用桌面 App。
-
-```bash
-cargo run -p opensay-cli --release    # 首次运行引导配置 provider
-cargo run -p opensay-cli -- --topic "Describe your weekend"
-```
-
-从标准输入喂命令即可脚本化：
-
-```bash
-printf '/sessions\n/quit\n' | cargo run -p opensay-cli
-```
-
-### 方式 C：从源码构建
+### 方式 B：从源码构建
 
 需要 Rust stable、Node.js 20+；macOS 需 Xcode 命令行工具，Linux 需 webkit2gtk 等系统库。
 
@@ -96,7 +80,7 @@ printf '/sessions\n/quit\n' | cargo run -p opensay-cli
 ./scripts/build-desktop.sh --no-bundle # 只编译不打包
 ```
 
-桌面端与 CLI 共用 `~/.config/opensay/config.json`：任一端保存后，另一端下次启动即生效。开发与测试命令见 [DEVELOPMENT.md](docs/DEVELOPMENT.zh-CN.md)。
+配置写在 `~/.config/opensay/config.json`，下次启动生效。开发与测试命令见 [DEVELOPMENT.md](docs/DEVELOPMENT.zh-CN.md)。
 
 ---
 
@@ -159,7 +143,6 @@ flowchart LR
 ```mermaid
 flowchart TB
     UI["桌面 App<br/>Tauri v2 + TypeScript"] --> CMD["Tauri commands<br/>薄壳转发"]
-    CLI["CLI<br/>行模式"] --> SVC["app::CoachService"]
     CMD --> SVC
     SVC --> ACT["CoachActor<br/>mpsc 串行 · 状态唯一所有者"]
     ACT --> CORE["opensay-core<br/>状态机 / 打分 / 配置契约"]
@@ -176,7 +159,6 @@ opensay/
 ├── store/       # SQLite：sessions / turns / messages / scores
 ├── app/         # CoachActor + CoachService：串行状态与落库编排
 ├── eval/        # 金标集回归 CLI
-├── cli/         # opensay 行模式（非交互 / 管道）
 ├── src-tauri/   # Tauri v2 接入层 + 局域网只读服务
 ├── frontend/    # 桌面 UI：TS 类型镜像、评分卡、语音
 ├── examples/    # 配置 / 金标集 / 多模型清单示例
@@ -192,7 +174,7 @@ opensay/
 
 | 文档 | 内容 |
 | :--- | :--- |
-| [QUICKSTART.zh-CN.md](docs/QUICKSTART.zh-CN.md) | 安装、首次配置、桌面 / CLI 用法、常见问题 |
+| [QUICKSTART.zh-CN.md](docs/QUICKSTART.zh-CN.md) | 安装、首次配置、桌面用法、常见问题 |
 | [CONFIGURATION.zh-CN.md](docs/CONFIGURATION.zh-CN.md) | 配置契约、供应商预设、双模型、密钥、TTS / ASR |
 | [FEATURES.zh-CN.md](docs/FEATURES.zh-CN.md) | 练习闭环、状态机、会话 / 洞察、语音、局域网、命令表 |
 | [DEVELOPMENT.zh-CN.md](docs/DEVELOPMENT.zh-CN.md) | 目录结构、测试矩阵、金标回归、发版流程 |
@@ -211,9 +193,8 @@ cd model && cargo test --offline       #  53：重试 / 流式 / TTS / ASR / 真
 cd store && cargo test --offline       #  26：落库 / 恢复 / 搜索 / 错题本
 cd app && cargo test --offline         #  25：Actor 串行 / 回滚
 cd eval && cargo test --offline        #   9：统计量 / 方差 / 判定
-cd cli && cargo test --offline         #  13：命令解析 / 渲染
 cd src-tauri && cargo test             #  15：局域网单元 + 端到端
-node scripts/check-parity.mjs          # CLI / App 功能对齐（17 项能力 / 17 struct + 9 enum 镜像）
+node scripts/check-parity.mjs          # 桌面端功能对齐（20 项能力 / 17 struct + 9 enum 镜像）
 ```
 
 前端类型检查与构建：
@@ -238,7 +219,7 @@ npm --prefix frontend run build
 | Phase 3 | 局域网只读配置同步 + 配对码 | ✅ |
 | Phase 4 | 主密钥入系统钥匙串 | ✅ |
 | Phase 5 | 陪练深化：升级表达、对话复盘、水平评估、两种模式、对方讲英语 + 小译讲中文 | ✅ |
-| Phase 6 | 前端测试运行器（vitest）与三端能力对齐门禁 | ✅ |
+| Phase 6 | 前端测试运行器（vitest）与两端能力对齐门禁 | ✅ |
 | Phase 7 | 洞察视图（错题 / 进步 / 评估合一）、会话列表带分数、全界面巡检与 18 处交互修复 | ✅ |
 | Phase 8 | 多语种：目标语言 / 界面语言 / 音色 locale 拆分、按语言的 rubric 与角色文案、五语界面字典 | ✅ 代码完成 · 🧪 `ja` / `de` / `es` 未实测 |
 | 后续 | Edge TTS、iOS 客户端、`ja` / `de` / `es` 金标实测、角色文案人工审校 | ⏳ |

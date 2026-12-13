@@ -43,9 +43,8 @@ export const familyZh: Record<string, string> = {
   'profile.best': '最高 {score} 分',
 
   'award.crown': '通关 {count} 次',
-  'award.gold': '金牌 {count} 枚',
-  'award.silver': '银牌 {count} 枚',
-  'award.bronze': '铜牌 {count} 枚',
+  'award.unlock': '再通关 {need} 次解锁 {role}',
+  'role.locked': '通关 {need} 次解锁',
 
   'award.round.crown': '通关',
   'award.round.gold': '金牌',
@@ -91,9 +90,8 @@ export const familyEn: Record<string, string> = {
   'profile.best': 'Best {score}',
 
   'award.crown': 'Cleared {count}×',
-  'award.gold': 'Gold {count}×',
-  'award.silver': 'Silver {count}×',
-  'award.bronze': 'Bronze {count}×',
+  'award.unlock': '{need} more clears to unlock {role}',
+  'role.locked': 'Unlocks after {need} clears',
 
   'award.round.crown': 'Cleared',
   'award.round.gold': 'Gold',
@@ -138,9 +136,8 @@ export const familyJa: Record<string, string> = {
   'profile.best': '最高 {score} 点',
 
   'award.crown': '{count} 回クリア',
-  'award.gold': '金メダル {count} 個',
-  'award.silver': '銀メダル {count} 個',
-  'award.bronze': '銅メダル {count} 個',
+  'award.unlock': 'あと {need} 回クリアで {role} を解放',
+  'role.locked': 'あと {need} 回クリアで解放',
 
   'award.round.crown': 'クリア',
   'award.round.gold': '金',
@@ -185,9 +182,8 @@ export const familyDe: Record<string, string> = {
   'profile.best': 'Bestes {score}',
 
   'award.crown': '{count}× geschafft',
-  'award.gold': 'Gold {count}×',
-  'award.silver': 'Silber {count}×',
-  'award.bronze': 'Bronze {count}×',
+  'award.unlock': 'Noch {need}× geschafft für {role}',
+  'role.locked': 'Nach {need}× geschafft freigeschaltet',
 
   'award.round.crown': 'Geschafft',
   'award.round.gold': 'Gold',
@@ -232,9 +228,8 @@ export const familyEs: Record<string, string> = {
   'profile.best': 'Mejor {score}',
 
   'award.crown': '{count}× superadas',
-  'award.gold': 'Oro {count}×',
-  'award.silver': 'Plata {count}×',
-  'award.bronze': 'Bronce {count}×',
+  'award.unlock': '{need} más para desbloquear {role}',
+  'role.locked': 'Se desbloquea tras {need} superadas',
 
   'award.round.crown': 'Superada',
   'award.round.gold': 'Oro',

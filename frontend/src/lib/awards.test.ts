@@ -9,12 +9,15 @@ import {
   LEVEL_STEP,
   awardsFrom,
   isCleared,
+  isRoleUnlocked,
   levelFor,
   medalBelowPass,
   medalFor,
+  nextUnlock,
   toNextLevel,
 } from './awards';
 import type { ProgressScore, Verdict } from '../types/desktop';
+import type { RoleId } from '../types/config';
 
 function score(total: number, verdict: Verdict = 'confirmed'): ProgressScore {
   return { at: 0, total, dimensions: [], verdict };
@@ -94,7 +97,7 @@ describe('toNextLevel', () => {
 });
 
 describe('awardsFrom', () => {
-  it('汇总等级、奖牌与最好成绩', () => {
+  it('汇总等级、通关数与最好成绩', () => {
     // 判定按后端口径给：达标的才是 confirmed / auto_passed。
     const awards = awardsFrom(
       [
@@ -108,26 +111,41 @@ describe('awardsFrom', () => {
     expect(awards.best).toBe(90);
     expect(awards.total).toBe(267);
     expect(awards.level).toBe(levelFor(267));
-    expect(awards.medals.crown).toBe(1);
-    expect(awards.medals.gold).toBe(0);
-    expect(awards.medals.silver).toBe(1);
-    expect(awards.medals.bronze).toBe(1);
     expect(awards.crowns).toBe(1);
   });
 
   it('通关数按判定算，不按分数反推', () => {
-    // 分数够线但判定是「需要修改」——不算通关，只算金牌。
-    const awards = awardsFrom([score(90, 'needs_correction')], 85);
-    expect(awards.medals.crown).toBe(0);
-    expect(awards.medals.gold).toBe(1);
-    expect(awards.crowns).toBe(0);
+    // 分数够线但判定是「需要修改」——不算通关。
+    expect(awardsFrom([score(90, 'needs_correction')], 85).crowns).toBe(0);
   });
 
-  it('没有记录时是一级零奖牌', () => {
+  it('没有记录时是一级零通关', () => {
     const awards = awardsFrom([], 85);
     expect(awards.level).toBe(1);
     expect(awards.best).toBe(0);
     expect(awards.crowns).toBe(0);
-    expect(awards.medals.gold).toBe(0);
+  });
+});
+
+describe('角色解锁', () => {
+  const roles: RoleId[] = ['teacher', 'classmate', 'mum', 'dad', 'friend'];
+
+  it('老师一直可用，其余按通关数解锁', () => {
+    expect(isRoleUnlocked('teacher', 0, 'teacher')).toBe(true);
+    expect(isRoleUnlocked('classmate', 0, 'teacher')).toBe(false);
+    expect(isRoleUnlocked('classmate', 1, 'teacher')).toBe(true);
+    expect(isRoleUnlocked('friend', 9, 'teacher')).toBe(false);
+    expect(isRoleUnlocked('friend', 10, 'teacher')).toBe(true);
+  });
+
+  it('当前在用的一直算解锁，不会被锁住', () => {
+    expect(isRoleUnlocked('friend', 0, 'friend')).toBe(true);
+    // 当前角色豁免，但其余仍按门槛走：下一个是老师之外门槛最低的小卡。
+    expect(nextUnlock(0, 'friend', roles)).toEqual({ role: 'classmate', need: 1 });
+  });
+
+  it('找出下一个待解锁角色与还差几次', () => {
+    expect(nextUnlock(2, 'teacher', roles)).toEqual({ role: 'mum', need: 1 });
+    expect(nextUnlock(10, 'teacher', roles)).toBeNull();
   });
 });

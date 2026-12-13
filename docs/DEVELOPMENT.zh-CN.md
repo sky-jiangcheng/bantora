@@ -42,8 +42,6 @@ opensay/
 ├── eval/                       # 金标集回归 CLI
 │   ├── src/{dataset,scorer,runner,report}.rs
 │   └── tests/eval.rs
-├── cli/                        # opensay 行模式（非交互 / 管道）
-│   └── src/commands.rs         # 斜杠命令解析 + 渲染 + 单元测试
 ├── src-tauri/                  # Tauri v2 接入层（薄壳）
 │   ├── src/{main,lib,commands}.rs
 │   ├── src/lan_server.rs       # 局域网只读服务
@@ -83,9 +81,6 @@ opensay/
 ./scripts/build-desktop.sh --check
 ./scripts/build-desktop.sh
 ./scripts/build-desktop.sh --no-bundle
-
-# CLI
-cargo build --release -p opensay-cli
 ```
 
 前端单独构建：
@@ -117,19 +112,18 @@ cd model && cargo test --offline   # 34：23 单元 + 11 集成
 cd store && cargo test --offline   # 21：落库 / 恢复 / 搜索 / 排序 / 错题本
 cd app   && cargo test --offline   # 22：Actor 串行 / 会话管理 / 失败撤销 / 回滚
 cd eval  && cargo test --offline   #  9：统计量 / 方差 / 期望判定
-cd cli   && cargo test --offline   # 13：命令解析 / 列表 / 历史 / 轨迹渲染
 cd src-tauri && cargo test         #  9：3 单元 + 6 局域网端到端
 ```
 
 集成测试使用本地假服务 / 本地 TCP，不依赖外网。
 
-### 三端功能对齐
+### 两端功能对齐
 
 ```bash
 node scripts/check-parity.mjs
 ```
 
-检查 Tauri 命令注册表、前端 bridge 方法与 CLI 斜杠命令是否覆盖同一组能力。新增命令或能力时同步扩展 `scripts/check-parity.mjs` 的 `capabilities`，否则 CI 会失败。
+检查 Tauri 命令注册表与前端 bridge 方法是否覆盖同一组能力。新增命令或能力时同步扩展 `scripts/check-parity.mjs` 的 `capabilities`，否则 CI 会失败。
 
 ---
 

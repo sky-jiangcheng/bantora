@@ -235,7 +235,7 @@ export const de: Record<keyof typeof zh, string> = {
   'settings.cardRole': 'Übungspartner',
   'settings.cardRoleDesc': 'Wechselt die Person, ändern sich Ton, Themen und Begrüßung.',
   'settings.cardProfile': 'Dein Fortschritt',
-  'settings.cardProfileDesc': 'Stufen kommen aus der Gesamtpunktzahl, Medaillen aus jeder Runde.',
+  'settings.cardProfileDesc': 'Stufen kommen aus der Gesamtpunktzahl, geschaffte Runden schalten Partner frei.',
   'settings.instant': 'Sofort',
   'settings.theme': 'Design',
   'settings.uiLang': 'Oberflächensprache',

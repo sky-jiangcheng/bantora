@@ -235,7 +235,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'settings.cardRole': '練習相手',
   'settings.cardRoleDesc': '相手を変えると口調・お題・最初の一言が変わります。',
   'settings.cardProfile': 'あなたの成長',
-  'settings.cardProfileDesc': 'レベルは合計スコアから、メダルは各ラウンドから。',
+  'settings.cardProfileDesc': 'レベルは合計スコアから、クリア回数で仲間が増えます。',
   'settings.instant': '即時反映',
   'settings.theme': 'テーマ',
   'settings.uiLang': '表示言語',

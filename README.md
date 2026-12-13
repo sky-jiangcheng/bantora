@@ -1,7 +1,7 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/opensay-icon.svg" width="96" alt="OpenSay" /></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/opensay-icon-v2.svg" width="96" alt="OpenSay" /></a>
 </p>
 
 <h1 align="center">OpenSay</h1>
@@ -9,7 +9,7 @@
 <p align="center">
   <b>A local-first speaking coach for English, Japanese, German and Spanish.</b><br/>
   Pick a topic → speak your answer → get a rubric score plus an upgrade expression in your target language → the coach continues the conversation.<br/>
-  The desktop app and CLI share one config file and one SQLite session store; run models on Ollama or any OpenAI-compatible endpoint.<br/>
+  One config file and one SQLite session store, all on your machine; run models on Ollama or any OpenAI-compatible endpoint.<br/>
   English is the measured baseline; Japanese, German and Spanish run end to end but are still 🧪 unmeasured.
 </p>
 
@@ -42,16 +42,15 @@ Most speaking tools stop at input. What learners actually lack is a loop that **
 | 🗣️ **Input without output**: vocabulary and sample answers do not make you speak. | **A forced output loop**: every turn requires an answer; you submit once and the coach returns a rubric score with an upgrade expression and commentary, then keeps the conversation going. |
 | 🎯 **Black-box scoring**: one total score tells you nothing about what to fix. | **Explainable scoring**: the four dimensions of your target language (English: grammar / idiomatic wording / sentence variety / coherence), with weights, comments, and concrete suggestions. |
 | 🔒 **Cloud by default**: practice history, voice, and API keys go to a third party. | **Local-first**: Ollama + SQLite by default; API keys are encrypted at rest; LAN sync returns a read-only snapshot with secrets stripped. |
-| 🧩 **Desktop and CLI drift apart**: config, sessions, and rules diverge. | **One core**: business rules live only in `core/`; the desktop app, CLI, and eval CLI share the same implementation and config. |
+| 🧩 **Rules drift across entry points**: config, sessions, and verdicts diverge. | **One core**: business rules live only in `core/`; the desktop app and eval CLI share the same implementation and config. |
 
 ---
 
-## Three entry points, one core
+## Two entry points, one core
 
 | Entry point | Best for | What you get |
 | :--- | :--- | :--- |
 | **Desktop app** | Daily practice | Conversation / trail / insights views, per-language rubric scorecard, session list with scores, search and pinning, mistakes / progress / assessment, boost mode, translate mode, TTS, voice input, read-only LAN sync. |
-| **CLI** | Pipelines and headless environments | Line mode only: `/sessions` `/restore` `/review` `/trail` `/chat` and more, sharing config and the session store with the desktop app. Use the desktop app for interactive practice. |
 | **Eval CLI** | Model selection and regression | Gold-set replay, mean / variance reports, expected-verdict checks, and CI exit codes. |
 
 ---
@@ -71,22 +70,7 @@ Get the installer for your platform from [GitHub Releases](https://github.com/sk
 
 Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/OpenSay.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
 
-### Option B: run the CLI from source (line mode)
-
-The CLI is line mode only, aimed at pipes, scripts and headless environments. The full-screen TUI has been removed; use the desktop app for interactive practice.
-
-```bash
-cargo run -p opensay-cli --release    # first run guides you through provider setup
-cargo run -p opensay-cli -- --topic "Describe your weekend"
-```
-
-Feed commands on stdin to script it:
-
-```bash
-printf '/sessions\n/quit\n' | cargo run -p opensay-cli
-```
-
-### Option C: build from source
+### Option B: build from source
 
 Requires Rust stable and Node.js 20+; macOS needs Xcode Command Line Tools, Linux needs webkit2gtk and related system libraries.
 
@@ -96,7 +80,7 @@ Requires Rust stable and Node.js 20+; macOS needs Xcode Command Line Tools, Linu
 ./scripts/build-desktop.sh --no-bundle # compile only
 ```
 
-The desktop app and CLI share `~/.config/opensay/config.json`: save in one and the other picks it up on next launch. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full development and test workflow.
+Settings live in `~/.config/opensay/config.json` and take effect on next launch. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full development and test workflow.
 
 ---
 
@@ -159,7 +143,6 @@ Models can be local or hosted: scoring and chat are configured separately, e.g. 
 ```mermaid
 flowchart TB
     UI["Desktop app<br/>Tauri v2 + TypeScript"] --> CMD["Tauri commands<br/>thin forwarding layer"]
-    CLI["CLI<br/>line mode"] --> SVC["app::CoachService"]
     CMD --> SVC
     SVC --> ACT["CoachActor<br/>mpsc serial · sole state owner"]
     ACT --> CORE["opensay-core<br/>state machine / scoring / config contract"]
@@ -176,7 +159,6 @@ opensay/
 ├── store/       # SQLite: sessions / turns / messages / scores
 ├── app/         # CoachActor + CoachService: serial state and persistence orchestration
 ├── eval/        # gold-set regression CLI
-├── cli/         # opensay line mode (non-interactive / pipes)
 ├── src-tauri/   # Tauri v2 layer + read-only LAN server
 ├── frontend/    # desktop UI: TS type mirror, scorecard, voice
 ├── examples/    # config / gold set / multi-model examples
@@ -192,7 +174,7 @@ For the full layering, ADRs, data model, and concurrency design, see [ARCHITECTU
 
 | Document | Contents |
 | :--- | :--- |
-| [QUICKSTART.md](docs/QUICKSTART.md) | Install, first config, desktop / CLI usage, FAQ |
+| [QUICKSTART.md](docs/QUICKSTART.md) | Install, first config, desktop usage, FAQ |
 | [CONFIGURATION.md](docs/CONFIGURATION.md) | Config contract, provider presets, dual models, secrets, TTS / ASR |
 | [FEATURES.md](docs/FEATURES.md) | Practice loop, state machine, sessions / insights, voice, LAN, commands |
 | [DEVELOPMENT.md](docs/DEVELOPMENT.md) | Project layout, test matrix, gold-set regression, release |
@@ -211,9 +193,8 @@ cd model && cargo test --offline       #  53: retry / streaming / TTS / ASR / li
 cd store && cargo test --offline       #  26: persistence / restore / search / mistakes
 cd app && cargo test --offline         #  25: Actor serialization / rollback
 cd eval && cargo test --offline        #   9: statistics / variance / verdicts
-cd cli && cargo test --offline         #  13: command parsing / rendering
 cd src-tauri && cargo test             #  15: LAN unit + end-to-end
-node scripts/check-parity.mjs          # CLI / App parity (17 capabilities, 17 struct + 9 enum mirrors)
+node scripts/check-parity.mjs          # desktop parity (20 capabilities, 17 struct + 9 enum mirrors)
 ```
 
 Frontend type-check and build:
@@ -238,7 +219,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 | Phase 3 | Read-only LAN config sync + pairing code | ✅ |
 | Phase 4 | System keychain for master key | ✅ |
 | Phase 5 | Deeper practice: upgraded expressions, conversation review, level assessment, two modes, English counterpart + Chinese hint | ✅ |
-| Phase 6 | Frontend test runner (vitest) and a three-surface capability parity gate | ✅ |
+| Phase 6 | Frontend test runner (vitest) and a two-surface capability parity gate | ✅ |
 | Phase 7 | Insights view (mistakes / progress / assessment in one place), session list with scores, full-UI audit with 18 interaction fixes | ✅ |
 | Phase 8 | Multi-language: target / UI / voice split, per-language rubrics and role copy, five UI dictionaries | ✅ code · 🧪 `ja` / `de` / `es` unmeasured |
 | Next | Edge TTS, iOS client, gold-set runs for `ja` / `de` / `es`, human review of role copy | ⏳ |

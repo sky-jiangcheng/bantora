@@ -10,12 +10,7 @@ Install OpenSay from scratch, configure a model, then complete your first practi
 
 ## 1. Choose an entry point
 
-| Entry | Best for | Installation |
-| :--- | :--- | :--- |
-| Desktop app | Daily practice, viewing scorecards | Download the installer, or build from source |
-| CLI | Pipelines, scripts, headless environments | `cargo run -p opensay-cli` |
-
-The desktop app and the CLI share the same configuration and SQLite session database, so you can switch between them at any time.
+OpenSay runs as a desktop app. Download an installer, or build from source — see below.
 
 ---
 
@@ -57,22 +52,13 @@ Installers are unsigned by default:
 
 Build outputs are in `src-tauri/target/release/bundle/`. The script automatically installs the Tauri CLI and frontend dependencies; on macOS, if the dmg script is incompatible with a newer hdiutil, it falls back automatically.
 
-### 3.3 Run the CLI from source (line mode)
-
-```bash
-cargo run -p opensay-cli --release    # First run walks you through configuration
-cargo run -p opensay-cli -- --topic "Describe your weekend"
-```
-
-The CLI is line mode only, aimed at pipes and headless environments; use the desktop app for interactive practice.
-
 ---
 
 ## 4. First-time configuration
 
 ### 4.1 Wizard
 
-On the first CLI run, or when you open "Model settings" in the desktop app, fill in the following as prompted:
+When you open "Model settings" in the desktop app for the first time, fill in the following as prompted:
 
 1. Choose a provider (8 built-in presets);
 2. Enter the model name;
@@ -129,29 +115,6 @@ The input area also offers:
 - **Auto read-aloud**: reads teacher feedback aloud using TTS;
 - **Voice input**: the recognition result is filled into the input box and sent after you confirm;
 - **Settings → LAN sync**: lets the iOS client read the read-only configuration.
-
-### 5.2 CLI (line mode)
-
-The full-screen TUI has been removed; the CLI keeps line mode only: one input per line, input starting with `/` is a command, anything else is an answer.
-
-Common slash commands:
-
-| Command | Purpose |
-| :--- | :--- |
-| `/sessions` | List sessions; supports keywords and `--pinned` / `--low` / `--recent` / `--sort` / `--limit` |
-| `/restore` | Restore a session |
-| `/topic` | Switch topic |
-| `/pin` / `/unpin` | Pin / unpin |
-| `/rename` / `/delete` | Rename / delete |
-| `/export` | Export Markdown / JSON |
-| `/review` | Mistakes notebook |
-| `/trail` | Practice trail |
-| `/pick` | Interactively select a session |
-| `/chat` | Boost |
-| `/configure` / `/config` | Configure / view configuration |
-| `/quit` | Quit |
-
-Commands can be fed on stdin, which suits pipelines, scripts and CI; use the desktop app for interactive practice.
 
 ---
 

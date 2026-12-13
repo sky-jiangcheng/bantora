@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * CLI / 桌面 App 功能对齐检查。
+ * 桌面 App 功能对齐检查。
  *
- * 不依赖任何第三方包，直接检查三个入口是否覆盖同一组能力：
- * - CLI 斜杠命令（cli/src/commands.rs）
+ * 不依赖任何第三方包，直接检查两端是否覆盖同一组能力：
  * - Tauri 命令与注册表（src-tauri）
  * - 前端 bridge 方法（frontend/src/bridge.ts）
  *
  * 任何一端新增/漏改都会在这里失败，避免两边功能悄悄漂移。
+ * CLI 入口已移除，不再作为第三端参与检查。
  */
 import { readFileSync, readdirSync } from 'node:fs';
 
@@ -31,7 +31,6 @@ function frontendSrcFiles() {
   return out;
 }
 
-const cliSrc = read('cli/src/commands.rs');
 const tauriSrc = read('src-tauri/src/commands.rs');
 const libSrc = read('src-tauri/src/lib.rs');
 const bridgeSrc = read('frontend/src/bridge.ts');
@@ -43,12 +42,6 @@ const coreSessionSrc = read('core/src/session.rs');
 const tsConfigSrc = read('frontend/src/types/config.ts');
 const tsDesktopSrc = read('frontend/src/types/desktop.ts');
 const schemaSrc = JSON.parse(read('config.schema.json'));
-
-const cliCommands = new Set(
-  [...cliSrc.matchAll(/"(\/[a-z-]+)"/g)].map((match) => match[1]),
-);
-const helpBlock = cliSrc.match(/pub const HELP: &str = "([\s\S]*?)";/)?.[1] ?? '';
-const helpCommands = new Set([...helpBlock.matchAll(/\/[a-z-]+/g)].map((match) => match[0]));
 
 const tauriFns = new Set(
   [...tauriSrc.matchAll(/#\[tauri::command\][\s\S]*?pub\s+(?:async\s+)?fn\s+(\w+)/g)].map(
@@ -68,136 +61,107 @@ const bridgeCalls = new Set(
   [...bridgeSrc.matchAll(/call<[^>]*>\(\s*'([a-z_]+)'/g)].map((match) => match[1]),
 );
 
-/** 一份能力在三端的落点。CLI 为空表示该能力由练习流程自动触发或桌面专有。 */
+/** 一份能力在两端的落点。 */
 const capabilities = [
   {
     label: '会话列表',
     tauri: ['list_sessions'],
     bridge: ['listSessions'],
-    cli: ['/sessions'],
   },
   {
     label: '搜索 / 筛选 / 排序',
     tauri: ['list_sessions', 'search_sessions'],
     bridge: ['listSessions', 'searchSessions'],
-    cli: ['/sessions', '/pick'],
   },
   {
     label: '置顶',
     tauri: ['set_session_pinned'],
     bridge: ['setSessionPinned'],
-    cli: ['/pin', '/unpin'],
   },
   {
     label: '重命名',
     tauri: ['rename_session'],
     bridge: ['renameSession'],
-    cli: ['/rename'],
   },
   {
     label: '删除',
     tauri: ['delete_session'],
     bridge: ['deleteSession'],
-    cli: ['/delete'],
   },
   {
     label: '导出',
     tauri: ['export_session'],
     bridge: ['exportSession'],
-    cli: ['/export'],
   },
   {
     label: '恢复 / 历史',
     tauri: ['restore_session', 'get_session', 'get_session_history'],
     bridge: ['restoreSession', 'getSession', 'sessionHistory'],
-    cli: ['/restore'],
   },
   {
     label: '练习轨迹',
     tauri: ['get_session_history'],
     bridge: ['sessionHistory'],
-    cli: ['/trail'],
   },
   {
     label: '错题本',
     tauri: ['list_mistakes'],
     bridge: ['listMistakes'],
-    cli: ['/review'],
   },
   {
     label: '助力模式',
     tauri: ['chat_stream', 'record_message'],
     bridge: ['chat', 'recordMessage'],
-    cli: ['/chat'],
   },
   {
     label: '开场白 / 老师反馈消息',
     tauri: ['chat_opening', 'coach_feedback_message'],
     bridge: ['chatOpening', 'coachFeedbackMessage'],
-    cli: [],
-    note: '练习流程自动触发',
   },
   {
     label: '中文提示（陪练）',
     tauri: ['coach_hint'],
     bridge: ['coachHint'],
-    cli: [],
-    note: '练习流程自动触发',
   },
   {
     label: '陪练一次交互（打分+接话）',
     tauri: ['coach_turn', 'apply_score'],
     bridge: ['coachTurn', 'applyScore'],
-    cli: [],
-    note: '练习流程自动触发',
   },
   {
     label: '助力模式一次交互（表达+接话）',
     tauri: ['boost_chat'],
     bridge: ['boostChat'],
-    cli: [],
-    note: '练习流程自动触发',
   },
   {
     label: '翻译模式一次交互（译文+接话）',
     tauri: ['translate_chat', 'translate_text', 'translate_passage'],
     bridge: ['translateChat', 'translate', 'translatePassage'],
-    cli: [],
-    note: '桌面专有',
   },
   {
     label: '评分 / 下一轮 / 回滚',
     tauri: ['submit_answer', 'next_turn', 'reset_practice', 'cancel_submit'],
     bridge: ['submit', 'nextTurn', 'reset', 'cancelSubmit'],
-    cli: [],
-    note: '练习流程自动触发',
   },
   {
     label: '配置',
     tauri: ['get_config', 'save_config', 'validate_config', 'configure_provider'],
     bridge: ['config', 'configure'],
-    cli: ['/configure', '/config'],
   },
   {
-    label: 'TTS（桌面专有）',
+    label: 'TTS',
     tauri: ['tts_speak'],
     bridge: ['speak'],
-    cli: [],
-    note: '刻意不对齐',
   },
   {
-    label: '语音识别（桌面专有）',
+    label: '语音识别',
     tauri: ['asr_transcribe'],
     bridge: ['transcribe'],
-    cli: [],
-    note: '桌面专有',
   },
   {
-    label: '局域网同步（桌面专有）',
+    label: '局域网同步',
     tauri: ['lan_start', 'lan_stop', 'lan_status'],
     bridge: ['lanStatus', 'lanStart', 'lanStop'],
-    cli: [],
-    note: '桌面专有',
   },
 ];
 
@@ -218,54 +182,23 @@ for (const name of bridgeCalls) {
   if (!registered.has(name)) fail(`前端 bridge 调用了未注册的 Tauri 命令 ${name}`);
 }
 
-// 3. CLI 能解析的命令必须出现在 /help 中（/exit 是 /quit 的别名）。
-for (const command of cliCommands) {
-  if (command === '/exit') continue;
-  if (!helpCommands.has(command)) fail(`CLI 命令 ${command} 未出现在 /help`);
-}
-
-// CLI 会话能力的关键参数也必须存在，避免只留了命令名、参数被漏掉。
-const cliContracts = [
-  ['--pinned', '筛选：置顶'],
-  ['--low', '筛选：低分'],
-  ['--recent', '筛选：最近 7 天'],
-  ['--sort', '排序'],
-  ['--limit', '数量限制'],
-  ['--below', '错题本阈值'],
-  ['--yes', '删除确认'],
-  ['markdown', '导出 Markdown'],
-  ['json', '导出 JSON'],
-];
-for (const [token, label] of cliContracts) {
-  if (!cliSrc.includes(token)) fail(`[CLI] 缺少${label}（${token}）`);
-}
-
-// 4. 逐项检查三端能力覆盖。
+// 3. 逐项检查两端能力覆盖。
 const rows = [];
 for (const capability of capabilities) {
   const missingTauri = missingFrom(registered, capability.tauri);
   const missingBridge = missingFrom(bridgeMethods, capability.bridge);
-  const missingCli = missingFrom(cliCommands, capability.cli);
 
   for (const name of missingTauri) fail(`[${capability.label}] Tauri 缺少 ${name}`);
   for (const name of missingBridge) fail(`[${capability.label}] 前端缺少 ${name}()`);
-  for (const name of missingCli) fail(`[${capability.label}] CLI 缺少 ${name}`);
 
-  const ok = missingTauri.length + missingBridge.length + missingCli.length === 0;
   rows.push({
-    ok,
     label: capability.label,
     tauri: missingTauri.length ? `缺少 ${missingTauri.join(',')}` : 'OK',
     bridge: missingBridge.length ? `缺少 ${missingBridge.join(',')}` : 'OK',
-    cli: capability.cli.length
-      ? missingCli.length
-        ? `缺少 ${missingCli.join(',')}`
-        : 'OK'
-      : (capability.note ?? '不适用'),
   });
 }
 
-// 5. 类型镜像对齐：ADR-1 规定前端只镜像 Rust 类型，字段漂移会让 UI 渲染出错。
+// 4. 类型镜像对齐：ADR-1 规定前端只镜像 Rust 类型，字段漂移会让 UI 渲染出错。
 const rustBlock = (src, name) =>
   new RegExp(`pub struct ${name}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(src)?.[1] ?? '';
 const tsBlock = (src, name) =>
@@ -342,7 +275,7 @@ for (const [name, rustSrc, tsSrc] of mirroredEnums) {
   if (d.length) fail(`[类型镜像] enum ${name} 取值不一致：${d.join(' ')}`);
 }
 
-// 5b. JSON Schema 是给用户和第三方工具看的契约。漏字段时编辑器把合法配置
+// 4b. JSON Schema 是给用户和第三方工具看的契约。漏字段时编辑器把合法配置
 //     标红，老 CLI 二进制还会用 deny_unknown_fields 直接拒绝加载。
 const schemaStructs = {
   app: 'AppConfig',
@@ -358,7 +291,7 @@ for (const [section, name] of Object.entries(schemaStructs)) {
   if (d.length) fail(`[配置 Schema] ${section} 与 ${name} 字段不一致：${d.join(' ')}`);
 }
 
-// 6. 默认值一致：前端在配置缺失时的兜底必须与 Rust 的默认值一致。
+// 5. 默认值一致：前端在配置缺失时的兜底必须与 Rust 的默认值一致。
 //    （曾经前端兜底 80、Rust 默认 85，导致「达标线」在两端口径不同。）
 //
 //    这里校验的是**字段映射**而不只是「值出现过」：把 confirm 与 auto 的兜底
@@ -430,17 +363,13 @@ for (const stray of strayFallbacks) {
 
 const width = Math.max(...rows.map((row) => [...row.label].length), 20);
 console.log('');
-console.log('CLI / App 功能对齐检查');
-console.log('-'.repeat(width + 48));
-console.log(
-  `${'能力'.padEnd(width)}  ${'Tauri'.padEnd(16)} ${'Bridge'.padEnd(16)} CLI`,
-);
+console.log('桌面 App 功能对齐检查');
+console.log('-'.repeat(width + 36));
+console.log(`${'能力'.padEnd(width)}  ${'Tauri'.padEnd(16)} Bridge`);
 for (const row of rows) {
-  console.log(
-    `${row.label.padEnd(width)}  ${row.tauri.padEnd(16)} ${row.bridge.padEnd(16)} ${row.cli}`,
-  );
+  console.log(`${row.label.padEnd(width)}  ${row.tauri.padEnd(16)} ${row.bridge}`);
 }
-console.log('-'.repeat(width + 48));
+console.log('-'.repeat(width + 36));
 
 if (failures.length) {
   console.error(`\n发现 ${failures.length} 处不对齐：`);
@@ -449,7 +378,7 @@ if (failures.length) {
 }
 
 console.log(
-  `\n通过：${rows.length} 项能力在三端均已覆盖；` +
+  `\n通过：${rows.length} 项能力在两端均已覆盖；` +
   `${mirroredStructs.length} 个 struct / ${mirroredEnums.length} 个 enum 类型镜像对齐；` +
   `配置 schema ${Object.keys(schemaStructs).length} 段与 Rust 对齐。`,
 );

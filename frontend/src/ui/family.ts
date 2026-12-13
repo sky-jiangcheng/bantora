@@ -11,16 +11,9 @@ import { api } from '../bridge';
 import { mascotImg } from '../mascots';
 import { t } from '../i18n';
 import { el } from '../lib/dom';
-import { awardsFrom, MEDAL_ORDER, type MedalTier } from '../lib/awards';
+import { awardsFrom, nextUnlock, type MedalTier } from '../lib/awards';
+import { ROLES, currentRole, refreshRolePickers } from './roles';
 import { thresholds, store } from '../state/store';
-
-/** 奖牌档位 → 配色类。皇冠最高，其次金、银、铜。 */
-const MEDAL_CLASS: Record<Exclude<MedalTier, 'none'>, string> = {
-  crown: 'award--crown',
-  gold: 'award--gold',
-  silver: 'award--silver',
-  bronze: 'award--bronze',
-};
 
 /** 奖牌图标：皇冠是王冠，其余三档是奖牌。 */
 function medalIcon(tier: Exclude<MedalTier, 'none'>): string {
@@ -44,7 +37,7 @@ export function currentLevel(): number {
   return awardsFrom(scores, thresholds(store.config).confirm).level;
 }
 
-/** 拉一次长期进步数据，用于算等级与奖牌。失败时静默——这块不是关键路径。 */
+/** 拉一次长期进步数据，用于算等级与解锁。失败时静默——这块不是关键路径。 */
 export async function refreshAwards(): Promise<void> {
   try {
     store.progress = await api.progressOverview(200);
@@ -52,6 +45,8 @@ export async function refreshAwards(): Promise<void> {
     store.progress = null;
   }
   renderAwards();
+  // 通关数可能刚跨过解锁线，角色选择器要跟着解锁。
+  refreshRolePickers();
 }
 
 /**
@@ -72,17 +67,25 @@ export function renderAwards(): void {
     const medals = block.querySelector<HTMLElement>('.profile-medals');
     if (medals) {
       medals.replaceChildren();
-      for (const tier of MEDAL_ORDER) {
-        const count = awards.medals[tier];
-        const chip = el(
-          'span',
-          `award ${MEDAL_CLASS[tier]}${count > 0 ? '' : ' is-empty'}`,
-        );
-        chip.title = t(`award.${tier}`, { count: String(count) });
-        chip.setAttribute('aria-label', chip.title);
-        chip.append(medalIconNode(tier));
-        chip.append(el('span', 'award-count', count > 0 ? String(count) : '0'));
-        medals.append(chip);
+      const chip = el('span', 'award award--crown');
+      chip.title = t('award.crown', { count: String(awards.crowns) });
+      chip.setAttribute('aria-label', chip.title);
+      chip.append(medalIconNode('crown'));
+      chip.append(el('span', 'award-count', String(awards.crowns)));
+      medals.append(chip);
+
+      const upcoming = nextUnlock(
+        awards.crowns,
+        currentRole(),
+        ROLES.map((r) => r.id),
+      );
+      if (upcoming) {
+        const hint = el('span', 'award-unlock');
+        hint.textContent = t('award.unlock', {
+          need: String(upcoming.need),
+          role: t(ROLES.find((r) => r.id === upcoming.role)!.nameKey),
+        });
+        medals.append(hint);
       }
     }
 

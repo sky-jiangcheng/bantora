@@ -2869,6 +2869,16 @@ textarea:focus-visible {
   color: var(--text);
 }
 
+.role-btn.is-locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.role-btn-lock {
+  font-size: var(--fs-xs);
+  line-height: 1;
+}
+
 .role-btn-art {
   display: block;
   width: 40px;
@@ -3027,8 +3037,10 @@ textarea:focus-visible {
   color: var(--text-dim);
 }
 
-.award.is-empty {
-  opacity: 0.42;
+.award-unlock {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  margin-left: var(--sp-1);
 }
 
 .award-icon {

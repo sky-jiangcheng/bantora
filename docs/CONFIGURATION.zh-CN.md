@@ -2,7 +2,7 @@
 
 > **简体中文** · [English](CONFIGURATION.md)
 
-OpenSay 的桌面端、CLI、局域网同步共用同一份配置契约。
+OpenSay 的桌面端与局域网同步共用同一份配置契约。
 
 > 权威定义：[`config.schema.json`](../config.schema.json) · TS 镜像：[`frontend/src/config/schema.ts`](../frontend/src/config/schema.ts) · Rust 实现：[`core/src/config.rs`](../core/src/config.rs)
 
@@ -16,7 +16,7 @@ OpenSay 的桌面端、CLI、局域网同步共用同一份配置契约。
 | 主密钥 | `~/.config/opensay/master.key`（权限 600） |
 | 会话库 | 由 `persistence.db_path` 指定，默认 `~/Library/Application Support/opensay/coach.db` |
 
-桌面端保存后立即落盘，CLI 下次启动生效；反之亦然。配置读取失败时使用默认配置启动，不会直接崩溃。
+桌面端保存后立即落盘。配置读取失败时使用默认配置启动，不会直接崩溃。
 
 ---
 

@@ -235,7 +235,7 @@ export const en: Record<keyof typeof zh, string> = {
   'settings.cardRole': 'Practice partner',
   'settings.cardRoleDesc': 'Switch people and the voice, the topics and the opening all change.',
   'settings.cardProfile': 'Your growth',
-  'settings.cardProfileDesc': 'Levels come from your total score; medals come from each round.',
+  'settings.cardProfileDesc': 'Levels come from your total score; clears unlock new partners.',
   'settings.instant': 'Instant',
   'settings.theme': 'Theme',
   'settings.uiLang': 'Interface language',

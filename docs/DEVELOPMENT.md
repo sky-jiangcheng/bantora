@@ -42,8 +42,6 @@ opensay/
 ├── eval/                       # Gold-set regression CLI
 │   ├── src/{dataset,scorer,runner,report}.rs
 │   └── tests/eval.rs
-├── cli/                        # opensay line mode (non-interactive / pipes)
-│   └── src/commands.rs         # Slash command parsing + rendering + unit tests
 ├── src-tauri/                  # Tauri v2 integration layer (thin shell)
 │   ├── src/{main,lib,commands}.rs
 │   ├── src/lan_server.rs       # Read-only LAN server
@@ -83,9 +81,6 @@ opensay/
 ./scripts/build-desktop.sh --check
 ./scripts/build-desktop.sh
 ./scripts/build-desktop.sh --no-bundle
-
-# CLI
-cargo build --release -p opensay-cli
 ```
 
 Build the frontend separately:
@@ -118,19 +113,18 @@ cd model && cargo test --offline   # 34: 23 unit + 11 integration
 cd store && cargo test --offline   # 21: persistence / restore / search / ordering / mistakes notebook
 cd app   && cargo test --offline   # 22: Actor serialization / session management / failure undo / rollback
 cd eval  && cargo test --offline   #  9: statistics / variance / expectation checks
-cd cli   && cargo test --offline   # 13: command parsing / list / history / trace rendering
 cd src-tauri && cargo test         #  9: 3 unit + 6 LAN end-to-end
 ```
 
 Integration tests use local fake servers / local TCP and do not depend on the internet.
 
-### Three-Surface Feature Parity
+### Two-Surface Feature Parity
 
 ```bash
 node scripts/check-parity.mjs
 ```
 
-Checks whether the Tauri command registry, frontend bridge methods, and CLI slash commands cover the same set of capabilities, and whether the TypeScript type mirrors (config / state machine / scoring) match the Rust `core` structs and enums (15 structs + 8 enums). When adding a command, capability, or mirrored field, extend `scripts/check-parity.mjs` as well, otherwise CI will fail.
+Checks whether the Tauri command registry and frontend bridge methods cover the same set of capabilities, and whether the TypeScript type mirrors (config / state machine / scoring) match the Rust `core` structs and enums (17 structs + 9 enums). When adding a command, capability, or mirrored field, extend `scripts/check-parity.mjs` as well, otherwise CI will fail.
 
 ---
 
