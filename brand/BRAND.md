@@ -99,11 +99,13 @@
 - 底板之外不投影；正面对称镜头，无透视变形
 - 32px 下剪影仍须可辨（双丸子头 + 闪电是识别锚点）
 
-### 7.2 v1 标识：「气泡里的声波」（已废弃，保留归档）
+### 7.2 v1 标识：「气泡里的声波」（已废弃，资产已删除）
 
 - 圆角方形橙底，中央一个白色对话气泡；
 - 气泡内嵌 4 根高低不一的珊瑚色声波柱，形成"正在说话"的节拍；
 - 不用麦克风（太工具）、不用字母 O（Parlo 已占）、不用笑脸（太泛）。
+
+> v1 的矢量资产、渲染脚本与品牌板（`opensay-icon.svg` / `opensay-icon.png` / `render_icon.py` / `brand-board.html`）已全部停用并从仓库移除，历史上可从 git 记录取回。
 
 ### 7.3 交付资产
 
@@ -114,7 +116,7 @@
 | `opensay-brand-board-3d.png` | 2624×1472 | 品牌应用板：横版锁定、尺寸阶梯、深色底变体 |
 | `opensay-appicon-source.png` | 2048×2048 | **应用图标源图**：满幅奶油底、无自带底板 |
 | `opensay-mascot-transparent.png` | 2048×2048 | 角色透明底图层（供 Icon Composer 分层图标用） |
-| `opensay-icon-v2.svg` | 矢量 64×64 | README / 网页小尺寸标识（v2「开口 girl」） |
+| `opensay-logo.png` | 512×512 | **README / 网页标识**：与应用图标同源同遮罩，透明圆角（由 `scripts/render-brand.mjs` 生成） |
 | `prompts/prompt_A~D_*.txt` | — | 可复现的生成提示词（英文，含全部材质与构图约束） |
 
 复现命令见 `prompts/generate.py`（agnes `agnes-image-2.5-flash`，`size=2K`，`ratio` 分别 1:1 / 3:4 / 16:9 / 1:1）。`python3 prompts/generate.py D` 只重跑应用图标源图。
@@ -143,7 +145,7 @@ macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底
 | 应用内大插画（≥64px：欢迎页、空状态、得分反馈） | 家族插画（透明底、压低饱和、无高光无投影） | 要融进暗色暖纸感界面，不能自带底板和高光 |
 | 应用内小头像（32–34px：侧边栏品牌位、消息头像） | 家族简化头像 | 小尺寸永远用简化头像，把插画缩下去只会糊成一团 |
 
-**矢量嘴形已于 v2 退役。** 旧的橙色嘴形（`frontend/src/brand.ts`）配色与新标识体系冲突，压到 19px 也只会糊成噪点，已从代码中移除。v1 历史资产保留在 [`opensay-icon.svg`](opensay-icon.svg)，现行矢量标识为 [`opensay-icon-v2.svg`](opensay-icon-v2.svg)，品牌板见 [`brand-board.html`](brand-board.html)。
+**矢量标识已全部退役。** 旧的橙色嘴形（`frontend/src/brand.ts`）、v1 气泡声波与 v2 扁平矢量试验品（`opensay-icon-v2.svg`）都与现行 3D 定稿不一致，已从代码与仓库中移除。README / 网页统一用与应用图标同源的 [`opensay-logo.png`](opensay-logo.png)，品牌板用 [`opensay-brand-board-3d.png`](opensay-brand-board-3d.png)。
 
 应用内插画的接入层是 `frontend/src/mascots.ts`，家族设计规范见 [`FAMILY.md`](FAMILY.md)。
 

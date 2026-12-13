@@ -97,6 +97,8 @@ opaque_rgba_im.save(opaque_rgba)
   png('128x128@2x.png', 256);
   png('256x256.png', 256);
   png('icon.png', 512);
+  // README / 网页标识：与平台图标同源同遮罩，透明圆角，供 GitHub 深浅色背景直接使用
+  resize(maskedPng, path.join(ROOT, 'brand', 'opensay-logo.png'), 512);
   png('StoreLogo.png', 50);
   for (const [name, size] of [
     ['Square30x30Logo.png', 30],
