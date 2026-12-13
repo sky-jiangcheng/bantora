@@ -96,7 +96,7 @@ Three sub-tabs live together in the main-area **Insights** view (switched from t
 - **Progress**: sessions, scoring count, average, best and pass rate; a 14-day daily-average bar chart; per-dimension averages; recent hints from Yi (each can be pasted into the input). Supports "back up all sessions" and refresh.
 - **Assessment**: the level card, collapsed to one line by default, refreshable by hand (it also refreshes on an interval, and fails silently at startup); the recommended partner and topics apply with one click.
 
-Commands: `list_mistakes` / `low_score_turns` / `progress_overview` / `assess_level`.
+Commands: `low_score_turns` / `progress_overview` / `assess_level`.
 
 ---
 
@@ -205,7 +205,7 @@ All commands return uniformly:
 - **Backoff retries**: network / timeout / 5xx / 429 / scoring format errors are retried after 150ms → 300ms → 600ms, 3 times by default;
 - **Immediate failure**: 401, parameter errors, responses missing fields — retrying only wastes quota.
 
-Timeout semantics for streaming chat: connect / idle (read) timeouts are set at the client level; non-streaming requests additionally apply `timeout_secs` for the total duration. Streaming requests are not bound by total duration; a timeout is declared only when the model produces no output for a long time (60s idle).
+Timeout semantics for streaming chat: connect / idle (read) timeouts are set at the client level; non-streaming requests additionally apply `timeout_secs` for the total duration. Streaming requests are not bound by total duration; a timeout is declared only when the model produces no output for a long time (120s idle).
 
 Logging uses `tracing`, controlled by `RUST_LOG`; the default is `opensay=info,warn`.
 
@@ -248,7 +248,7 @@ Logging uses `tracing`, controlled by `RUST_LOG`; the default is `opensay=info,w
 | `set_session_pinned` | Pin / unpin |
 | `rename_session` / `delete_session` | Rename / delete |
 | `export_session` | Export Markdown / JSON |
-| `low_score_turns` / `list_mistakes` | Mistakes notebook |
+| `low_score_turns` | Mistakes notebook |
 | `tts_speak` | Read aloud (event routing) |
 | `asr_transcribe` | base64 audio → text |
 | `lan_start` / `lan_stop` / `lan_status` | LAN read-only service |

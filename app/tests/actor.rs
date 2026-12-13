@@ -40,32 +40,6 @@ fn meta() -> PersistMeta {
 }
 
 #[tokio::test]
-async fn mistakes_include_topic_and_last_score() {
-    let coach = handle();
-    let service =
-        opensay_app::CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
-
-    coach
-        .start_session(
-            "Mistake topic".to_string(),
-            "1.0.0".to_string(),
-            None,
-            SessionMode::Coach,
-            Language::En,
-            UiLanguage::ZhCn,
-        )
-        .await
-        .unwrap();
-    coach.submit().await.unwrap();
-    coach.apply_score(report(60), meta()).await.unwrap();
-
-    let items = service.list_mistakes(85, 10).await.unwrap();
-    assert_eq!(items.len(), 1);
-    assert_eq!(items[0].topic, "Mistake topic");
-    assert_eq!(items[0].score.as_ref().unwrap().total, 60);
-}
-
-#[tokio::test]
 async fn progress_overview_aggregates_recent_sessions() {
     let coach = handle();
     let service =

@@ -143,24 +143,13 @@ pub fn coach_turn_system_prompt(
         .collect::<Vec<_>>()
         .join("\n");
 
-    let example = rubric
+    // 分数只给数组、名字不重复写：少一层 JSON 对象就少一次推理与生成。
+    let score_slots = rubric
         .dimensions
         .iter()
-        .map(|d| {
-            format!(
-                "{{\"name\":\"{}\",\"score\":<0-100>,\"comment\":\"<点评>\"}}",
-                d.name
-            )
-        })
+        .map(|_| "<0-100>")
         .collect::<Vec<_>>()
         .join(",");
-
-    let dim_names = rubric
-        .dimensions
-        .iter()
-        .map(|d| d.name.as_str())
-        .collect::<Vec<_>>()
-        .join("、");
 
     let tone = match persona {
         Persona::Encouraging => "点评语气鼓励，但评分必须按统一标尺，不因鼓励而抬分。",
@@ -183,19 +172,16 @@ pub fn coach_turn_system_prompt(
          简短但只是正确的回答通常不超过 84 分；90 分以上必须体现{bar}。\n\
          1. 只依据用户这句话，不要补全未说出的信息；\n\
          2. 分数必须反映真实水平，不要一律给高分；\n\
-         3. 每个维度给一句不超过 20 字的{comment}点评；\n\
-         4. 必须为上面列出的每一个维度（{dim_names}）各输出一个条目，维度名与上面完全一致，\
-         不得省略、合并或新增——少一个维度，该维度就按 0 分计入总分；\n\
-         5. upgrade：把用户这一句改写成更地道、更自然的{coach}，保留原意，能直接照着用；\n\
-         6. alternatives：再给 1-2 个不同风格的备选说法（更口语 / 更正式 / 更高级）。\n\n\
+         3. scores 按上面维度的列出顺序给出整数分数，有几个维度就给几个分数；\n\
+         4. comment 只用一句{comment}写最值得改的地方，不要逐维度点评。\n\n\
          第二件事——接话。以你的角色身份，用{coach}对这一句直接回应：\n\
          - 像正常对话一样往下聊，不要复述分数、不要念维度名、不要提 upgrade；\n\
          - 顺着语境自然提出一个问题，引导学习者继续说下去；\n\
          - 你自己只讲{coach}，绝不说别的语言。\n\n\
+         第三件事——upgrade：把用户这一句改写成更地道、更自然的{coach}，保留原意，能直接照着用。\n\n\
          只输出一个 JSON 对象：不要 Markdown 代码块、不要开场白、不要解释。\n\
          输出格式：\n\
-         {{\"dimensions\":[{example}],\"upgrade\":\"<更地道的一句话>\",\
-         \"alternatives\":[\"<备选1>\",\"<备选2>\"],\"reply\":\"<角色接话的回复>\"}}"
+         {{\"scores\":[{score_slots}],\"comment\":\"<一句{comment}总评>\",\"upgrade\":\"<更地道的一句话>\",\"reply\":\"<角色接话的回复>\"}}"
     )
 }
 

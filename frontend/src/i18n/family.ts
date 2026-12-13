@@ -8,8 +8,8 @@
 export const familyZh: Record<string, string> = {
   'family.empty.sessions': '还没有练习记录。开一句，小卡就跟你练上了。',
   'family.empty.timeline': '还没有练习轨迹。练一轮，这里会记下每一步。',
-  'family.empty.mistakes': '没有低于 {below} 分的记录，很稳。',
   'family.empty.progress': '还没有打分记录。练一轮就能看到趋势。',
+  'family.empty.records': '还没有可回看的分轮记录，先聊几句。',
   'family.empty.restore': '这个会话还没有消息，直接开始作答吧。',
 
   'family.score.pass': '这句可以了。',
@@ -46,17 +46,13 @@ export const familyZh: Record<string, string> = {
   'award.unlock': '再通关 {need} 次解锁 {role}',
   'role.locked': '通关 {need} 次解锁',
 
-  'award.round.crown': '通关',
-  'award.round.gold': '金牌',
-  'award.round.silver': '银牌',
-  'award.round.bronze': '铜牌',
 };
 
 export const familyEn: Record<string, string> = {
   'family.empty.sessions': 'No practice yet — say one sentence and Ka is in.',
   'family.empty.timeline': 'No trail yet — one round records every step.',
-  'family.empty.mistakes': 'Nothing below {below} — solid so far.',
   'family.empty.progress': 'No scores yet — one round shows the trend.',
+  'family.empty.records': 'No round-by-round scores yet — chat a few turns.',
   'family.empty.restore': 'No messages in this session yet — just start answering.',
 
   'family.score.pass': "That's it.",
@@ -93,17 +89,13 @@ export const familyEn: Record<string, string> = {
   'award.unlock': '{need} more clears to unlock {role}',
   'role.locked': 'Unlocks after {need} clears',
 
-  'award.round.crown': 'Cleared',
-  'award.round.gold': 'Gold',
-  'award.round.silver': 'Silver',
-  'award.round.bronze': 'Bronze',
 };
 
 export const familyJa: Record<string, string> = {
   'family.empty.sessions': 'まだ練習記録がありません。一言話せばカーが相手をします。',
   'family.empty.timeline': 'まだ軌跡がありません。1ラウンドで各ステップが記録されます。',
-  'family.empty.mistakes': '{below} 未満の記録はありません。安定しています。',
   'family.empty.progress': 'まだ採点記録がありません。1ラウンドで傾向が見えます。',
+  'family.empty.records': 'まだラウンドごとの記録がありません。数ターン話してみましょう。',
   'family.empty.restore': 'このセッションはまだメッセージがありません。そのまま回答を始めてください。',
 
   'family.score.pass': 'これで十分です。',
@@ -139,17 +131,13 @@ export const familyJa: Record<string, string> = {
   'award.unlock': 'あと {need} 回クリアで {role} を解放',
   'role.locked': 'あと {need} 回クリアで解放',
 
-  'award.round.crown': 'クリア',
-  'award.round.gold': '金',
-  'award.round.silver': '銀',
-  'award.round.bronze': '銅',
 };
 
 export const familyDe: Record<string, string> = {
   'family.empty.sessions': 'Noch keine Übung — ein Satz und Ka ist dabei.',
   'family.empty.timeline': 'Noch kein Verlauf — eine Runde hält jeden Schritt fest.',
-  'family.empty.mistakes': 'Nichts unter {below} — stabil bisher.',
   'family.empty.progress': 'Noch keine Bewertungen — eine Runde zeigt den Trend.',
+  'family.empty.records': 'Noch keine Rundenbewertungen — ein paar Züge reichen.',
   'family.empty.restore': 'Diese Sitzung hat noch keine Nachrichten — einfach antworten.',
 
   'family.score.pass': 'Das passt.',
@@ -185,17 +173,13 @@ export const familyDe: Record<string, string> = {
   'award.unlock': 'Noch {need}× geschafft für {role}',
   'role.locked': 'Nach {need}× geschafft freigeschaltet',
 
-  'award.round.crown': 'Geschafft',
-  'award.round.gold': 'Gold',
-  'award.round.silver': 'Silber',
-  'award.round.bronze': 'Bronze',
 };
 
 export const familyEs: Record<string, string> = {
   'family.empty.sessions': 'Aún sin práctica: di una frase y Ka se pone.',
   'family.empty.timeline': 'Aún sin rastro: una ronda registra cada paso.',
-  'family.empty.mistakes': 'Nada por debajo de {below}: vas firme.',
   'family.empty.progress': 'Aún sin puntuaciones: una ronda muestra la tendencia.',
+  'family.empty.records': 'Aún sin puntuaciones por ronda: charla unos turnos.',
   'family.empty.restore': 'Esta sesión aún no tiene mensajes: empieza a responder.',
 
   'family.score.pass': 'Eso es.',
@@ -231,8 +215,4 @@ export const familyEs: Record<string, string> = {
   'award.unlock': '{need} más para desbloquear {role}',
   'role.locked': 'Se desbloquea tras {need} superadas',
 
-  'award.round.crown': 'Superada',
-  'award.round.gold': 'Oro',
-  'award.round.silver': 'Plata',
-  'award.round.bronze': 'Bronce',
 };

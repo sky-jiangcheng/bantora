@@ -47,7 +47,7 @@ import {
   mountInsights,
   openInsights,
   refreshInsights,
-  scrollInsightsTo,
+  switchInsightsTab,
 } from './ui/insights';
 import {
   closeSettings,
@@ -70,6 +70,7 @@ import {
 } from './ui/dictionary';
 import { closeReview, refreshReview } from './ui/review';
 import { refreshAssessment } from './ui/assessment';
+import { catchUpScores } from './ui/grading';
 
 // --- 视图切换 ---------------------------------------------------------------
 
@@ -407,11 +408,11 @@ async function boot(): Promise<void> {
     refreshRoleSwitch();
     if (document.querySelector('.welcome')) showWelcome();
   });
-  // 轨迹页的「看全局」：切到洞察视图并滚到长期进步分节。
+  // 轨迹页的「看全局」：切到洞察视图并落在长期进步模块。
   // 轨迹讲的是这一段会话，洞察讲的是全部——两者各说各的，但要能一键互通。
   document.addEventListener('opensay:insights-progress', () => {
     switchView('insights');
-    scrollInsightsTo('progress');
+    switchInsightsTab('progress');
   });
   window
     .matchMedia('(prefers-color-scheme: dark)')
@@ -524,6 +525,9 @@ async function boot(): Promise<void> {
   // 侧栏的智能评估：启动就评估一次。还没练过时后端会直接拒绝，
   // 那是正常状态，安静收起来，别在侧栏摆一条报错。
   void refreshAssessment(false, true);
+  // 旧版本（评分卡在对话链路上）留下了一批「有原话、没分数」的轮次，
+  // 启动后空闲时补一次，让成长数据对上真实记录。
+  catchUpScores();
 }
 
 void boot();

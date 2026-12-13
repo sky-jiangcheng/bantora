@@ -160,31 +160,43 @@ pub fn parse_report(raw: &str, rubric: &Rubric) -> Result<ScoreReport, ScoringEr
             return Ok(ScoreReport {
                 dimensions,
                 total,
-                comments: Vec::new(),
-                upgrade: None,
-                alternatives: Vec::new(),
+                comments: top_comments(&value),
+                upgrade: pick_upgrade(&value),
+                alternatives: pick_alternatives(&value),
             });
         }
         return Err(ScoringError::Empty);
     }
 
     let mut dimensions = Vec::with_capacity(items.len());
-    for item in &items {
-        let name = item
-            .get("name")
-            .and_then(Value::as_str)
-            .unwrap_or("未命名维度")
-            .trim()
-            .to_string();
-        let score = clamp_score(item.get("score").and_then(score_value).unwrap_or(0.0));
+    for (index, item) in items.iter().enumerate() {
+        let model_name = item.get("name").and_then(Value::as_str).unwrap_or("").trim();
+        // 没写名字时按输出顺序对到 rubric——紧凑分数数组就是这个形态。
+        // 写了名字则走别名匹配；两边都失败才保留原名、权重记 0。
+        let matched = if model_name.is_empty() {
+            rubric.dimensions.get(index)
+        } else {
+            rubric.match_dimension(model_name)
+        };
+        let (name, weight) = match matched {
+            Some(d) => (d.name.clone(), d.weight),
+            None => (model_name.to_string(), 0.0),
+        };
+        // item 本身是数字时就是分数（scores: [80, 75, ...]）。
+        let score = clamp_score(
+            item.get("score")
+                .or(Some(item))
+                .and_then(score_value)
+                .unwrap_or(0.0),
+        );
         let comment = item
             .get("comment")
             .and_then(Value::as_str)
             .map(|s| s.to_string());
         dimensions.push(DimensionScore {
-            name: name.clone(),
+            name,
             score,
-            weight: rubric.weight_for(&name),
+            weight,
             comment,
         });
     }
@@ -204,7 +216,7 @@ pub fn parse_report(raw: &str, rubric: &Rubric) -> Result<ScoreReport, ScoringEr
     Ok(ScoreReport {
         dimensions,
         total,
-        comments: Vec::new(),
+        comments: top_comments(&value),
         upgrade: pick_upgrade(&value),
         alternatives: pick_alternatives(&value),
     })
@@ -315,22 +327,48 @@ fn score_value(value: &Value) -> Option<f64> {
     }
 }
 
+/// 一句话总评：`comment` / `comments` 都能认，放在评分卡下方。
+fn top_comments(value: &Value) -> Vec<String> {
+    let collect = |s: &str| {
+        let s = s.trim();
+        (!s.is_empty()).then(|| s.to_string())
+    };
+    match value.get("comment").or_else(|| value.get("comments")) {
+        Some(Value::String(s)) => collect(s).into_iter().collect(),
+        Some(Value::Array(arr)) => arr.iter().filter_map(Value::as_str).filter_map(collect).collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// 简写形态 `{"语法": 80, ...}`：键必须命中 rubric 维度名。
 ///
+/// 非维度字段（总评、改写、接话）跳过——简写只负责分数，其它字段照常取。
 /// 输出顺序按 rubric 排，而不是 JSON 对象的键序——`serde_json` 默认按字典序存键，
 /// 直接返回会让界面上的维度顺序变成「用词地道性、语法、句式多样性」。
 fn flat_dimension_map(value: &Value, rubric: &Rubric) -> Option<Vec<DimensionScore>> {
+    const NON_DIMENSION_KEYS: &[&str] = &[
+        "comment",
+        "comments",
+        "upgrade",
+        "alternatives",
+        "reply",
+        "response",
+        "answer",
+        "total",
+    ];
+
     let obj = value.as_object()?;
     let mut dimensions = Vec::new();
     for (name, raw) in obj {
-        if !rubric.has_dimension(name) {
-            return None;
+        if NON_DIMENSION_KEYS.contains(&name.as_str()) {
+            continue;
         }
+        let dim = rubric.match_dimension(name)?;
         let score = clamp_score(score_value(raw)?);
         dimensions.push(DimensionScore {
-            name: name.clone(),
+            name: dim.name.clone(),
             score,
-            weight: rubric.weight_for(name),
+            weight: dim.weight,
             comment: None,
         });
     }
@@ -445,12 +483,42 @@ mod tests {
 
     #[test]
     fn unmatched_dimension_is_rejected() {
-        // 维度名全不命中 rubric：输出不合规，交给重试机制，而不是算 0 分。
-        let raw = r#"[{"name":"英文语法","score":100}]"#;
+        // 维度名与 rubric 完全无关：输出不合规，交给重试机制，而不是算 0 分。
+        let raw = r#"[{"name":"宇宙观","score":100}]"#;
         assert!(matches!(
             parse_report(raw, &rubric()).unwrap_err(),
             ScoringError::RubricMismatch { .. }
         ));
+    }
+
+    #[test]
+    fn alias_dimension_maps_back_to_rubric_name() {
+        // 模型写成英文或加了前后缀，仍对到 rubric 维度，不触发重试。
+        let raw = r#"{"dimensions":[{"name":"grammar","score":80},{"name":"英文-用词地道性","score":70}]}"#;
+        let report = parse_report(raw, &rubric()).unwrap();
+        assert_eq!(report.dimensions[0].name, "语法");
+        assert_eq!(report.dimensions[0].weight, 0.3);
+        assert_eq!(report.dimensions[1].name, "用词地道性");
+    }
+
+    #[test]
+    fn scores_array_without_names_uses_rubric_order() {
+        // 紧凑形态：只给四个分数，维度名与权重都由 rubric 补齐。
+        let raw = r#"{"scores":[90,80,70,60],"comment":"整体不错"}"#;
+        let report = parse_report(raw, &rubric()).unwrap();
+        assert_eq!(report.total, 77);
+        assert_eq!(report.dimensions[0].name, "语法");
+        assert_eq!(report.dimensions[3].name, "连贯性");
+        assert_eq!(report.comments, vec!["整体不错"]);
+    }
+
+    #[test]
+    fn flat_map_keeps_comment_and_upgrade() {
+        let raw = r#"{"语法":80,"comment":"一句总评","upgrade":"Better sentence","reply":"OK"}"#;
+        let report = parse_report(raw, &rubric()).unwrap();
+        assert_eq!(report.dimensions.len(), 1);
+        assert_eq!(report.comments, vec!["一句总评"]);
+        assert_eq!(report.upgrade.as_deref(), Some("Better sentence"));
     }
 
     #[test]
@@ -563,6 +631,19 @@ mod tests {
         assert_eq!(turn.report.dimensions[0].score, 90);
         assert!(turn.report.total > 0);
         assert_eq!(turn.reply, "That sounds fun.");
+    }
+
+    #[test]
+    fn coach_turn_parses_compact_output() {
+        // 精简输出：四个分数 + 一句总评 + 改写 + 接话。
+        let raw = r#"{"scores":[85,80,75,90],"comment":"时态要注意",
+            "upgrade":"I went to the park last weekend.",
+            "reply":"Sounds lovely! What did you enjoy most?"}"#;
+        let turn = parse_coach_turn(raw, &rubric()).unwrap();
+        assert_eq!(turn.report.total, 83);
+        assert_eq!(turn.report.dimensions.len(), 4);
+        assert_eq!(turn.report.comments, vec!["时态要注意"]);
+        assert_eq!(turn.reply, "Sounds lovely! What did you enjoy most?");
     }
 
     #[test]

@@ -6,13 +6,11 @@ import { api, ApiError } from '../bridge';
 import { mascotEmpty, mascotImg } from '../mascots';
 import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
-import { reportFromScore } from '../lib/verdict';
 import { clock } from '../lib/format';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
-import type { ScoreRecord, SessionHistory } from '../types/desktop';
+import type { SessionHistory } from '../types/desktop';
 import { setIcon } from '../icons';
-import { attachScore } from './score';
 import { setToolsOpen, updateSendState } from './shell';
 import {
   coachLabel,
@@ -430,12 +428,6 @@ export function showWelcome(): void {
   setToolsOpen(true);
   const wrap = el('div', 'welcome');
 
-  // 助力模式不展示评分维度与角色话题：这一段就是随手聊天，
-  // 每句会给出更优表达，对方直接接话。
-  if (store.mode === 'boost') {
-    box.append(boostWelcome(wrap));
-    return;
-  }
   if (store.mode === 'writing') {
     box.append(writingWelcome(wrap));
     return;
@@ -491,21 +483,6 @@ export function showWelcome(): void {
   // 话题来自当前角色：跟谁练，就聊谁的场景。
   wrap.append(topicChips(role));
   box.append(wrap);
-}
-
-/** 助力模式的欢迎页：不选角色、不摆话题模板库，给几句随手能聊的开场。 */
-function boostWelcome(wrap: HTMLElement): HTMLElement {
-  const art = el('div', 'welcome-art');
-  art.innerHTML = mascotImg('kou-listen', 'welcome-mark');
-  wrap.append(art);
-  wrap.append(el('h2', undefined, t('welcome.boostTitle')));
-  wrap.append(el('p', undefined, t('welcome.boostBody')));
-  const chips = el('div', 'chips');
-  for (const topic of TEMPLATES.slice(0, 3)) {
-    chips.append(topicChip(topic));
-  }
-  wrap.append(chips);
-  return wrap;
 }
 
 function writingWelcome(wrap: HTMLElement): HTMLElement {
@@ -683,32 +660,18 @@ export function fillTyping(node: HTMLElement, label: string): void {
   for (let i = 0; i < 3; i += 1) node.append(el('span', 'typing-dot'));
 }
 
-/** 恢复会话：按时间重放对话，并把每次评分挂回对应的用户回答。 */
+/**
+ * 恢复会话：按时间重放对话。
+ *
+ * 这里只有对话本身——分数、升级表达、维度点评都在洞察的「打分记录」里按需展开。
+ * 聊天窗口摆评分的后果是每句话下面挂一张卡，回看时全是数字，反而看不清
+ * 当时到底聊了什么。
+ */
 export function renderRestoredHistory(history: SessionHistory): void {
   const box = byId('messages');
   box.replaceChildren();
   box.classList.remove('welcome-mode');
 
-  const scoresByTurn = new Map<string, ScoreRecord[]>();
-  const sortedScores = [...history.scores].sort(
-    (a, b) => a.created_at - b.created_at || a.attempt - b.attempt,
-  );
-  for (const score of sortedScores) {
-    const list = scoresByTurn.get(score.turn_id) ?? [];
-    list.push(score);
-    scoresByTurn.set(score.turn_id, list);
-  }
-
-  const turnsById = new Map(history.turns.map((turn) => [turn.id, turn]));
-  const released = (score: ScoreRecord): boolean => {
-    const turn = turnsById.get(score.turn_id);
-    return (
-      turn?.state === 'turn_complete' &&
-      score.attempt === turn.attempts &&
-      score.verdict === 'needs_correction'
-    );
-  };
-  const used = new Map<string, number>();
   // 译文要挂回它翻译的那条用户消息：同轮里最近的一条用户气泡。
   const lastUserRow = new Map<string, HTMLElement | null>();
   const messages = [...history.messages].sort((a, b) => a.created_at - b.created_at);
@@ -737,40 +700,10 @@ export function renderRestoredHistory(history: SessionHistory): void {
       continue;
     }
     const bubble = addMessage('user', msg.content);
-    const row = bubble.closest<HTMLElement>('.msg');
-    lastUserRow.set(msg.turn_id, row);
-    const list = scoresByTurn.get(msg.turn_id) ?? [];
-    const index = used.get(msg.turn_id) ?? 0;
-    const score = list[index];
-    if (score) {
-      const { report, verdict } = reportFromScore(score);
-      attachScore(row, report, {
-        attempt: score.attempt,
-        released: released(score),
-        verdict,
-        scroll: false,
-      });
-      used.set(msg.turn_id, index + 1);
-    }
+    lastUserRow.set(msg.turn_id, bubble.closest<HTMLElement>('.msg'));
   }
 
-  // 兜底：有评分但缺少对应消息时，仍把评分展示出来。
-  const orphaned = sortedScores.filter((s) => (used.get(s.turn_id) ?? 0) === 0);
-  if (orphaned.length > 0) {
-    const bubble = addMessage('user', t('walk.orphan'));
-    const row = bubble.closest<HTMLElement>('.msg');
-    for (const score of orphaned) {
-      const { report, verdict } = reportFromScore(score);
-      attachScore(row, report, {
-        attempt: score.attempt,
-        released: released(score),
-        verdict,
-        scroll: false,
-      });
-    }
-  }
-
-  if (messages.length === 0 && orphaned.length === 0) {
+  if (messages.length === 0) {
     box.append(mascotEmpty('ka-blank', t('family.empty.restore'), 'lg'));
   }
   scrollBottom();

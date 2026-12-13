@@ -1,9 +1,12 @@
 /**
- * 洞察视图：把智能评估、错题本与长期进步收进同一个可滚动页面。
+ * 洞察视图：三个独立模块的 Tab 工作台——智能评估 / 智能评分 / 长期进步。
  *
- * 之前是三个 sub-tab，用户要记「哪个在哪」，而最该被看到的行动项（评估建议）
- * 还藏在第三个页签里。现在改成**纵向分节**：评估在前（下一步该做什么），
- * 错题、进步依次在后；顶部一条统一工具条 + 分节锚点导航，一屏内能跳到任一分节。
+ * 三个模块各自是完整的一屏内容，堆在一页里时「智能评分」点一次「加载更多」
+ * 就会把「长期进步」顶出视野；拆成互斥 Tab 后各看各的，互不干扰。
+ * Tab 样式复用练习页的 .subtabs 分段控件，视觉上与「对话 / 轨迹」一致。
+ *
+ * 错题不再是独立模块：它和打分记录是同一份数据的两种看法（低于达标线的
+ * 记录自动带上「错题」标记），分成两块只会让人看不出区别。
  *
  * 业务规则仍由后端给出，这里只做呈现与调用；评估逻辑复用 assessment.ts，
  * 不重复实现。备份会话属于数据管理，已挪到设置页，不在这里占位置。
@@ -11,22 +14,30 @@
 import { api } from '../bridge';
 import { getLang, t } from '../i18n';
 import { byId, el } from '../lib/dom';
-import { dimensionLabel, verdictLabel } from '../lib/labels';
+import { dimensionLabel } from '../lib/labels';
+import { clockOf, monthDayLabel } from '../lib/format';
 import { dailyAverages, dimensionAverages } from '../lib/progress';
 import { store, thresholds } from '../state/store';
-import type { MistakeItem, ProgressScore, Session, SessionHistory } from '../types/desktop';
+import type {
+  ProgressOverview,
+  ProgressScore,
+  ScoreReport,
+  Session,
+  SessionHistory,
+} from '../types/desktop';
 import { mascotEmpty } from '../mascots';
-import { openSession } from './sessions';
 import { updateSendState } from './shell';
 import { mountAssessment, refreshAssessment, rerenderAssessment } from './assessment';
-import { errorMessage, showError, system } from './messages';
+import { errorMessage } from './messages';
+import { scoreDetails } from './score';
 
-/** 洞察页的三个分节，顺序就是页面上的阅读顺序。 */
-type InsightsSection = 'assessment' | 'mistakes' | 'progress';
+/** 洞察页的三个模块；顺序就是 Tab 的排列顺序，默认落在评估上。 */
+type InsightsTab = 'assessment' | 'records' | 'progress';
 
-let mistakeLimit = 30;
+/** 当前展示的模块。Tab 是互斥的：切走的面板只隐藏不销毁。 */
+let activeTab: InsightsTab = 'assessment';
 
-/** 最近的小译提示（「进步」分节底部汇总区）。 */
+/** 最近的小译提示（「长期进步」模块底部汇总区）。 */
 interface HintRow {
   topic: string;
   round: number;
@@ -34,25 +45,11 @@ interface HintRow {
 }
 let recentHints: HintRow[] = [];
 
-const SECTION_DEFS: Array<{ id: InsightsSection; labelKey: string }> = [
+const TAB_DEFS: Array<{ id: InsightsTab; labelKey: string }> = [
   { id: 'assessment', labelKey: 'insights.sectionAssessment' },
-  { id: 'mistakes', labelKey: 'insights.sectionMistakes' },
+  { id: 'records', labelKey: 'insights.sectionRecords' },
   { id: 'progress', labelKey: 'insights.sectionProgress' },
 ];
-
-/**
- * 分节标题。
- *
- * 必须挂 `data-i18n`：标题是挂载时建一次的静态节点，切语言时
- * `applyI18n` 只认带 key 的节点；先前只在 refreshInsights 里手动重刷，
- * 而切语言时洞察视图通常是隐藏的、那次重刷会提前返回，标题就停在旧语言。
- */
-function sectionTitle(section: InsightsSection): HTMLElement {
-  const def = SECTION_DEFS.find((d) => d.id === section);
-  const title = el('h3', 'insights-section-title', t(def?.labelKey ?? ''));
-  if (def) title.dataset.i18n = def.labelKey;
-  return title;
-}
 
 // ---------------------------------------------------------------------------
 // 视图挂载
@@ -64,7 +61,7 @@ export function mountInsights(): void {
   host.replaceChildren();
   host.classList.add('insights-view');
 
-  // 顶部：标题 + 统一工具条 + 分节锚点导航（吸顶，滚动时高亮当前分节）。
+  // 顶部：标题 + 刷新 + 模块 Tab。Tab 挂 data-i18n，切语言时随全局 applyI18n 一起重刷。
   const head = el('div', 'insights-head');
   const headRow = el('div', 'insights-head-row');
   const title = el('h2', 'insights-title', t('insights.title'));
@@ -80,190 +77,233 @@ export function mountInsights(): void {
   headRow.append(actions);
   head.append(headRow);
 
-  const nav = el('nav', 'insights-nav');
-  nav.setAttribute('aria-label', t('insights.navLabel'));
-  for (const def of SECTION_DEFS) {
-    const link = el('a', 'insights-nav-item');
-    link.href = `#insights-section-${def.id}`;
-    link.dataset.section = def.id;
-    link.dataset.i18n = def.labelKey;
-    link.textContent = t(def.labelKey);
-    // 锚点跳转自己接管：原生锚点在嵌套滚动容器里的位置计算不可靠，
-    // 显式滚动能保证滚到分节、并让导航高亮跟着更新。
-    link.addEventListener('click', (event) => {
-      event.preventDefault();
-      scrollInsightsTo(def.id);
-    });
-    nav.append(link);
+  // 模块 Tab：互斥展示。复用练习页的 .subtabs 分段控件——同一个产品里
+  // 「段内切换」长一个样子，用户不用重新学一遍。
+  const tabs = el('nav', 'subtabs insights-tabs');
+  tabs.setAttribute('aria-label', t('insights.navLabel'));
+  for (const def of TAB_DEFS) {
+    const tab = el('button', 'subtab');
+    tab.type = 'button';
+    tab.id = `insights-tab-${def.id}`;
+    tab.dataset.tab = def.id;
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', 'false');
+    tab.dataset.i18n = def.labelKey;
+    tab.textContent = t(def.labelKey);
+    tab.addEventListener('click', () => switchInsightsTab(def.id));
+    tabs.append(tab);
   }
-  head.append(nav);
+  head.append(tabs);
 
-  // 评估：最该被看到的行动项，放在最前。
-  const assessmentSection = el('section', 'insights-section');
-  assessmentSection.id = 'insights-section-assessment';
-  assessmentSection.append(sectionTitle('assessment'));
-  // 评估卡复用 assessment.ts 的渲染，它会把内容写进 #assessment-host。
+  // 评估面板：评估卡复用 assessment.ts 的渲染，它会把内容写进 #assessment-host。
+  const assessmentPanel = el('section', 'insights-section');
+  assessmentPanel.id = 'insights-panel-assessment';
   const assessHost = el('div', 'assessment');
   assessHost.id = 'assessment-host';
-  assessmentSection.append(assessHost);
+  assessmentPanel.append(assessHost);
 
-  // 错题：有过低分的轮次，一键回到原会话。
-  const mistakesSection = el('section', 'insights-section');
-  mistakesSection.id = 'insights-section-mistakes';
-  mistakesSection.append(sectionTitle('mistakes'));
-  const mistakesWrap = el('div', 'insights-mistakes');
-  mistakesWrap.id = 'insights-mistakes-list';
-  const note = el('div', 'note insights-note');
-  note.id = 'insights-mistakes-note';
-  mistakesWrap.append(note);
-  mistakesSection.append(mistakesWrap);
+  // 智能评分面板：每一轮的原话、分数与更好的说法，点开才展开；低于达标线的
+  // 记录自动带「错题」标记（原错题本已并入这里，不再单独占一块）。
+  const recordsPanel = el('section', 'insights-section');
+  recordsPanel.id = 'insights-panel-records';
+  const recordsWrap = el('div', 'insights-records');
+  recordsWrap.id = 'insights-records-list';
+  const recordsNote = el('div', 'note insights-note');
+  recordsNote.id = 'insights-records-note';
+  recordsWrap.append(recordsNote);
+  recordsPanel.append(recordsWrap);
 
-  // 进步：长期趋势与维度均分。
-  const progressSection = el('section', 'insights-section');
-  progressSection.id = 'insights-section-progress';
-  progressSection.append(sectionTitle('progress'));
+  // 长期进步面板：趋势与维度均分。
+  const progressPanel = el('section', 'insights-section');
+  progressPanel.id = 'insights-panel-progress';
   const progressBody = el('div', 'insights-progress-body');
   progressBody.id = 'insights-progress-body';
-  progressSection.append(progressBody);
+  progressPanel.append(progressBody);
 
-  host.append(head, assessmentSection, mistakesSection, progressSection);
+  host.append(head, assessmentPanel, recordsPanel, progressPanel);
 
   mountAssessment();
-  bindNavActive(host);
+  applyActiveTab();
   void refreshInsightsAll();
 }
 
-/**
- * 分节锚点导航：滚动时高亮当前所在分节，点锚点平滑滚到对应分节。
- *
- * 用滚动位置而不是 IntersectionObserver：分节高度差异大时，
- * 「顶部分节刚离开视口」的判定更直观，也不受多分节同时相交的干扰。
- *
- * 阈值相对滚动容器顶部算，而不是视口：吸顶页头在容器内，
- * 容器本身还可能不在视口顶部（顶栏之下），用视口坐标会把阈值算偏。
- */
-function bindNavActive(host: HTMLElement): void {
-  const items = Array.from(host.querySelectorAll<HTMLElement>('.insights-nav-item'));
-  const sections = Array.from(host.querySelectorAll<HTMLElement>('.insights-section'));
-  // 与 CSS 里 .insights-section 的 scroll-margin-top 保持一致。
-  const STICKY_OFFSET = 130;
+/** 把 Tab 高亮与面板显隐对齐到当前 activeTab。 */
+function applyActiveTab(): void {
+  for (const def of TAB_DEFS) {
+    const panel = byId(`insights-panel-${def.id}`);
+    const tab = byId(`insights-tab-${def.id}`);
+    if (!panel || !tab) continue;
+    const on = def.id === activeTab;
+    panel.classList.toggle('hidden', !on);
+    tab.classList.toggle('active', on);
+    tab.setAttribute('aria-selected', String(on));
+  }
+}
 
-  let raf = 0;
-  const update = (): void => {
-    raf = 0;
-    const hostTop = host.getBoundingClientRect().top;
-    let current = sections[0]?.id ?? '';
-    for (const section of sections) {
-      // 留 1px 容差：滚动刚好停在 scroll-margin-top 边界时，
-      // 浮点误差会让目标分节「差一点」不满足条件，高亮就差一个分节。
-      if (section.getBoundingClientRect().top - hostTop - STICKY_OFFSET <= 1) {
-        current = section.id;
-      }
-    }
-    const active = current.replace('insights-section-', '');
-    for (const item of items) {
-      item.classList.toggle('active', item.dataset.section === active);
-    }
-  };
-  host.addEventListener('scroll', () => {
-    if (!raf) raf = requestAnimationFrame(update);
-  }, { passive: true });
-  update();
+/**
+ * 切换洞察模块（Tab 点击与轨迹页「看全局」跳转共用）。
+ *
+ * 切走的面板只是隐藏不销毁：评分列表的「加载更多」进度、评估卡的展开状态
+ * 都原样保留，切回来还是离开时的样子。容器滚回顶部，避免上一屏的滚动位置
+ * 把新面板的开头顶出视野。
+ */
+export function switchInsightsTab(tab: InsightsTab): void {
+  activeTab = tab;
+  applyActiveTab();
+  byId('insights').scrollTo({ top: 0 });
 }
 
 // ---------------------------------------------------------------------------
-// 错题
+// 智能评分
 // ---------------------------------------------------------------------------
 
-async function refreshInsightsMistakes(): Promise<void> {
-  const list = byId('insights-mistakes-list');
-  const note = byId('insights-mistakes-note');
-  for (const child of Array.from(list.children)) {
-    if (child.id !== 'insights-mistakes-note' && !(child as HTMLElement).classList.contains('side-empty')) {
-      child.remove();
-    }
-  }
-  note.textContent = t('common.loading');
-  const below = thresholds(store.config).confirm;
+/** 记录默认显示多少条；点「加载更多」再往上加。 */
+let recordLimit = 20;
+
+/**
+ * 打分记录：按时间倒序列出每一轮的原话与总分，点开才展开明细。
+ *
+ * 分数放在这里而不是聊天窗口，是因为两者的阅读目的不同：回看对话时想知道
+ * 「当时聊了什么」，看成绩时想知道「这句差在哪、该怎么说」。混在一起两边都别扭。
+ */
+async function refreshInsightsRecords(
+  pending: Promise<ProgressOverview | null>,
+): Promise<void> {
+  const list = byId('insights-records-list');
+  const note = byId('insights-records-note');
+  if (!list || !note) return;
+  // 老内容先留着：刷新是「后台换新」，不该让列表先闪成一片空白。
+  const hadContent = list.childElementCount > 1;
+  note.textContent = hadContent ? t('common.updating') : t('common.loading');
   try {
-    const items = await api.listMistakes(below, mistakeLimit);
-    // 清掉旧条目（保留 note 与空态）
-    for (const child of Array.from(list.children)) {
-      if (child.id !== 'insights-mistakes-note') child.remove();
+    const overview = await pending;
+    if (!overview) {
+      if (hadContent) {
+        note.textContent = t('common.updateFailed');
+      } else {
+        list.replaceChildren(note, el('div', 'side-empty', t('error.network')));
+        note.textContent = '';
+      }
+      return;
     }
-    if (items.length === 0) {
-      list.append(mascotEmpty('ka-blank', t('family.empty.mistakes', { below }), 'sm'));
+    const rows = [...overview.scores].sort((a, b) => b.at - a.at);
+    if (rows.length === 0) {
+      list.replaceChildren(note, mascotEmpty('ka-blank', t('family.empty.records'), 'sm'));
       note.textContent = '';
       return;
     }
-    note.textContent = t('mistakes.note', { n: items.length, below });
-    for (const item of items) list.append(mistakeRow(item));
-    if (items.length >= mistakeLimit) {
+    // 先在游离节点里拼好整列，就绪后一次性替换：老列表全程可见。
+    const fragment = document.createDocumentFragment();
+    for (const row of rows.slice(0, recordLimit)) fragment.append(recordRow(row));
+    if (rows.length > recordLimit) {
       const more = el('button', 'btn btn--ghost btn--sm insights-more', t('common.loadMore'));
       more.type = 'button';
       more.addEventListener('click', () => {
-        mistakeLimit += 30;
-        void refreshInsightsMistakes();
+        recordLimit += 20;
+        // 数据已经拿过了，加载更多只是多渲染几行，不再打一次请求。
+        void refreshInsightsRecords(Promise.resolve(store.progress));
       });
-      list.append(more);
+      fragment.append(more);
     }
+    list.replaceChildren(note, fragment);
+    note.textContent = t('records.note', { n: rows.length });
   } catch (e) {
-    for (const child of Array.from(list.children)) {
-      if (child.id !== 'insights-mistakes-note') child.remove();
+    if (hadContent) {
+      note.textContent = t('common.updateFailed');
+    } else {
+      list.replaceChildren(
+        note,
+        el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })),
+      );
+      note.textContent = '';
     }
-    list.append(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
-    note.textContent = '';
   }
 }
 
-function mistakeRow(item: MistakeItem): HTMLElement {
-  const row = el('button', 'mistake-row');
-  row.type = 'button';
-  const head = el('div', 'mistake-head');
-  head.append(el('span', 'mistake-topic', item.topic));
-  const verdict = item.score ? verdictLabel(item.score.verdict) : null;
-  head.append(
-    el(
-      'span',
-      `badge badge--${verdict ? verdict.tone : 'warn'}`,
-      item.score ? t('mistake.score', { total: item.score.total }) : t('mistake.unscored'),
-    ),
-  );
-  const meta = el('div', 'mistake-meta');
-  meta.append(el('span', undefined, t('mistake.round', { n: item.turn.ordinal })));
-  if (item.turn.attempts > 1) {
-    meta.append(el('span', 'sep', '·'));
-    meta.append(el('span', undefined, t('mistake.attempts', { n: item.turn.attempts })));
+/** 一条记录：折叠时是话题 + 时间 + 分数，展开后是完整评分卡；低分带「错题」标记。 */
+function recordRow(score: ProgressScore): HTMLElement {
+  const wrap = el('div', 'record-item');
+  const head = el('button', 'record-row');
+  head.type = 'button';
+  head.setAttribute('aria-expanded', 'false');
+
+  const top = el('div', 'record-head');
+  top.append(el('span', 'record-topic', score.topic || t('records.noTopic')));
+  const passed = score.total >= thresholds(store.config).confirm;
+  top.append(el('span', `badge badge--${passed ? 'good' : 'warn'}`, String(score.total)));
+  if (!passed) {
+    top.append(el('span', 'badge badge--warn', t('mistakes.mistakeLabel')));
   }
-  row.append(head, meta);
-  row.addEventListener('click', async () => {
-    try {
-      const s = await api.getSession(item.turn.session_id);
-      await openSession(s);
-      system(t('mistake.from', { topic: item.topic, n: item.turn.ordinal }));
-    } catch (e) {
-      showError(t('mistakes.openFailed'), errorMessage(e));
+  head.append(top);
+
+  const meta = el('div', 'record-meta');
+  meta.append(
+    el('span', 'record-time', `${monthDayLabel(new Date(score.at), getLang())} ${clockOf(score.at)}`),
+  );
+  if (score.answer) {
+    meta.append(el('span', 'sep', '·'));
+    meta.append(el('span', 'record-answer', score.answer));
+  }
+  head.append(meta);
+
+  const panel = el('div', 'record-panel');
+  panel.hidden = true;
+  head.addEventListener('click', () => {
+    const open = head.getAttribute('aria-expanded') === 'true';
+    head.setAttribute('aria-expanded', String(!open));
+    panel.hidden = open;
+    wrap.classList.toggle('open', !open);
+    // 卡片内容按需构建：列表可能有上百条，一次性全渲染会明显拖慢分节。
+    if (!open && !panel.dataset.filled) {
+      panel.dataset.filled = '1';
+      panel.append(scoreDetails(reportOf(score), passed));
     }
   });
-  return row;
+
+  wrap.append(head, panel);
+  return wrap;
+}
+
+/** 记录里的分数形状与评分卡要求的报告一致，直接映射，不再多造一层类型。 */
+function reportOf(score: ProgressScore): ScoreReport {
+  return {
+    dimensions: score.dimensions,
+    total: score.total,
+    comments: [],
+    upgrade: score.upgrade ?? null,
+    alternatives: score.alternatives ?? [],
+  };
 }
 
 // ---------------------------------------------------------------------------
 // 长期进步
 // ---------------------------------------------------------------------------
 
-async function refreshInsightsProgress(): Promise<void> {
+async function refreshInsightsProgress(
+  pending: Promise<ProgressOverview | null>,
+): Promise<void> {
   const body = byId('insights-progress-body');
-  body.replaceChildren(el('div', 'side-empty', t('common.loading')));
+  // 老内容先留着：刷新是「后台换新」。只有从来没有内容时才摆加载占位。
+  const hadContent =
+    body.childElementCount > 0 && !body.firstElementChild?.classList.contains('side-empty');
+  if (!hadContent) body.replaceChildren(el('div', 'side-empty', t('common.loading')));
   try {
-    const data = await api.progressOverview(200);
-    await loadRecentHints();
-
-    body.replaceChildren();
-    if (data.scores.length === 0) {
-      body.append(mascotEmpty('ka-blank', t('family.empty.progress'), 'lg'));
+    // 参数名与局部变量重名会遮蔽，取个明确的名字。
+    const overview = await pending;
+    if (!overview) {
+      if (!hadContent) body.replaceChildren(el('div', 'side-empty', t('error.network')));
       return;
     }
+    const data = overview;
+    await loadRecentHints();
+
+    if (data.scores.length === 0) {
+      body.replaceChildren(mascotEmpty('ka-blank', t('family.empty.progress'), 'lg'));
+      return;
+    }
+
+    // 先画到游离容器，全部就绪再一次性替换：刷新期间老内容保持可见。
+    const view = el('div');
 
     const confirm = thresholds(store.config).confirm;
     const average = data.scores.reduce((sum, s) => sum + s.total, 0) / data.scores.length;
@@ -282,7 +322,7 @@ async function refreshInsightsProgress(): Promise<void> {
         t('progress.passHint', { score: confirm, passed, total: data.scores.length }),
       ),
     );
-    body.append(stats);
+    view.append(stats);
 
     const recent = data.scores.slice(-10);
     const previous = data.scores.slice(-20, -10);
@@ -291,10 +331,10 @@ async function refreshInsightsProgress(): Promise<void> {
         list.reduce((sum, s) => sum + s.total, 0) / list.length;
       const delta = avgOf(recent) - avgOf(previous);
       const sign = delta >= 0 ? '+' : '';
-      body.append(el('h3', 'progress-h', t('progress.delta', { sign, delta: delta.toFixed(1) })));
+      view.append(el('h3', 'progress-h', t('progress.delta', { sign, delta: delta.toFixed(1) })));
     }
 
-    body.append(el('h3', 'progress-h', t('progress.recent')));
+    view.append(el('h3', 'progress-h', t('progress.recent')));
     const bars = el('div', 'progress-bars');
     for (const day of dailyAverages(data.scores, getLang())) {
       const col = el('div', 'progress-bar-col');
@@ -305,9 +345,9 @@ async function refreshInsightsProgress(): Promise<void> {
       col.append(bar, el('span', 'progress-bar-label', day.short));
       bars.append(col);
     }
-    body.append(bars);
+    view.append(bars);
 
-    body.append(el('h3', 'progress-h', t('progress.dimAvg')));
+    view.append(el('h3', 'progress-h', t('progress.dimAvg')));
     const dimBox = el('div', 'progress-dims');
     for (const dim of dimensionAverages(data.scores)) {
       const row = el('div', 'progress-dim');
@@ -320,13 +360,18 @@ async function refreshInsightsProgress(): Promise<void> {
       row.append(head, track);
       dimBox.append(row);
     }
-    body.append(dimBox);
+    view.append(dimBox);
 
-    renderHintsSection(body);
+    renderHintsSection(view);
     const progressNote = el('div', 'note progress-note', t('progress.note', { sessions: data.sessions, turns: data.turns }));
-    body.append(progressNote);
+    view.append(progressNote);
+
+    body.replaceChildren(...Array.from(view.childNodes));
   } catch (e) {
-    body.replaceChildren(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
+    // 已有内容时静默保旧；失败提示只在首次加载时出现。
+    if (!hadContent) {
+      body.replaceChildren(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
+    }
   }
 }
 
@@ -405,11 +450,20 @@ export function openInsights(): void {
  */
 let refreshPromise: Promise<void> = Promise.resolve();
 
-/** 刷新洞察页的三个分节。三个请求互不依赖，并行发起。 */
+/** 刷新洞察页三个模块的数据。评分与进步读同一份汇总，评估单独走模型。 */
 export function refreshInsightsAll(): Promise<void> {
+  // 记录与进步读的是同一份数据：只请求一次，两处共用，失败也只是两处一起报错。
+  const progress: Promise<ProgressOverview | null> = api
+    .progressOverview(200)
+    .then((overview) => {
+      // 成长页也从这里读，保持三处口径一致。
+      store.progress = overview;
+      return overview;
+    })
+    .catch(() => null);
   refreshPromise = Promise.all([
-    refreshInsightsMistakes(),
-    refreshInsightsProgress(),
+    refreshInsightsRecords(progress),
+    refreshInsightsProgress(progress),
     refreshAssessment(false, true),
   ]).then(() => undefined);
   return refreshPromise;
@@ -427,29 +481,10 @@ export function refreshInsights(): void {
     const key = node.dataset.i18n;
     if (key) node.textContent = t(key);
   });
-  const nav = document.querySelector<HTMLElement>('.insights-nav');
+  const nav = document.querySelector<HTMLElement>('.insights-tabs');
   if (nav) nav.setAttribute('aria-label', t('insights.navLabel'));
 
   if (byId('view-insights').classList.contains('hidden')) return;
   rerenderAssessment();
   void refreshInsightsAll();
-}
-
-/**
- * 从别处（如轨迹页）跳过来时，滚到指定分节。
- *
- * 必须等当前那次刷新落地后再滚：刷新会重建分节内容、改变页面高度，
- * 在内容还在变的时候滚，位置算出来是准的，滚完又被内容变化顶偏。
- * 布局落地后再等两帧，确保容器高度与分节位置已确定。
- */
-export function scrollInsightsTo(section: InsightsSection): void {
-  const target = byId(`insights-section-${section}`);
-  if (!target) return;
-  void refreshPromise.then(() => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-  });
 }

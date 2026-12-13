@@ -54,12 +54,16 @@ impl Completion {
 impl OpenAiClient {
     /// 连接与空闲（读）超时设在客户端级：
     /// - 非流式（打分）请求另套各自总时长 `.timeout()`，语义不变；
-    /// - 流式（对话）请求不再受总时长约束，只受「相邻数据块空闲 60s」限制，
+    /// - 流式（对话）请求不再受总时长约束，只受「相邻数据块空闲 120s」限制，
     ///   长回复不会被整体时长截断，模型长时间不吐字才会超时。
+    ///
+    /// 空闲读超时必须 ≥ 非流式默认总时长（120s）：非流式响应在正文就绪前
+    /// 一个字节都不发，首字节等待就是一次「读空闲」，60s 的读超时会在
+    /// 总时长之前先把慢模型的请求掐断。
     pub fn new() -> Result<Self, ModelError> {
         let http = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(30))
-            .read_timeout(Duration::from_secs(60))
+            .read_timeout(Duration::from_secs(120))
             .build()
             .map_err(|e| ModelError::Network(e.to_string()))?;
         Ok(Self { http })
@@ -369,7 +373,9 @@ impl OpenAiClient {
         // 判断依据是**本次请求**是否流式（`req.stream`），不是端点是否支持流式：
         // 打分请求恒为非流式，即使供应商支持流式，也必须受用户配置的超时约束。
         if req.stream != Some(true) {
-            builder = builder.timeout(Duration::from_secs(endpoint.timeout_secs));
+            // 保底 120 秒：旧配置文件里可能还写着 60，按用户要求至少等满
+            // 120 秒再判超时；配置了更大值则尊重配置。
+            builder = builder.timeout(Duration::from_secs(endpoint.timeout_secs.max(120)));
         }
 
         if let Some(key) = api_key.map(str::trim).filter(|k| !k.is_empty()) {

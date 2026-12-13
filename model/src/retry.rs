@@ -15,14 +15,15 @@ use std::time::Duration;
 
 /// 截断后允许涨到的 token 上限。
 ///
-/// 免费路由里的推理型模型思考起来能吃掉几千 token，给到 8192 基本够用；
-/// 再高就只是烧额度而不会改变结果。
-const MAX_TOKENS_AFTER_TRUNCATION: u32 = 8192;
+/// 推理型模型思考确实吃 token，但翻倍到 8192 会让单次等待长到分钟级；
+/// 4096 已经容得下两轮重试，再往上只是把界面卡得更久。
+const MAX_TOKENS_AFTER_TRUNCATION: u32 = 4096;
 
 /// 连续超时后允许放宽到的等待上限（秒）。
 ///
-/// 免费推理模型慢是常态，但也不能无限等：180 秒还不行就是服务端有问题。
-const MAX_TIMEOUT_AFTER_TIMEOUT: u64 = 180;
+/// 免费推理模型高峰期单次请求可以慢到两三分钟；放宽上限给慢模型留活路，
+/// 界面在等待期间始终显示「处理中」，不至于无反馈。
+const MAX_TIMEOUT_AFTER_TIMEOUT: u64 = 300;
 
 #[derive(Debug, Clone, Copy)]
 pub struct RetryPolicy {
@@ -35,8 +36,8 @@ pub struct RetryPolicy {
 impl Default for RetryPolicy {
     fn default() -> Self {
         RetryPolicy {
-            // 免费模型路由可能连着几次都落到推理型模型身上，多给一次机会。
-            max_attempts: 4,
+            // 两次已经够覆盖一次偶发抖动；再多只会把等待翻倍放大。
+            max_attempts: 2,
             // 重试之间留出足够的等待：免费路由被限流时，太短的退避只会
             // 让连续几次都撞在同一道墙上；放慢节奏反而更容易成功。
             base_delay_ms: 500,
@@ -227,7 +228,7 @@ mod tests {
         let mut current: u32 = 1024;
         current = current.saturating_mul(2).min(MAX_TOKENS_AFTER_TRUNCATION);
         assert_eq!(current, 2048);
-        let mut big: u32 = 8192;
+        let mut big: u32 = 4096;
         big = big.saturating_mul(2).min(MAX_TOKENS_AFTER_TRUNCATION);
         assert_eq!(big, MAX_TOKENS_AFTER_TRUNCATION);
     }
@@ -246,7 +247,8 @@ mod tests {
         })
         .await;
         assert!(result.is_err());
-        assert_eq!(seen, vec![60, 120, 180]);
+        // 上限放宽到 300 后：60 → 翻倍 120 → 翻倍 240，还没顶到上限。
+        assert_eq!(seen, vec![60, 120, 240]);
     }
 
     #[tokio::test]

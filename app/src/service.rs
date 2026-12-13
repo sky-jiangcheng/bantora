@@ -15,10 +15,10 @@ use opensay_core::{
     score_user_message, session_review_prompt, session_review_user_message,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, BoostReply, CoachError, CoachTurn, Config, LevelAssessment,
-    MachineSnapshot, MistakeItem, ModelEndpoint, ProgressOverview, ProgressScore, ScoreReport,
-    Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort,
-    Thresholds, TranslateReply, TurnRecord, WordEntry,
+    writing_polish_user_message, BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language,
+    LevelAssessment, MachineSnapshot, MistakeItem, ModelEndpoint, ProgressOverview, ProgressScore,
+    ScoreRecord, ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory,
+    SessionMode, SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -38,6 +38,13 @@ pub enum StreamEvent<'a> {
     Token(&'a str),
     /// 先前推送的内容作废，界面应清空当前气泡。
     Reset,
+}
+
+fn now_millis() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
 }
 
 pub struct CoachService {
@@ -192,40 +199,6 @@ impl CoachService {
         self.coach.low_score_turns(below, limit).await
     }
 
-    /// 错题本：为低分轮次补上最近一次打分与所属话题。
-    /// 同一个会话只查一次历史，避免逐轮 N+1。
-    pub async fn list_mistakes(
-        &self,
-        below: u8,
-        limit: usize,
-    ) -> Result<Vec<MistakeItem>, CoachError> {
-        let turns = self.low_score_turns(below, limit).await?;
-        let mut cache: HashMap<String, (String, SessionHistory)> = HashMap::new();
-        let mut items = Vec::with_capacity(turns.len());
-
-        for turn in turns {
-            if !cache.contains_key(&turn.session_id) {
-                let session = self.get_session(turn.session_id.clone()).await?;
-                let history = self.session_history(turn.session_id.clone()).await?;
-                cache.insert(turn.session_id.clone(), (session.topic, history));
-            }
-            let (topic, history) = cache.get(&turn.session_id).expect("会话历史刚刚写入缓存");
-            let score = history
-                .scores
-                .iter()
-                .filter(|score| score.turn_id == turn.id)
-                .max_by_key(|score| score.created_at)
-                .cloned();
-            items.push(MistakeItem {
-                turn,
-                score,
-                topic: topic.clone(),
-            });
-        }
-
-        Ok(items)
-    }
-
     /// 跨会话的长期进步数据：按最近会话汇总打分，供进度视图做趋势与维度统计。
     ///
     /// 只返回展示必需字段，避免把全部消息/轮次推给前端；`limit_sessions` 限制扫描范围。
@@ -249,6 +222,15 @@ impl CoachService {
         for session in &sessions {
             let history = self.coach.session_history(session.id.clone()).await?;
             overview.turns += history.turns.len();
+            // 分数只认 turn_id；「说了什么」要从消息里按轮次取最后一条用户原话。
+            let answers: HashMap<String, String> = history
+                .messages
+                .iter()
+                .filter(|m| m.role == "user")
+                .fold(HashMap::new(), |mut acc, m| {
+                    acc.insert(m.turn_id.clone(), m.content.trim().to_string());
+                    acc
+                });
             overview
                 .scores
                 .extend(history.scores.into_iter().map(|score| ProgressScore {
@@ -256,6 +238,10 @@ impl CoachService {
                     total: score.total,
                     dimensions: score.dimensions,
                     verdict: score.verdict,
+                    topic: session.topic.clone(),
+                    answer: answers.get(&score.turn_id).cloned().unwrap_or_default(),
+                    upgrade: score.upgrade,
+                    alternatives: score.alternatives,
                 }));
         }
         overview.scores.sort_by_key(|score| score.at);
@@ -272,6 +258,11 @@ impl CoachService {
 
     pub async fn cancel_submit(&self) -> Result<MachineSnapshot, CoachError> {
         self.coach.cancel_submit().await
+    }
+
+    /// 不打分直接结束本轮：评分由后台批量补写，不阻塞对话。
+    pub async fn release(&self) -> Result<MachineSnapshot, CoachError> {
+        self.coach.release().await
     }
 
     pub async fn record_message(&self, role: String, content: String) -> Result<(), CoachError> {
@@ -396,20 +387,43 @@ impl CoachService {
         answer: String,
         mode: SessionMode,
     ) -> Result<MachineSnapshot, CoachError> {
+        let report = self
+            .score_text(
+                config,
+                &topic,
+                &answer,
+                config.app.language,
+                config.app.ui_language,
+            )
+            .await?;
+        let endpoint = config.model.scoring_endpoint();
+        let meta = Self::meta(&topic, &answer, &endpoint.model_id, mode, config);
+        self.coach.apply_score(report, meta).await
+    }
+
+    /// 只算分，不碰状态机。批量补评分与单轮评分共用这一份口径。
+    async fn score_text(
+        &self,
+        config: &Config,
+        topic: &str,
+        answer: &str,
+        target_language: Language,
+        ui_language: UiLanguage,
+    ) -> Result<ScoreReport, CoachError> {
         let endpoint = config.model.scoring_endpoint();
         let api_key = Self::api_key(&endpoint);
         let rubric = &config.correction.rubric;
         let system = score_system_prompt(
             rubric,
             Self::persona(config),
-            config.app.language,
-            config.app.ui_language,
+            target_language,
+            ui_language,
         );
-        let user = score_user_message(&topic, &answer);
+        let user = score_user_message(topic, answer);
 
-        tracing::info!(topic = %topic, model = %endpoint.model_id, "开始评分");
+        tracing::info!(model = %endpoint.model_id, "开始评分");
 
-        let report = score_with_retry(
+        score_with_retry(
             &self.model,
             &endpoint,
             api_key.as_deref(),
@@ -422,10 +436,69 @@ impl CoachService {
         .map_err(|e| {
             tracing::warn!(error = %e, retryable = e.is_retryable(), "评分失败");
             CoachError::from(e)
-        })?;
+        })
+    }
 
-        let meta = Self::meta(&topic, &answer, &endpoint.model_id, mode, config);
-        self.coach.apply_score(report, meta).await
+    /// 用聊天记录补算历史轮次的分数。
+    ///
+    /// 评分不在对话链路上：用户说完一句先看回复，分数由这个任务在后台按原话补算。
+    /// 一次最多 `limit` 条，避免一上来把全部历史打一遍、瞬间占满并发与额度。
+    /// 失败只记数不中断——一条评不了不该拖住其他轮次。
+    pub async fn backfill_scores(
+        &self,
+        config: &Config,
+        limit: usize,
+    ) -> Result<BackfillReport, CoachError> {
+        let limit = limit.clamp(1, 20);
+        // 多取一条用来判断「还有剩下的」，不用再查一次库。
+        let pending = self.coach.list_pending_scoring(limit + 1).await?;
+        let endpoint = config.model.scoring_endpoint();
+        let mut report = BackfillReport {
+            remaining: pending.len().saturating_sub(limit),
+            ..BackfillReport::default()
+        };
+        for item in pending.iter().take(limit) {
+            let scored = self
+                .score_text(
+                    config,
+                    &item.topic,
+                    &item.answer,
+                    item.target_language,
+                    item.ui_language,
+                )
+                .await;
+            let Ok(found) = scored else {
+                report.failed += 1;
+                continue;
+            };
+            let now = now_millis();
+            let record = ScoreRecord {
+                id: format!("scr_{}_{}", item.turn_id, now),
+                turn_id: item.turn_id.clone(),
+                attempt: item.attempt,
+                total: found.total,
+                verdict: found.verdict(&config.correction.thresholds),
+                dimensions: found.dimensions,
+                model_id: endpoint.model_id.clone(),
+                created_at: now,
+                upgrade: found.upgrade,
+                alternatives: found.alternatives,
+            };
+            match self.coach.save_historical_score(record).await {
+                Ok(()) => report.scored += 1,
+                Err(e) => {
+                    tracing::warn!(error = %e, turn = %item.turn_id, "历史分数落库失败");
+                    report.failed += 1;
+                }
+            }
+        }
+        tracing::info!(
+            scored = report.scored,
+            failed = report.failed,
+            remaining = report.remaining,
+            "批量补评分完成"
+        );
+        Ok(report)
     }
 
     /// 查词：问一次模型，拿回一条词典条目。

@@ -13,7 +13,7 @@
     "api_key": "<用 opensay /configure 生成密文，勿填明文>",
     "temperature": 0.3,
     "max_tokens": 1024,
-    "timeout_secs": 60,
+    "timeout_secs": 120,
     "chat": {
       "provider": "deepseek",
       "model_id": "deepseek-chat",

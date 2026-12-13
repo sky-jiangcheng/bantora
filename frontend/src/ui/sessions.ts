@@ -6,13 +6,11 @@ import { getLang, t } from '../i18n';
 import { mascotEmpty } from '../mascots';
 import { el, byId, downloadFile, scrollBottom } from '../lib/dom';
 import { clockOf, isSameDay, monthDayLabel } from '../lib/format';
-import { authoritativeVerdict } from '../lib/verdict';
 import { setIcon } from '../icons';
 import { isSnapshot, store, thresholds } from '../state/store';
 import type { Language } from '../types/config';
 import type { MessageRecord, Session, SessionExport, SessionSort } from '../types/desktop';
 import {
-  addMessage,
   announce,
   currentPromptCard,
   errorMessage,
@@ -22,7 +20,6 @@ import {
   system,
 } from './messages';
 import { renderGoal, renderHeader, updateSendState, applyMode, showChatView } from './shell';
-import { attachScore } from './score';
 import { renderTimeline } from './timeline';
 import { coachLabel, setRoleInfos } from './roles';
 import { renderMic } from './voice';
@@ -401,7 +398,9 @@ export async function openSession(s: Session): Promise<void> {
     store.lastAnswerRow = null;
     localStorage.setItem(ACTIVE_KEY, s.id);
     // 会话自带模式：点开一段自由对话，界面就该切到自由对话。
-    applyMode((s.mode ?? 'coach') as Mode);
+    // 独立的助力模式已并入陪练：旧的 boost 会话按陪练恢复（交互完全相同）。
+    const restoredMode = s.mode ?? 'coach';
+    applyMode((restoredMode === 'boost' ? 'coach' : restoredMode) as Mode);
     store.snapshot = await api.restoreSession(s.id);
 
     let history = null;
@@ -427,15 +426,8 @@ export async function openSession(s: Session): Promise<void> {
       }
     } else {
       showWelcome();
-      // 快照可能为空（后端没给或命令失败），这时就没有上一轮可以补展示。
-      const snapshot = store.snapshot;
-      if (snapshot && isSnapshot(snapshot) && snapshot.last_report) {
-        const bubble = addMessage('user', t('walk.prevAnswer'));
-        // 历史消息不可用，但状态机快照里仍有后端给出的判定，照样展示。
-        attachScore(bubble.closest<HTMLElement>('.msg'), snapshot.last_report, {
-          verdict: authoritativeVerdict(snapshot),
-        });
-      }
+      // 历史消息不可用时不补画分数：聊天窗口只承载对话，
+      // 分数统一去洞察的「打分记录」里看。
     }
 
     renderSessions();

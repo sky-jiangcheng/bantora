@@ -3,16 +3,20 @@
 //! ```text
 //!            SubmitAnswer                ApplyScore(pass)
 //!   Idle ─────────────────▶ AwaitingScore ─────────────────▶ TurnComplete
-//!    ▲                          │                                 │
-//!    │                          │ ApplyScore(fail)                │ NextTurn
-//!    │                          ▼                                 │
-//!    │                    NeedsCorrection ──────SubmitAnswer──────┘
-//!    │                          │
-//!    └──────── Reset ───────────┘
+//!                              │    │                             │
+//!                              │    │ ApplyScore(fail)            │ NextTurn
+//!                              │    ▼                             │
+//!                              │  NeedsCorrection ──SubmitAnswer──┘
+//!                              │
+//!                              │ Release（不打分直接放行）
+//!                              └──────────────▶ TurnComplete
 //! ```
 //!
 //! 超过 `max_attempts` 后，即使仍未达标也会放行到 `TurnComplete`，
 //! 避免用户被卡死——这是「最佳努力放行」而非「通过」。
+//!
+//! `Release` 用于「评分不挡对话」：对话链路提交后立即放行，分数由后台
+//! 批量分析基于聊天记录补写，语义上本轮已结束，与「未达标放行」等价。
 
 use crate::config::Thresholds;
 use crate::scoring::{ScoreReport, Verdict};
@@ -58,6 +62,8 @@ impl PracticeState {
 pub enum PracticeAction {
     SubmitAnswer,
     ApplyScore,
+    /// 不打分直接结束本轮：评分已移出对话链路，由后台批量分析补写。
+    Release,
     NextTurn,
     Reset,
 }
@@ -265,6 +271,28 @@ impl PracticeMachine {
             }
         }
         Ok(())
+    }
+
+    /// 不打分直接结束本轮，进入 `TurnComplete`。
+    ///
+    /// 评分已改成对话之外的后台批量分析：对话链路不能等模型打分，否则用户
+    /// 盯着「思考中」干等好几秒。放行时清空 `last_report`，避免界面显示上一轮
+    /// 的旧分数；这一轮的真实分数稍后由批量任务补写。
+    pub fn release(&mut self) -> Result<&Transition, StateError> {
+        if self.state != PracticeState::AwaitingScore {
+            return Err(StateError::InvalidTransition {
+                from: self.state,
+                action: PracticeAction::Release,
+            });
+        }
+        self.last_report = None;
+        self.transition(
+            PracticeAction::Release,
+            PracticeState::TurnComplete,
+            None,
+            None,
+            "未打分直接放行".to_string(),
+        )
     }
 
     /// 打分结果回来。允许从 AwaitingScore 进入。
@@ -611,6 +639,39 @@ mod tests {
 
         // 未在评分中时不可撤销。
         assert!(m.cancel_submit().is_err());
+    }
+
+    #[test]
+    fn release_completes_turn_without_score() {
+        let mut m = machine();
+        m.submit_answer().unwrap();
+        assert_eq!(m.state(), PracticeState::AwaitingScore);
+        m.release().unwrap();
+        assert_eq!(m.state(), PracticeState::TurnComplete);
+        // 放行不带分数：界面不会显示上一轮的旧报告。
+        assert!(m.last_report().is_none());
+        // 放行后能正常进入下一轮。
+        m.next_turn().unwrap();
+        assert_eq!(m.state(), PracticeState::Idle);
+        assert_eq!(m.attempts(), 0);
+    }
+
+    #[test]
+    fn release_rejected_outside_awaiting_score() {
+        // 未提交就放行 = 状态错乱，必须拒绝。
+        let mut m = machine();
+        assert!(matches!(
+            m.release().unwrap_err(),
+            StateError::InvalidTransition {
+                action: PracticeAction::Release,
+                ..
+            }
+        ));
+
+        // 本轮已结束后不能再放行一次。
+        m.submit_answer().unwrap();
+        m.release().unwrap();
+        assert!(m.release().is_err());
     }
 
     #[test]

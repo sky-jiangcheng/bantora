@@ -1,15 +1,14 @@
 /**
- * 教练对话流：提交、打分、老师回复、自由对话。
+ * 教练对话流：提交、接话、推进轮次。
  *
- * 打分判定完全由后端给出：实时路径读状态机最后一次 `apply_score` 转移的 verdict，
- * 这里不再按阈值重算。
+ * 评分不在这里——它已经是独立的后台批量分析（见 `grading.ts`）。
+ * 对话链路只关心「用户说了什么、对方怎么接、下一轮问什么」。
  */
 import { api, ApiError } from '../bridge';
 import { t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { followUpQuestion } from '../lib/feedback';
 import { stateLabel } from '../lib/labels';
-import { authoritativeVerdict, wasReleased } from '../lib/verdict';
 import { isSnapshot, store } from '../state/store';
 import type { MachineSnapshot } from '../types/desktop';
 import {
@@ -25,7 +24,6 @@ import {
   mountTranslation,
   mountUpgrade,
   showError,
-  showThinking,
   showWelcome,
   system,
   addWritingDraft,
@@ -36,9 +34,7 @@ import {
 } from './messages';
 import { openSettings } from './settings';
 import { renderGoal, renderHeader, updateSendState, showChatView } from './shell';
-import { attachScore } from './score';
-import { refreshAwards } from './family';
-import { refreshAssessment } from './assessment';
+import { backfillScores } from './grading';
 import { ACTIVE_KEY, refreshSessions, renderSessions } from './sessions';
 import { renderTimeline } from './timeline';
 
@@ -237,104 +233,6 @@ export async function continueTurn(): Promise<void> {
 }
 
 /**
- * 助力模式的一轮：用户说一句 → 气泡下给出更高级、更地道的表达 →
- * 对方直接用目标语言接话续聊。
- *
- * 更优表达与对话回复**合并成一次模型调用**，两者同时回来，界面一次填充，
- * 不会出现「对话已说完、表达还没到」的等待。回复里会按语境提出问题，
- * 自然引导对话继续。
- */
-export async function runBoostChat(
-  text: string,
-  opts: { appendUser?: boolean; upgrade?: HTMLElement | null } = {},
-): Promise<void> {
-  if (!store.session || store.busy) return;
-  const { appendUser = true } = opts;
-  clearError();
-  store.busy = true;
-  renderHeader();
-  let block: HTMLElement | null = opts.upgrade ?? null;
-  if (appendUser) {
-    const bubble = addMessage('user', text);
-    const body = bubble.closest<HTMLElement>('.msg')?.querySelector<HTMLElement>('.msg-body');
-    block = body ? mountUpgrade(body) : null;
-    await api.recordMessage('user', text).catch(() => undefined);
-  }
-
-  try {
-    const { upgrade, reply } = await api.boostChat(store.chatHistory, text, 'boost');
-
-    if (block) {
-      const polished = upgrade.trim();
-      if (polished) {
-        fillUpgrade(block, polished);
-        await api.recordMessage('upgrade', polished).catch(() => undefined);
-      } else {
-        failUpgrade(block, () => void retryUpgrade(block as HTMLElement, text));
-      }
-    }
-
-    if (reply.trim()) {
-      store.chatHistory.push({ role: 'user', content: text });
-      store.chatHistory.push({ role: 'assistant', content: reply });
-      addMessage('coach', reply);
-      await api.recordMessage('assistant', reply).catch(() => undefined);
-      if (store.autoSpeak && store.config?.tts?.enabled !== false) {
-        void api.speak(reply).catch(() => undefined);
-      }
-      announce(reply);
-    } else {
-      showError(t('chat.failed'), t('chat.emptyReply'), [
-        {
-          label: t('action.retry'),
-          onClick: () => {
-            clearError();
-            void runBoostChat(text, { appendUser: false, upgrade: block });
-          },
-        },
-        { label: t('action.openSettings'), onClick: openSettings },
-      ]);
-    }
-  } catch (e) {
-    showError(t('chat.failed'), errorMessage(e), [
-      {
-        label: t('action.retry'),
-        onClick: () => {
-          clearError();
-          void runBoostChat(text, { appendUser: false, upgrade: block });
-        },
-      },
-      { label: t('action.openSettings'), onClick: openSettings },
-    ]);
-  } finally {
-    store.busy = false;
-    renderHeader();
-    updateSendState();
-  }
-  try {
-    await refreshSessions();
-  } catch (e) {
-    system(t('sessions.loadFailed', { msg: errorMessage(e) }));
-  }
-}
-
-/** 让用户点「重试更优表达」时只重跑表达，不重发对话。 */
-async function retryUpgrade(block: HTMLElement, text: string): Promise<void> {
-  try {
-    const { upgrade } = await api.boostChat(store.chatHistory, text, 'boost');
-    const polished = upgrade.trim();
-    if (!polished) {
-      failUpgrade(block, () => void retryUpgrade(block, text));
-      return;
-    }
-    fillUpgrade(block, polished);
-    await api.recordMessage('upgrade', polished).catch(() => undefined);
-  } catch {
-    failUpgrade(block, () => void retryUpgrade(block, text));
-  }
-}
-
-/**
  * 后端返回的状态机快照必须像个快照。
  *
  * IPC 偶尔会带回 null 或结构不对的值（比如后端版本不一致、命令 panic 后返回空）。
@@ -342,7 +240,20 @@ async function retryUpgrade(block: HTMLElement, text: string): Promise<void> {
  * 整个回合会静默卡住，用户只看到界面不动。按失败处理，才有重试按钮可点。
  */
 
-/** 陪练主流程：提交 → 一次调用拿到打分+接话 → 展示判定 → 下一轮。 */
+/**
+ * 陪练主流程：先把话说完，分数交给后台。
+ *
+ * 评分已经不是对话的一环了——它是独立的批量分析：扫聊天记录里还没分数的
+ * 轮次，按用户原话逐条补算。理由是分数对「这一秒怎么接话」没有任何帮助，
+ * 却会让用户盯着「思考中」干等好几秒。
+ *
+ * 所以这里只有三件事：
+ * - 提交并立刻把用户原话落库（批量评分的事实来源）；
+ * - 流式接话，出字就显示；
+ * - 放行这一轮、推进到下一轮，然后把输入框还给用户。
+ *
+ * 分数稍后由 `backfillScores` 在后台补齐，不影响这段对话的任何一步。
+ */
 export async function runScore(
   text: string,
   opts: { appendUser?: boolean } = {},
@@ -359,26 +270,58 @@ export async function runScore(
     const bubble = addMessage('user', text);
     store.lastAnswerRow = bubble.closest<HTMLElement>('.msg');
   }
-  const thinking = showThinking(t('score.thinking'));
 
-  let scored: MachineSnapshot;
+  let snapshot: MachineSnapshot;
   let reply = '';
   try {
     await api.submit();
-    // 一次交互同时拿到打分与老师接话：分数、评语、回复一起回来，
-    // 不再先等打分、再等对话两次推理。
-    const recent = store.chatHistory
-      .slice(-6)
-      .map((m) => `${m.role === 'user' ? '我' : '对方'}：${m.content}`)
-      .join('\n');
-    const turn = await api.coachTurn(topic, text, recent);
-    reply = (turn.reply ?? '').trim();
-    // 打分结果照旧走状态机落库，历史与判定和旧链路一致。
-    const raw = await api.applyScore(turn.report, topic, text, store.mode);
-    if (!isSnapshot(raw)) throw new ApiError(t('score.badResponse'), 'internal', true);
-    scored = raw;
+    // 用户原话先落库：这一条就是后台评分的输入，不能等打分成功才写。
+    await api.recordMessage('user', text);
+
+    // 陪练和助力/翻译走同一条链路：一次 AI 请求同时返回「气泡下的更优建议」
+    // 与「对方角色接话」，整段返回，不分两次往返，不拖慢回复速度。
+    // 打分完全异步，由 backfillScores 补写，不在这条链路上。
+    const bubble = store.lastAnswerRow;
+    const body = bubble?.closest<HTMLElement>('.msg')?.querySelector<HTMLElement>('.msg-body');
+    let block: HTMLElement | null = null;
+    if (body) block = mountUpgrade(body);
+
+    const { upgrade: polished, reply: coachReply } = await api.boostChat(
+      store.chatHistory,
+      text,
+      'coach',
+    );
+    reply = coachReply;
+
+    if (block) {
+      const p = polished.trim();
+      if (p) {
+        fillUpgrade(block, p);
+        await api.recordMessage('upgrade', p).catch(() => undefined);
+      } else {
+        failUpgrade(block as HTMLElement, () => {
+          clearError();
+          void runScore(text, { appendUser: false });
+        });
+      }
+    }
+
+    if (reply.trim()) {
+      store.chatHistory.push({ role: 'user', content: text });
+      store.chatHistory.push({ role: 'assistant', content: reply });
+      addMessage('coach', reply);
+      await api.recordMessage('assistant', reply).catch(() => undefined);
+      if (store.autoSpeak && store.config?.tts?.enabled !== false) {
+        void api.speak(reply).catch(() => undefined);
+      }
+      announce(reply);
+    }
+
+    // 不打分直接放行：分数与「这一轮是否结束」不再绑定。
+    const released = await api.releaseTurn();
+    if (!isSnapshot(released)) throw new ApiError(t('score.badResponse'), 'internal', true);
+    snapshot = released;
   } catch (e) {
-    thinking.remove();
     try {
       const cancelled = await api.cancelSubmit();
       if (isSnapshot(cancelled)) store.snapshot = cancelled;
@@ -394,10 +337,13 @@ export async function runScore(
     renderHeader();
     renderGoal();
     updateSendState();
+    // 对话流不再等实时评分（分数由后台 grading.ts 异步补写）：教练空回复是「对话失败」，
+    // 绝不是「评分失败」。只有后台补分才跟分数打交道，且它静默失败、不打扰用户。
+    const isEmptyReply = e instanceof ApiError && e.code === 'empty';
     const actions: ErrorAction[] = [];
-    if (!(e instanceof ApiError) || e.retryable) {
+    if (isEmptyReply || !(e instanceof ApiError) || e.retryable) {
       actions.push({
-        label: t('action.retryScore'),
+        label: t('action.retry'),
         onClick: () => {
           clearError();
           void runScore(text, { appendUser: false });
@@ -406,56 +352,22 @@ export async function runScore(
     }
     actions.push({ label: t('action.restartRound'), onClick: () => void restartRound(text) });
     actions.push({ label: t('action.openSettings'), onClick: openSettings });
-    showError(t('score.failed'), errorMessage(e), actions);
+    showError(isEmptyReply ? t('chat.failed') : t('score.failed'), errorMessage(e), actions);
     return;
   }
 
-  thinking.remove();
-  store.snapshot = scored;
-  // 判定与放行都取后端给出的权威结果，前端不再按阈值重算。
-  const verdict = authoritativeVerdict(scored);
-  const released = wasReleased(scored);
-  if (scored.last_report) {
-    attachScore(store.lastAnswerRow, scored.last_report, {
-      attempt: scored.attempts,
-      released,
-      verdict,
-    });
-  }
+  store.snapshot = snapshot;
   renderHeader();
   renderGoal();
   renderTimeline();
-  // 这一轮的分数已入库：等级与奖牌要跟着长。
-  void refreshAwards();
-  // 水平评估是「不时」的：按间隔节流，不每轮都去调模型。
-  void refreshAssessment(true);
-  const total = scored.last_report?.total;
-  announce(
-    total != null
-      ? t('score.announceTotal', {
-        total,
-        verdict: released ? t('verdict.released') : stateLabel(scored.state),
-      })
-      : t('score.announceState', { state: stateLabel(scored.state) }),
-  );
+  announce(t('score.announceState', { state: stateLabel(snapshot.state) }));
 
-  // 老师接话已经随打分一起回来，直接贴进对话流并进入下一轮。
-  if (reply) {
-    addMessage('coach', reply);
-    store.chatHistory.push({ role: 'user', content: text });
-    store.chatHistory.push({ role: 'assistant', content: reply });
-    await api.recordMessage('assistant', reply).catch(() => undefined);
-    if (store.autoSpeak && store.config?.tts?.enabled !== false) {
-      void api.speak(reply).catch(() => undefined);
-    }
-    announce(reply);
-  }
-
-  if (scored.state === 'turn_complete') {
+  // 接话已贴进对话流并加入上下文，这里只推进轮次。
+  if (snapshot.state === 'turn_complete') {
     try {
       const nextPrompt = followUpQuestion(reply) ?? session.topic;
       store.snapshot = await api.nextTurn(nextPrompt);
-      system(released ? t('score.releasedNext') : t('next.done'));
+      system(t('next.done'));
       renderHeader();
       renderGoal();
       renderTimeline();
@@ -464,16 +376,17 @@ export async function runScore(
         { label: t('action.continueNext'), onClick: () => void continueTurn() },
       ]);
     }
-  } else if (scored.state === 'needs_correction') {
-    system(t('score.needsCorrection', { n: scored.attempts, max: scored.max_attempts }));
   }
 
-  // 小译的中文提示：兜底能力，失败不影响主链路。
-  const hint = await api.coachHint(topic, text).catch(() => null);
-  if (hint && hint.trim()) {
-    addMessage('hint', hint.trim());
-    await api.recordMessage('hint', hint.trim()).catch(() => undefined);
-  }
+  // 小译的中文提示是兜底能力，不能挡住输入框：丢后台跑。
+  void api
+    .coachHint(topic, text)
+    .then(async (hint) => {
+      if (!hint || !hint.trim()) return;
+      addMessage('hint', hint.trim());
+      await api.recordMessage('hint', hint.trim()).catch(() => undefined);
+    })
+    .catch(() => undefined);
 
   try {
     await refreshSessions();
@@ -483,6 +396,9 @@ export async function runScore(
   store.busy = false;
   renderHeader();
   updateSendState();
+
+  // 对话已经结束，现在才轮到评分。不 await：它的结果只影响成长数据。
+  void backfillScores();
 }
 
 export async function newSession(): Promise<void> {
@@ -511,11 +427,6 @@ export async function send(): Promise<void> {
   input.value = '';
   input.style.height = 'auto';
   updateSendState();
-
-  if (!store.session && store.mode === 'boost') {
-    await startBoostSession(text);
-    return;
-  }
 
   if (!store.session && store.mode === 'translate') {
     await startTranslateSession(text);
@@ -571,47 +482,11 @@ export async function send(): Promise<void> {
     addWritingDraft(text, writingCardActions());
     return;
   }
-  if (store.mode === 'boost') {
-    await runBoostChat(text);
-    return;
-  }
   if (store.mode === 'translate') {
     await runTranslateChat(text);
     return;
   }
   await runScore(text);
-}
-
-/**
- * 助力模式还没有会话时，先建一个「助力」会话再发送；
- * 不能把用户的第一句话当成话题，否则侧栏会出现一句被误命名为话题的聊天。
- */
-export async function startBoostSession(first: string): Promise<void> {
-  store.busy = true;
-  renderHeader();
-  try {
-    const created = await api.startSession(t('chat.boostTopic'), null, 'boost');
-    store.session = created;
-    store.lastAnswerRow = null;
-    localStorage.setItem(ACTIVE_KEY, created.id);
-    store.snapshot = await api.snapshot();
-    store.chatHistory = [];
-    system(t('chat.boostStarted'));
-    await refreshSessions();
-    renderHeader();
-    renderGoal();
-  } catch (e) {
-    byId<HTMLTextAreaElement>('input').value = first;
-    showError(t('chat.boostCreateFailed'), errorMessage(e), [
-      { label: t('action.openSettings'), onClick: openSettings },
-    ]);
-    store.busy = false;
-    renderHeader();
-    updateSendState();
-    return;
-  }
-  store.busy = false;
-  await runBoostChat(first);
 }
 
 /**

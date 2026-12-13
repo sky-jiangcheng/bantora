@@ -91,7 +91,7 @@ impl ProviderSpec {
             api_key: overrides.api_key.clone(),
             temperature: overrides.temperature.unwrap_or(0.3),
             max_tokens: overrides.max_tokens.unwrap_or(1024),
-            timeout_secs: overrides.timeout_secs.unwrap_or(60),
+            timeout_secs: overrides.timeout_secs.unwrap_or(120),
             streaming: overrides.streaming.unwrap_or(self.supports_streaming),
         }
     }

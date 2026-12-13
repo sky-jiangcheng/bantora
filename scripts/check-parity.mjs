@@ -104,11 +104,6 @@ const capabilities = [
     bridge: ['sessionHistory'],
   },
   {
-    label: '错题本',
-    tauri: ['list_mistakes'],
-    bridge: ['listMistakes'],
-  },
-  {
     label: '助力模式',
     tauri: ['chat_stream', 'record_message'],
     bridge: ['chat', 'recordMessage'],
@@ -140,8 +135,21 @@ const capabilities = [
   },
   {
     label: '评分 / 下一轮 / 回滚',
-    tauri: ['submit_answer', 'next_turn', 'reset_practice', 'cancel_submit'],
-    bridge: ['submit', 'nextTurn', 'reset', 'cancelSubmit'],
+    tauri: [
+      'submit_answer',
+      'release_turn',
+      'next_turn',
+      'reset_practice',
+      'cancel_submit',
+    ],
+    bridge: ['submit', 'releaseTurn', 'nextTurn', 'reset', 'cancelSubmit'],
+  },
+  {
+    label: '后台批量补评分',
+    tauri: ['backfill_scores'],
+    bridge: ['backfillScores'],
+    cli: [],
+    note: '桌面专有',
   },
   {
     label: '配置',

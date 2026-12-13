@@ -68,9 +68,9 @@ pub use scoring::{
     parse_coach_turn, parse_report, CoachTurn, DimensionScore, ScoreReport, ScoringError, Verdict,
 };
 pub use session::{
-    Id, MessageRecord, MistakeItem, PersistedTurn, ProgressOverview, ProgressScore, RepoError,
-    ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory, SessionMode, SessionRepo,
-    SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
+    BackfillReport, Id, MessageRecord, MistakeItem, PendingTurn, PersistedTurn, ProgressOverview, ProgressScore,
+    RepoError, ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory, SessionMode,
+    SessionRepo, SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
 };
 pub use state::{
     is_released, state_after_score, MachineSnapshot, PracticeAction, PracticeMachine,

@@ -320,7 +320,6 @@ export function mountShell(): void {
                 <div class="composer-head">
                   <div class="mode-switch" id="mode-switch" role="radiogroup" data-i18n-aria-label="mode.label">
                     <button id="mode-coach" class="active" type="button" role="radio" aria-checked="true" data-i18n="mode.coach" data-i18n-title="mode.coachTip">陪练</button>
-                    <button id="mode-boost" type="button" role="radio" aria-checked="false" data-i18n="mode.boost" data-i18n-title="mode.boostTip">助力</button>
                     <button id="mode-translate" type="button" role="radio" aria-checked="false" data-i18n="mode.translate" data-i18n-title="mode.translateTip">翻译</button>
                     <button id="mode-writing" type="button" role="radio" aria-checked="false" data-i18n="mode.writing" data-i18n-title="mode.writingTip">写作</button>
                   </div>
@@ -468,8 +467,9 @@ export function applyMode(next: Mode): void {
   renderHeader();
 }
 
-/** 四种模式的固定顺序；界面上按这个顺序摆，切换时也按它遍历。 */
-export const MODES: Mode[] = ['coach', 'boost', 'translate', 'writing'];
+/** 三种模式的固定顺序；界面上按这个顺序摆，切换时也按它遍历。
+ *  独立的助力模式已并入陪练：同一次请求、同一个气泡下建议，打分异步补写。 */
+export const MODES: Mode[] = ['coach', 'translate', 'writing'];
 
 /**
  * 输入区模式下方的一句说明。
@@ -484,11 +484,9 @@ export function renderModeHint(): void {
   const key =
     store.mode === 'translate'
       ? 'mode.translateTip'
-      : store.mode === 'boost'
-        ? 'mode.boostTip'
-        : store.mode === 'writing'
-          ? 'mode.writingTip'
-          : 'mode.coachTip';
+      : store.mode === 'writing'
+        ? 'mode.writingTip'
+        : 'mode.coachTip';
   hint.textContent = t(key);
 }
 
@@ -566,7 +564,6 @@ function inputPlaceholder(): string {
     });
   }
   if (store.session) return t('placeholder.answer');
-  if (store.mode === 'boost') return t('placeholder.boost');
   return t('placeholder.topic');
 }
 
@@ -657,15 +654,7 @@ export function renderGoal(): void {
     return;
   }
 
-  // 助力模式不打分：目标栏说清楚这一点，不拿达标线去要求用户。
-  if (store.mode === 'boost') {
-    bar.append(el('span', undefined, t('mode.boost')));
-    bar.append(el('span', 'sep', '·'));
-    bar.append(el('span', undefined, t('goal.boostNote')));
-    return;
-  }
-
-  // 翻译模式同样不打分，而且它有一句更该被看见的说明：谁说什么语言。
+  // 翻译模式不打分，而且它有一句更该被看见的说明：谁说什么语言。
   if (store.mode === 'translate') {
     bar.append(el('span', undefined, t('mode.translate')));
     bar.append(el('span', 'sep', '·'));

@@ -37,7 +37,7 @@ The desktop app persists immediately after saving. If the configuration fails to
     "model_id": "qwen2.5:7b",
     "temperature": 0.3,
     "max_tokens": 1024,
-    "timeout_secs": 60,
+    "timeout_secs": 120,
     "chat": {                     // Optional: chat model override
       "model_id": "qwen2.5:14b",
       "temperature": 0.7

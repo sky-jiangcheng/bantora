@@ -96,7 +96,7 @@
 - **进步**：练习会话数、打分次数、平均分、最高分、达标率；最近 14 天的日均分柱状图；四个维度的平均分；最近的小译提示（可照抄进输入框）。支持「备份全部会话」与刷新。
 - **评估**：水平评估卡，默认折叠成一行，可手动刷新（按间隔自动刷新，启动时静默失败），推荐角色与话题可一键应用。
 
-命令：`list_mistakes` / `low_score_turns` / `progress_overview` / `assess_level`。
+命令：`low_score_turns` / `progress_overview` / `assess_level`。
 
 ---
 
@@ -217,7 +217,7 @@ curl "http://<局域网IP>:<端口>/snapshot?code=<6位配对码>"
 - **退避重试**：网络 / 超时 / 5xx / 429 / 打分格式错误，按 150ms → 300ms → 600ms 重试，默认 3 次；
 - **立即失败**：401、参数错误、响应缺字段——重试只浪费额度。
 
-流式对话的超时语义：连接 / 空闲（读）超时设在客户端级；非流式请求另套 `timeout_secs` 总时长。流式请求不受总时长约束，只有模型长时间不吐字（空闲 60s）才判超时。
+流式对话的超时语义：连接 / 空闲（读）超时设在客户端级；非流式请求另套 `timeout_secs` 总时长。流式请求不受总时长约束，只有模型长时间不吐字（空闲 120s）才判超时。
 
 日志走 `tracing`，`RUST_LOG` 可控，默认 `opensay=info,warn`。
 
@@ -260,7 +260,7 @@ curl "http://<局域网IP>:<端口>/snapshot?code=<6位配对码>"
 | `set_session_pinned` | 置顶 / 取消置顶 |
 | `rename_session` / `delete_session` | 重命名 / 删除 |
 | `export_session` | 导出 Markdown / JSON |
-| `low_score_turns` / `list_mistakes` | 错题本 |
+| `low_score_turns` | 错题本 |
 | `tts_speak` | 朗读（事件分流） |
 | `asr_transcribe` | base64 音频 → 文本 |
 | `lan_start` / `lan_stop` / `lan_status` | 局域网只读服务 |

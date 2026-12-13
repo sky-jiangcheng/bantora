@@ -20,7 +20,7 @@ import type { ProgressScore, Verdict } from '../types/desktop';
 import type { RoleId } from '../types/config';
 
 function score(total: number, verdict: Verdict = 'confirmed'): ProgressScore {
-  return { at: 0, total, dimensions: [], verdict };
+  return { at: 0, total, dimensions: [], verdict, topic: '', answer: '', alternatives: [] };
 }
 
 describe('medalFor', () => {

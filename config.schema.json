@@ -95,7 +95,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 300,
-          "default": 60
+          "default": 120
         },
         "chat": {
           "$ref": "#/$defs/chatOverride"

@@ -5,12 +5,12 @@
 use opensay_app::{CoachService, StreamEvent};
 use opensay_core::{
     build_provider_config, ensure_master_key, expand_tilde, AsrEngine, AsrError, AsrResult,
-    AsrTranscriber, BoostReply, ChatOverride, CoachError, CoachTurn, Config, ErrorPayload,
-    Language, LevelAssessment, MachineSnapshot, MistakeItem, Persona, ProgressOverview,
-    ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo, ScoreReport, Session,
-    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview, SessionSort,
-    Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage,
-    WordEntry,
+    AsrTranscriber, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn, Config,
+    ErrorPayload, Language, LevelAssessment, MachineSnapshot, MistakeItem, Persona,
+    ProgressOverview, ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo,
+    ScoreReport, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview,
+    SessionSort, Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord,
+    UiLanguage, WordEntry,
 };
 use opensay_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
@@ -465,6 +465,27 @@ pub async fn cancel_submit(state: State<'_, AppState>) -> Result<MachineSnapshot
     Ok(state.service.cancel_submit().await?)
 }
 
+/// 不打分直接结束本轮：对话不等待评分，分数由后台批量补写。
+#[tauri::command]
+pub async fn release_turn(state: State<'_, AppState>) -> Result<MachineSnapshot, ErrorPayload> {
+    Ok(state.service.release().await?)
+}
+
+/// 批量补评分：扫聊天记录里还没有分数的轮次，在后台逐条补算。
+///
+/// `limit` 是这一批的上限；前端按剩余量循环调用，避免一次请求挂太久。
+#[tauri::command]
+pub async fn backfill_scores(
+    state: State<'_, AppState>,
+    limit: Option<usize>,
+) -> Result<BackfillReport, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state
+        .service
+        .backfill_scores(&config, limit.unwrap_or(6))
+        .await?)
+}
+
 /// 记录一条对话消息（用户在助力模式的发言或老师回复），供恢复会话使用。
 #[tauri::command]
 pub async fn record_message(
@@ -853,16 +874,6 @@ pub async fn low_score_turns(
     limit: usize,
 ) -> Result<Vec<TurnRecord>, ErrorPayload> {
     Ok(state.service.low_score_turns(below, limit).await?)
-}
-
-/// 错题本条目：低分轮次 + 最近一次打分 + 话题。
-#[tauri::command]
-pub async fn list_mistakes(
-    state: State<'_, AppState>,
-    below: u8,
-    limit: usize,
-) -> Result<Vec<MistakeItem>, ErrorPayload> {
-    Ok(state.service.list_mistakes(below, limit).await?)
 }
 
 #[tauri::command]

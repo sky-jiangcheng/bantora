@@ -146,6 +146,37 @@ pub struct TurnRecord {
     pub created_at: i64,
 }
 
+/// 一条等待补评分的轮次。
+///
+/// 评分已经移出对话链路：对话只负责聊，分数由后台按聊天记录批量补算。
+/// 这里把补算需要的最小事实打包好，让批量任务不必再关心会话 / 轮次 / 消息的层次。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PendingTurn {
+    pub turn_id: Id,
+    /// 会话话题：评分的语境，比 `turn.prompt` 可靠（历史数据的 prompt 曾误存老师回复）。
+    pub topic: String,
+    /// 用户在这一轮说的那句原话。
+    pub answer: String,
+    /// 这一轮是第几次提交，写进分数记录用于回溯。
+    pub attempt: u32,
+    /// 会话的模式：助力模式与陪练一样要评分，翻译模式不评。
+    pub mode: SessionMode,
+    pub role: Option<RoleId>,
+    pub target_language: Language,
+    pub ui_language: UiLanguage,
+}
+
+/// 批量补评分的结果。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct BackfillReport {
+    /// 本次补上的轮次数。
+    pub scored: usize,
+    /// 打分失败、下一轮再试的轮次数。
+    pub failed: usize,
+    /// 受批量上限限制还没轮到的轮次数。
+    pub remaining: usize,
+}
+
 /// 一条对话消息。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MessageRecord {
@@ -180,6 +211,18 @@ pub struct ProgressScore {
     /// 达标线会随配置变动，所以历史皇冠数不能靠分数反推，
     /// 必须带上当时落库的权威判定。
     pub verdict: Verdict,
+    /// 这段练习的话题，洞察里按记录展示时要知道「练的是什么」。
+    #[serde(default)]
+    pub topic: String,
+    /// 用户当时说的那句原话，展开明细时回看「我说了什么」。
+    #[serde(default)]
+    pub answer: String,
+    /// 当时给出的升级表达：回头看旧记录也能照抄。
+    #[serde(default)]
+    pub upgrade: Option<String>,
+    /// 当时的备选说法。
+    #[serde(default)]
+    pub alternatives: Vec<String>,
 }
 
 /// 跨会话的长期进步数据。`scores` 按时间升序。

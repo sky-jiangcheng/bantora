@@ -852,7 +852,10 @@ fn default_max_tokens() -> u32 {
     1024
 }
 fn default_timeout_secs() -> u64 {
-    60
+    // 免费路由与推理型模型单次响应动辄 40~120 秒；60 秒会让「响应缺少
+    // choices[0].message.content」这类半途失败高发。默认放宽到 120 秒，
+    // 超时后的重试还会在 retry.rs 里继续翻倍放宽。
+    120
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -998,19 +1001,66 @@ impl Rubric {
     }
 
     /// 按名字查权重；找不到返回 0，交给加权总分自行兜底。
-    pub fn weight_for(&self, name: &str) -> f32 {
+    /// 模型写的维度名 → rubric 名字里的关键词。
+    ///
+    /// 维度语义只由 rubric 定义，模型给的只是标签。标签写成英文或同义词时
+    /// 按关键词回落，避免整轮打分因一个名字写法不同而判失败、触发重试。
+    const ALIASES: &'static [(&'static str, &'static str)] = &[
+        ("grammar", "语法"),
+        ("grammatical accuracy", "语法"),
+        ("文法", "语法"),
+        ("vocabulary", "用词"),
+        ("word choice", "用词"),
+        ("lexical", "用词"),
+        ("词汇", "用词"),
+        ("sentence variety", "句式"),
+        ("syntax", "句式"),
+        ("句型", "句式"),
+        ("coherence", "连贯"),
+        ("cohesion", "连贯"),
+    ];
+
+    /// 把模型给的维度名对到 rubric 维度：精确 → 忽略大小写空白 → 别名 → 包含。
+    pub fn match_dimension(&self, name: &str) -> Option<&RubricDimension> {
+        let name = name.trim();
+        if name.is_empty() {
+            return None;
+        }
+        if let Some(d) = self.dimensions.iter().find(|d| d.name == name) {
+            return Some(d);
+        }
+        let flat: String = name.chars().filter(|c| !c.is_whitespace()).collect();
+        if let Some(d) = self.dimensions.iter().find(|d| {
+            let candidate: String = d.name.chars().filter(|c| !c.is_whitespace()).collect();
+            candidate.eq_ignore_ascii_case(&flat)
+        }) {
+            return Some(d);
+        }
+        if let Some((_, keyword)) = Self::ALIASES
+            .iter()
+            .find(|(alias, _)| alias.eq_ignore_ascii_case(name.trim()))
+        {
+            if let Some(d) = self.dimensions.iter().find(|d| d.name.contains(keyword)) {
+                return Some(d);
+            }
+        }
+        // 模型可能加前缀后缀（「英文语法」），rubric 名字也可能更长（「语法与助词」）。
         self.dimensions
             .iter()
-            .find(|d| d.name == name)
+            .find(|d| d.name.contains(name) || name.contains(&d.name))
+    }
+
+    pub fn weight_for(&self, name: &str) -> f32 {
+        self.match_dimension(name)
             .map(|d| d.weight)
             .unwrap_or(0.0)
     }
 
-    /// rubric 里是否存在同名维度。
+    /// rubric 里是否有能对应上的维度。
     ///
-    /// 与 `weight_for` 分开：权重本身允许为 0，不能用「权重非零」来判断名字是否命中。
+    /// 与 `weight_for` 分开：权重本身允许为 0，不能用「权重非零」来判断是否命中。
     pub fn has_dimension(&self, name: &str) -> bool {
-        self.dimensions.iter().any(|d| d.name == name)
+        self.match_dimension(name).is_some()
     }
 }
 

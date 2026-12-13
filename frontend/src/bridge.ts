@@ -19,6 +19,7 @@ import type {
 } from './types/config';
 import type {
   AsrResult,
+  BackfillReport,
   BoostReply,
   ChatMessage,
   CoachTurn,
@@ -26,7 +27,6 @@ import type {
   LanStatus,
   LevelAssessment,
   MachineSnapshot,
-  MistakeItem,
   ProgressOverview,
   ScoreReport,
   Session,
@@ -81,7 +81,7 @@ export const desktopReady = isTauri();
  * 真机上界面显示的版本来自 Tauri 运行时，与 src-tauri/tauri.conf.json 同源，
  * 不会再出现「安装包 0.4.0、界面写着 0.3.0」这种错位。
  */
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.3.3';
 
 /** 取应用版本：真机读运行时，非桌面环境返回兜底常量。 */
 export async function appVersion(): Promise<string> {
@@ -115,11 +115,12 @@ export const api = {
   restoreSession: (sessionId: string) =>
     call<MachineSnapshot>('restore_session', { sessionId }),
   getSession: (sessionId: string) => call<Session>('get_session', { sessionId }),
-  listMistakes: (below: number, limit: number) =>
-    call<MistakeItem[]>('list_mistakes', { below, limit }),
-
   submit: () => call<MachineSnapshot>('submit_answer'),
   cancelSubmit: () => call<MachineSnapshot>('cancel_submit'),
+  releaseTurn: () => call<MachineSnapshot>('release_turn'),
+  /** 后台补评分：扫聊天记录里还没有分数的轮次，返回这一批的处理结果。 */
+  backfillScores: (limit?: number) =>
+    call<BackfillReport>('backfill_scores', { limit: limit ?? null }),
   recordMessage: (
     role: 'user' | 'assistant' | 'hint' | 'translation' | 'upgrade' | 'polished',
     content: string,

@@ -37,7 +37,7 @@ OpenSay 的桌面端与局域网同步共用同一份配置契约。
     "model_id": "qwen2.5:7b",
     "temperature": 0.3,
     "max_tokens": 1024,
-    "timeout_secs": 60,
+    "timeout_secs": 120,
     "chat": {                     // 可选：对话模型覆盖
       "model_id": "qwen2.5:14b",
       "temperature": 0.7

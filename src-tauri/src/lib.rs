@@ -86,6 +86,8 @@ pub fn run() {
             commands::get_snapshot,
             commands::submit_answer,
             commands::cancel_submit,
+            commands::release_turn,
+            commands::backfill_scores,
             commands::record_message,
             commands::apply_score,
             commands::apply_raw_score,
@@ -120,7 +122,6 @@ pub fn run() {
             commands::delete_session,
             commands::export_session,
             commands::low_score_turns,
-            commands::list_mistakes,
             commands::get_session,
         ])
         .run(tauri::generate_context!())

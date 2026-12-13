@@ -1142,6 +1142,31 @@
   color: var(--text-faint);
 }
 
+.assessment-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  color: var(--text-faint);
+}
+
+.assessment-skeleton-line {
+  height: 14px;
+  border-radius: 3px;
+  background: var(--surface-control);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.assessment-skeleton-line--short {
+  width: 60%;
+}
+
+@keyframes skeleton-pulse {
+  0% { opacity: 0.5; }
+  50% { opacity: 0.85; }
+  100% { opacity: 0.5; }
+}
+
 /* ---------- 会话模式徽标 ---------- */
 
 .session-mode {

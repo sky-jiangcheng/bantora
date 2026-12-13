@@ -8,9 +8,10 @@
 
 use opensay_core::{
     is_released, state_after_score, CoachError, ExportFormat, Language, MachineSnapshot,
-    MessageRecord, PracticeAction, PracticeMachine, PracticeState, RoleId, ScoreReport, ScoreWrite,
-    Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionRepo, SessionSort,
-    SessionSpec, Thresholds, Transition, TurnRecord, TurnSpec, TurnWrite, UiLanguage,
+    MessageRecord, PendingTurn, PracticeAction, PracticeMachine, PracticeState, RoleId, ScoreRecord,
+    ScoreReport, ScoreWrite, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
+    SessionRepo, SessionSort, SessionSpec, Thresholds, Transition, TurnRecord, TurnSpec, TurnWrite,
+    UiLanguage,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
@@ -52,6 +53,20 @@ pub struct CurrentContext {
 pub enum CoachCommand {
     Submit {
         reply: Reply<MachineSnapshot>,
+    },
+    /// 不打分直接结束本轮：评分已移出对话链路，由后台批量补写。
+    Release {
+        reply: Reply<MachineSnapshot>,
+    },
+    /// 列出待补评分的轮次：有用户原话、但还没有任何分数。
+    ListPendingScoring {
+        limit: usize,
+        reply: Reply<Vec<PendingTurn>>,
+    },
+    /// 写入一条历史分数。只追加记录，不推动状态机——那一轮早已结束。
+    SaveHistoricalScore {
+        score: ScoreRecord,
+        reply: Reply<()>,
     },
     CancelSubmit {
         reply: Reply<MachineSnapshot>,
@@ -183,6 +198,15 @@ impl CoachActor {
         match cmd {
             CoachCommand::Submit { reply } => {
                 let _ = reply.send(self.submit());
+            }
+            CoachCommand::Release { reply } => {
+                let _ = reply.send(self.release_turn());
+            }
+            CoachCommand::ListPendingScoring { limit, reply } => {
+                let _ = reply.send(self.list_pending_scoring(limit));
+            }
+            CoachCommand::SaveHistoricalScore { score, reply } => {
+                let _ = reply.send(self.save_historical_score(score));
             }
             CoachCommand::CancelSubmit { reply } => {
                 let _ = reply.send(self.cancel_submit());
@@ -333,12 +357,85 @@ impl CoachActor {
         Ok(self.snap())
     }
 
+    /// 不打分直接结束本轮。
+    ///
+    /// 对话链路提交后立即调用，让用户不必等模型打分就能继续聊；
+    /// 这一轮的分数由后台批量任务基于聊天记录补写。
+    fn release_turn(&mut self) -> Result<MachineSnapshot, CoachError> {
+        self.machine.release()?;
+        self.sync_turn_state()?;
+        Ok(self.snap())
+    }
+
     fn cancel_submit(&mut self) -> Result<MachineSnapshot, CoachError> {
         self.machine.cancel_submit()?;
         // 撤销提交也要落库：否则重启后 DB 里仍是「等待打分」，恢复时会退回可作答状态，
         // 与用户刚看到的界面不一致。
         self.sync_turn_state()?;
         Ok(self.snap())
+    }
+
+    /// 列出等待补评分的轮次。
+    ///
+    /// 判定只看两个事实：这一轮有用户原话、且还没有任何分数。**不看轮次状态**——
+    /// 评分移出对话链路之前的历史记录停在 `idle`，但内容是真实的，照样该补。
+    /// 翻译模式的输入是母语，评它不是「英语水平」，跳过。
+    fn list_pending_scoring(&self, limit: usize) -> Result<Vec<PendingTurn>, CoachError> {
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
+        let sessions = self
+            .repo
+            .list_sessions(50, SessionSort::Recent, SessionFilter::All)?;
+        let mut pending = Vec::new();
+        for session in sessions {
+            if session.mode.needs_translation() {
+                continue;
+            }
+            let messages = self.repo.list_messages(&session.id)?;
+            for turn in self.repo.list_turns(&session.id)? {
+                if pending.len() >= limit {
+                    return Ok(pending);
+                }
+                // 正在进行的这一轮还没说完，先不评。
+                if self.current.turn_id.as_deref() == Some(turn.id.as_str()) {
+                    continue;
+                }
+                if self.repo.last_score(&turn.id)?.is_some() {
+                    continue;
+                }
+                let answer = messages
+                    .iter()
+                    .rev()
+                    .find(|m| m.turn_id == turn.id && m.role == "user")
+                    .map(|m| m.content.trim().to_string());
+                // 与话题一字不差的「用户消息」其实是话题本身（旧版本开场时误落库），
+                // 评它等于给题目打分，没有意义。
+                let topic = session.topic.trim();
+                let Some(answer) =
+                    answer.filter(|a| !a.is_empty() && a.as_str() != topic)
+                else {
+                    continue;
+                };
+                pending.push(PendingTurn {
+                    turn_id: turn.id,
+                    topic: session.topic.clone(),
+                    answer,
+                    attempt: turn.attempts.max(1),
+                    mode: session.mode,
+                    role: session.role,
+                    target_language: session.target_language,
+                    ui_language: session.ui_language,
+                });
+            }
+        }
+        Ok(pending)
+    }
+
+    /// 追加一条历史分数：只写记录，不推动状态机——那一轮早已结束。
+    fn save_historical_score(&mut self, score: ScoreRecord) -> Result<(), CoachError> {
+        self.repo.append_score(&score)?;
+        Ok(())
     }
 
     fn record_message(&mut self, role: &str, content: &str) -> Result<(), CoachError> {
@@ -791,6 +888,23 @@ impl CoachHandle {
 
     pub async fn submit(&self) -> Result<MachineSnapshot, CoachError> {
         self.call(|reply| CoachCommand::Submit { reply }).await
+    }
+
+    /// 不打分直接结束本轮；分数稍后由后台批量分析补写。
+    pub async fn release(&self) -> Result<MachineSnapshot, CoachError> {
+        self.call(|reply| CoachCommand::Release { reply }).await
+    }
+
+    /// 待补评分的轮次：有用户原话、还没有分数。
+    pub async fn list_pending_scoring(&self, limit: usize) -> Result<Vec<PendingTurn>, CoachError> {
+        self.call(|reply| CoachCommand::ListPendingScoring { limit, reply })
+            .await
+    }
+
+    /// 追加一条历史分数，不推动状态机。
+    pub async fn save_historical_score(&self, score: ScoreRecord) -> Result<(), CoachError> {
+        self.call(|reply| CoachCommand::SaveHistoricalScore { score, reply })
+            .await
     }
 
     pub async fn cancel_submit(&self) -> Result<MachineSnapshot, CoachError> {

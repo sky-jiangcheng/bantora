@@ -4,7 +4,7 @@ import type { Language, RoleId, UiLanguage } from './config';
 export type PracticeState = 'idle' | 'awaiting_score' | 'needs_correction' | 'turn_complete';
 
 /** 练习状态机的动作，镜像 core/src/state.rs 的 `PracticeAction`。 */
-export type PracticeAction = 'submit_answer' | 'apply_score' | 'next_turn' | 'reset';
+export type PracticeAction = 'submit_answer' | 'apply_score' | 'release' | 'next_turn' | 'reset';
 
 /** 打分判定，镜像 core/src/scoring.rs 的 `Verdict`。判定由后端给出，前端不重算。 */
 export type Verdict = 'needs_correction' | 'confirmed' | 'auto_passed';
@@ -42,6 +42,13 @@ export interface Transition {
   total?: number | null;
   verdict?: Verdict | null;
   note: string;
+}
+
+/** 批量补评分的结果：本轮补了几条、失败几条、还剩几条。 */
+export interface BackfillReport {
+  scored: number;
+  failed: number;
+  remaining: number;
 }
 
 export interface MachineSnapshot {
@@ -162,6 +169,14 @@ export interface ProgressScore {
   dimensions: DimensionScore[];
   /** 后端落库的权威判定：决定这一轮算不算通关。 */
   verdict: Verdict;
+  /** 这段练习的话题。 */
+  topic: string;
+  /** 用户当时的原话。 */
+  answer: string;
+  /** 当时的升级表达。 */
+  upgrade?: string | null;
+  /** 当时的备选说法。 */
+  alternatives: string[];
 }
 
 /** 跨会话的长期进步数据；scores 按时间升序。 */

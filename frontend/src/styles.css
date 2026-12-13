@@ -860,41 +860,18 @@ button {
   gap: var(--sp-2);
 }
 
-/* 分节导航用下划线，与顶栏的胶囊分组按钮区分层级。 */
-.insights-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-5);
+/* 洞察页的模块 Tab：复用 .subtabs 分段控件，只在洞察页头里对齐排版。 */
+.insights-tabs {
   margin-top: 10px;
-  border-bottom: 1px solid var(--line);
+  align-self: flex-start;
 }
 
-.insights-nav-item {
-  min-height: 30px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 2px;
-  border-bottom: 2px solid transparent;
-  font-size: var(--fs-md);
-  color: var(--text-muted);
-  white-space: nowrap;
-  text-decoration: none;
-  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+.insights-tabs .subtab {
+  padding: 0 var(--sp-4);
 }
 
-.insights-nav-item:hover {
-  color: var(--text-strong);
-}
-
-.insights-nav-item.active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
-}
-
-/* 每个分节：锚点跳转时留出吸顶页头的高度，别让标题被遮住。 */
+/* 每个模块面板：锚点跳转的 scroll-margin 不再需要，保留出现动效。 */
 .insights-section {
-  scroll-margin-top: 130px;
   margin-bottom: var(--sp-7);
   /* 结构性的分节出现用慢一档的动效，让人看清自己到了哪里。 */
   animation: insights-section-in var(--dur-4) var(--ease) both;
@@ -1606,98 +1583,6 @@ button {
   color: var(--text-faint);
   margin-bottom: 2px;
 }
-
-.answer-score {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
-  max-width: 100%;
-}
-
-.score-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 0 10px 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--bg-panel);
-  color: var(--text-dim);
-  font-size: 11.5px;
-  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-}
-
-.score-pill:hover {
-  background: var(--bg-elevated);
-  border-color: var(--line-strong);
-  color: var(--text);
-}
-
-.score-pill-total {
-  font-family: var(--mono);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.score-pill-unit {
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-  margin-left: -4px;
-}
-
-.score-pill-verdict {
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--bg-hover);
-}
-
-.score-pill-verdict.good {
-  color: var(--good);
-  background: color-mix(in srgb, var(--good) 12%, transparent);
-}
-
-.score-pill-verdict.warn {
-  color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, transparent);
-}
-
-.score-pill-verdict.bad {
-  color: var(--bad);
-  background: color-mix(in srgb, var(--bad) 12%, transparent);
-}
-
-.score-pill-attempt,
-.score-pill-label {
-  color: var(--text-faint);
-  font-size: var(--fs-xs);
-}
-
-.score-pill-chevron {
-  display: grid;
-  place-items: center;
-  color: var(--text-faint);
-  transition: transform 0.16s ease;
-}
-
-.score-pill-chevron .ui-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.answer-score.open .score-pill-chevron {
-  transform: rotate(180deg);
-}
-
-.score-detail {
-  width: 100%;
-  max-width: 640px;
-}
-
-.score-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px 22px;
@@ -2619,6 +2504,87 @@ button {
   color: var(--text-muted);
 }
 
+/* ---------- 打分记录（洞察） ----------
+ * 折叠态是一行：话题 + 时间 + 分数；展开后是完整评分卡。
+ * 记录可能上百条，卡片默认不构建，点开才填（记录行里按需 append）。
+ */
+.insights-records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.record-item {
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-lg);
+  background: var(--surface-raise);
+  overflow: hidden;
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.record-item:hover,
+.record-item.open {
+  border-color: var(--line-emphasis);
+}
+
+.record-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.record-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.record-topic {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.record-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.record-time {
+  flex-shrink: 0;
+}
+
+/* 原话一行截断：展开后完整内容在评分卡里，这里只用来快速定位是哪一轮。 */
+.record-answer {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-panel {
+  padding: 0 var(--sp-4) var(--sp-4);
+}
+
+.record-panel .score-card {
+  margin: 0;
+}
+
 /* ---------- scrollbar ---------- */
 
 ::-webkit-scrollbar {
@@ -2955,17 +2921,6 @@ textarea:focus-visible {
   display: block;
   object-fit: contain;
 }
-
-.avatar-user-medal {
-  position: absolute;
-  right: -12px;
-  top: -8px;
-  padding: 1px;
-  background: var(--surface-raise);
-}
-
-/* 侧栏 / 设置面板里的个人信息区 */
-.profile-block {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -3073,21 +3028,6 @@ textarea:focus-visible {
   color: var(--medal-bronze);
   border-color: color-mix(in srgb, var(--medal-bronze) 34%, transparent);
 }
-
-/* 分数胶囊里的通关皇冠 */
-.score-pill-crown {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-  margin: 0 1px;
-  color: var(--medal-crown);
-}
-
-.score-pill-crown .ui-icon {
-  width: 14px;
-  height: 14px;
-}
-
 /* ---------- 响应式 ---------- */
 
 @media (max-width: 960px) {
@@ -3173,14 +3113,14 @@ textarea:focus-visible {
     padding: 0 7px;
   }
 
-  /* 洞察分节导航：窄了就收窄间距，必要时横向滚动，别把分节挤到换行。 */
-  .insights-nav {
-    gap: var(--sp-3);
+  /* 洞察模块 Tab：窄了就横向滚动，别把标签挤到换行。 */
+  .insights-tabs {
+    max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .insights-nav::-webkit-scrollbar {
+  .insights-tabs::-webkit-scrollbar {
     display: none;
   }
 
