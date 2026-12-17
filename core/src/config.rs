@@ -107,16 +107,64 @@ fn read_master_key_file() -> Option<String> {
         .filter(|s| !s.is_empty())
 }
 
+/// 写入本地主密钥文件（原子写 + 0600）。
+fn write_master_key_file(key: &str) -> std::io::Result<()> {
+    let path = master_key_path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    write_atomic(&path, key.as_bytes())
+}
+
+/// 主密钥的来源。
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeySource {
+    /// 环境变量：显式覆盖，只对当前进程生效。
+    Env,
+    /// 系统钥匙串：正常路径下的真相源。
+    Keychain,
+    /// 本地 master.key 文件：钥匙串不可用时的兜底。
+    File,
+}
+
+/// 找到主密钥并记住它来自哪里。
+fn find_master_key() -> Option<(String, KeySource)> {
+    if let Some(key) = std::env::var(MASTER_ENV).ok().filter(|k| !k.is_empty()) {
+        return Some((key, KeySource::Env));
+    }
+    if let Some(key) = keychain::load() {
+        return Some((key, KeySource::Keychain));
+    }
+    read_master_key_file().map(|key| (key, KeySource::File))
+}
+
+/// 让钥匙串与文件保持同一把密钥。
+///
+/// 文件是钥匙串的兜底，不是镜像：里面留着一把**过期**密钥比没有更糟——
+/// 钥匙串读不到时会拿它去解密，解出来是乱码，请求不带鉴权头，
+/// 用户只看到一句莫名其妙的 401。
+fn sync_master_key(key: &str, source: KeySource) {
+    match read_master_key_file() {
+        // 文件里就是这一把：顺便补进钥匙串（老版本只有文件时的迁移）。
+        Some(file_key) if file_key == key => {
+            let _ = keychain::save(key);
+        }
+        // 环境变量是显式覆盖，不动磁盘上的兜底文件。
+        Some(_) if source == KeySource::Env => {}
+        // 文件里是另一把（过期）：以当前这把为准，把文件删掉。
+        Some(_) => {
+            let _ = std::fs::remove_file(master_key_path());
+        }
+        None => {}
+    }
+}
+
 /// 主密钥：环境变量优先（显式覆盖），其次系统钥匙串，最后本地文件。
 ///
 /// 环境变量优先用于显式覆盖场景；正常启动时钥匙串与文件由 `ensure_master_key`
 /// 保持一致，不会出现密钥不一致导致的 401。
 pub fn load_master_key() -> Option<String> {
-    std::env::var(MASTER_ENV)
-        .ok()
-        .filter(|k| !k.is_empty())
-        .or_else(keychain::load)
-        .or_else(read_master_key_file)
+    find_master_key().map(|(key, _)| key)
 }
 
 /// 把主密钥注入环境变量；已有则不覆盖。
@@ -153,23 +201,62 @@ pub fn pairing_code() -> String {
     format!("{:06}", rand_u64() % 1_000_000)
 }
 
+/// 配置里是否存着需要主密钥才能解开的密文。
+///
+/// 用来判断「主密钥丢了」这件事有多严重：没有密文时换一把新密钥只是重新配置，
+/// 有密文时换密钥等于让已存的 API Key 永久失效。
+fn has_stored_ciphertext(config: &Config) -> bool {
+    config.model.api_key.is_some()
+        || config
+            .model
+            .chat
+            .as_ref()
+            .and_then(|chat| chat.api_key.as_ref())
+            .is_some()
+}
+
+/// 生成一把全新的主密钥并持久化。
+///
+/// 调用方必须确认旧密文可以作废（用户重新输入了 API Key），
+/// 否则已存的密文会永远解不开。
+pub fn rotate_master_key() -> String {
+    let key = format!("opensay-{v:016x}", v = rand_u64());
+    save_master_key(&key);
+    key
+}
+
 /// 取已有主密钥；没有则生成并持久化。
 ///
 /// 优先级：环境变量 → 系统钥匙串 → master.key → 新生成。
 /// 从文件读到旧密钥时自动迁移到钥匙串；钥匙串不可用时静默保留文件回退。
 /// 返回值一定同步进环境变量，保证同进程内加解密用的是同一个密钥。
 pub fn ensure_master_key() -> String {
-    if let Some(key) = load_master_key() {
+    if let Some((key, source)) = find_master_key() {
         std::env::set_var(MASTER_ENV, &key);
-        // 旧版本只有 master.key：迁移到钥匙串，文件保留作回退。
-        if read_master_key_file().is_some() {
-            let _ = keychain::save(&key);
-        }
+        sync_master_key(&key, source);
         return key;
     }
-    let key = format!("opensay-{v:016x}", v = rand_u64());
-    save_master_key(&key);
-    key
+    rotate_master_key()
+}
+
+/// 取已有主密钥；但「配置里已有密文、却一把密钥都找不到」时报错。
+///
+/// 静默换一把新密钥比报错更糟：配置里的 API Key 密文是用旧密钥加密的，
+/// 换了密钥就再也解不开——用户看到的是「存进去了，但发请求没带鉴权 / 401」。
+/// 这里把这种状态显式抛出来，让上层引导用户重新输入 API Key。
+pub fn ensure_master_key_checked(config: &Config) -> Result<String, ConfigError> {
+    if let Some((key, source)) = find_master_key() {
+        std::env::set_var(MASTER_ENV, &key);
+        sync_master_key(&key, source);
+        return Ok(key);
+    }
+    if has_stored_ciphertext(config) {
+        return Err(ConfigError::invalid(
+            "master_key",
+            "找不到主密钥，已保存的 API Key 无法解密；请重新输入 API Key 后再保存",
+        ));
+    }
+    Ok(rotate_master_key())
 }
 
 /// 写入主密钥到系统钥匙串，并同步进环境变量。
@@ -179,32 +266,93 @@ pub fn ensure_master_key() -> String {
 pub fn save_master_key(key: &str) {
     std::env::set_var(MASTER_ENV, key);
     if keychain::save(key) {
+        // 钥匙串是真相源：文件里若还留着上一把密钥，它已经过期。
+        // 留着只会在钥匙串读不到时把用户带回「拿旧密钥解新密文」的老路。
+        let path = master_key_path();
+        if path.exists() {
+            let _ = std::fs::remove_file(&path);
+        }
         return;
     }
     let path = master_key_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    if std::fs::write(&path, key).is_err() {
+    if let Err(e) = write_master_key_file(key) {
         eprintln!(
-            "警告：无法写入系统钥匙串或 {}，本次仍可继续，但重启后需重新输入",
+            "警告：无法写入系统钥匙串或 {}（{e}），本次仍可继续，但重启后需重新输入",
             path.display()
         );
-    } else {
-        set_private(&path);
     }
 }
 
 /// 把配置写到默认路径（CLI 与桌面端共用同一份）。
+///
+/// 落盘走「临时文件 + 原子替换」：直接 `fs::write` 会先把目标截断，
+/// 中途被杀（安全软件、断电、进程崩溃）就会留下半截 config.json，
+/// 下次启动解析失败 → 回落默认配置 → 用户以为「设置没保存」。
 pub fn save_config_file(config: &Config) -> Result<PathBuf, ConfigError> {
     let path = config_path();
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    std::fs::write(&path, config.to_pretty_json()?)?;
+    write_atomic(&path, config.to_pretty_json()?.as_bytes())?;
     // 配置文件里含 API Key 密文，权限与 master.key 保持一致（0600）。
     set_private(&path);
     Ok(path)
+}
+
+/// 原子写文件：先写同目录下的临时文件，再整体替换目标。
+///
+/// 替换失败时目标文件保持原样（不会读到半截内容），临时文件会被清掉。
+fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let file_name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_else(|| "opensay".to_string());
+    // 临时名带上进程号：桌面端与 CLI 可能同时保存配置，
+    // 共用一个临时文件的话，其中一方会把对方写了一半的内容替换上去。
+    let tmp = path.with_file_name(format!("{file_name}.{}.tmp", std::process::id()));
+    std::fs::write(&tmp, bytes)?;
+    // 临时文件同样含密文，权限先收紧再落位。
+    set_private(&tmp);
+    match replace_file(&tmp, path) {
+        Ok(()) => Ok(()),
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
+}
+
+/// 替换目标文件。
+///
+/// Unix 的 `rename` 直接覆盖；Windows 的 `rename` 不覆盖已存在的文件，
+/// 改用 `MoveFileExW(MOVEFILE_REPLACE_EXISTING)`——同卷内同样是原子替换。
+#[cfg(not(target_os = "windows"))]
+fn replace_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    std::fs::rename(from, to)
+}
+
+#[cfg(target_os = "windows")]
+fn replace_file(from: &Path, to: &Path) -> std::io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{
+        MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+    };
+
+    let from_w: Vec<u16> = from.as_os_str().encode_wide().chain(Some(0)).collect();
+    let to_w: Vec<u16> = to.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: 两个路径都是 NUL 结尾的宽字符串，且在调用期间保持存活。
+    let ok = unsafe {
+        MoveFileExW(
+            from_w.as_ptr(),
+            to_w.as_ptr(),
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+        )
+    };
+    if ok == 0 {
+        Err(std::io::Error::last_os_error())
+    } else {
+        Ok(())
+    }
 }
 
 /// 更换模型供应商的请求。
@@ -1051,9 +1199,7 @@ impl Rubric {
     }
 
     pub fn weight_for(&self, name: &str) -> f32 {
-        self.match_dimension(name)
-            .map(|d| d.weight)
-            .unwrap_or(0.0)
+        self.match_dimension(name).map(|d| d.weight).unwrap_or(0.0)
     }
 
     /// rubric 里是否有能对应上的维度。
@@ -1339,6 +1485,63 @@ mod tests {
     use super::*;
     use std::sync::Mutex;
 
+    /// 环境变量是进程级的：改过它的测试必须串行，否则会互相串味。
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    /// 把配置目录指到临时路径，并禁用系统钥匙串（测试不能碰真实凭据）。
+    fn temp_config_dir(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("opensay-cfgtest-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建临时目录");
+        std::env::set_var("XDG_CONFIG_HOME", &dir);
+        std::env::set_var("OPENSAY_NO_KEYCHAIN", "1");
+        dir
+    }
+
+    /// 钥匙串里是当前密钥、文件里却是另一把时，文件必须被清掉：
+    /// 留着它，钥匙串读不到时就会拿旧密钥去解新密文（解出乱码 → 401）。
+    #[test]
+    fn stale_master_key_file_is_dropped_when_the_keychain_key_wins() {
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = temp_config_dir("stale");
+        let path = master_key_path();
+        std::fs::create_dir_all(path.parent().expect("有父目录")).expect("建目录");
+        std::fs::write(&path, "old-key").expect("写过期的密钥文件");
+
+        sync_master_key("new-key", KeySource::Keychain);
+        assert!(
+            !path.exists(),
+            "过期的主密钥文件应当被清掉：{}",
+            path.display()
+        );
+
+        std::env::remove_var("XDG_CONFIG_HOME");
+        std::env::remove_var("OPENSAY_NO_KEYCHAIN");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// 环境变量是显式覆盖：不该顺手删掉磁盘上的兜底文件。
+    #[test]
+    fn env_override_keeps_the_file_fallback_untouched() {
+        let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let dir = temp_config_dir("env");
+        let path = master_key_path();
+        std::fs::create_dir_all(path.parent().expect("有父目录")).expect("建目录");
+        std::fs::write(&path, "file-key").expect("写兜底密钥文件");
+
+        sync_master_key("env-key", KeySource::Env);
+        assert!(
+            path.exists(),
+            "环境变量覆盖不该动磁盘上的兜底文件：{}",
+            path.display()
+        );
+
+        std::env::remove_var("XDG_CONFIG_HOME");
+        std::env::remove_var("OPENSAY_NO_KEYCHAIN");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn expand_tilde_uses_provided_home() {
         let got = expand_tilde_with_home(
@@ -1378,7 +1581,6 @@ mod tests {
     #[cfg(not(target_os = "windows"))]
     #[test]
     fn config_path_honors_xdg_override() {
-        static ENV_LOCK: Mutex<()> = Mutex::new(());
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let previous = std::env::var_os("XDG_CONFIG_HOME");
         std::env::set_var("XDG_CONFIG_HOME", "/tmp/opensay-xdg-probe");

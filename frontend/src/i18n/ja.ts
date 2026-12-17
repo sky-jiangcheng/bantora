@@ -266,6 +266,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'settings.confirmAboveAuto': '合格ラインは自動合格ラインより高くできません',
   'settings.maxAttemptsMin': '1ラウンドに最低1回は提出できるようにしてください',
   'settings.saved': '設定を保存しました',
+  'settings.savedRefreshFailed': '設定は保存されましたが、画面の更新に失敗しました：{msg}',
   'settings.noKey': 'このプロバイダーはキー不要です',
 
   'lan.off': 'オフ',

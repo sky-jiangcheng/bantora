@@ -840,6 +840,8 @@ export async function saveSettings(): Promise<void> {
     return Number.isFinite(v) ? v : null;
   };
 
+  // 保存本身单独一段：保存成功之后出的问题（重绘、取角色表）不是「保存失败」，
+  // 共用一个 catch 会让配置明明存好了，界面却报一句保存失败。
   try {
     store.config = await api.saveSettings({
       provider: values.provider,
@@ -862,18 +864,24 @@ export async function saveSettings(): Promise<void> {
       // 角色是「表单即目标状态」的一部分：这里不回传，后端就会把它清成默认老师。
       role: store.config?.app?.role ?? null,
     });
-    drafts.clear();
-    if (!store.config.tts.enabled) {
-      store.autoSpeak = false;
-      localStorage.setItem('opensay.autoSpeak', '0');
-    }
-    closeSettings(true);
-    // 话题与开场白按目标语言下发：换了语言就得重新取一次角色表，否则界面还是旧话题。
-    try {
-      setRoleInfos(await api.listRoles());
-    } catch {
-      /* 取不到就保留旧话题，不阻断保存 */
-    }
+  } catch (e) {
+    showSummary(errorMessage(e));
+    return;
+  }
+
+  drafts.clear();
+  if (!store.config.tts.enabled) {
+    store.autoSpeak = false;
+    localStorage.setItem('opensay.autoSpeak', '0');
+  }
+  closeSettings(true);
+  // 话题与开场白按目标语言下发：换了语言就得重新取一次角色表，否则界面还是旧话题。
+  try {
+    setRoleInfos(await api.listRoles());
+  } catch {
+    /* 取不到就保留旧话题，不阻断保存 */
+  }
+  try {
     renderModel();
     renderGoal();
     renderHeader();
@@ -881,10 +889,11 @@ export async function saveSettings(): Promise<void> {
     // 换语言会换掉预设评分维度，表单里的维度列表要跟着重画。
     renderRubric();
     system(t('settings.saved'));
-    window.dispatchEvent(new Event('opensay:settings-saved'));
   } catch (e) {
-    showSummary(errorMessage(e));
+    // 配置已经存好了：这里只是界面没重画出来，不能报成「保存失败」。
+    system(t('settings.savedRefreshFailed', { msg: errorMessage(e) }));
   }
+  window.dispatchEvent(new Event('opensay:settings-saved'));
 }
 
 /**

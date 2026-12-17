@@ -1,12 +1,27 @@
 //! 系统钥匙串：主密钥的首选存放位置。
 //!
-//! 零外部依赖——直接调用平台自带的命令行工具，不破坏 `cargo test --offline`。
+//! - macOS：`security`（登录钥匙串）。
+//! - Windows：直连凭据管理器 API（`CredReadW` / `CredWriteW` / `CredDeleteW`）。
+//! - Linux：`secret-tool`（Secret Service）。
+//!
+//! Windows 早先的实现是外挂 `powershell.exe` 读、`cmdkey.exe` 写删。
+//! 桌面端 release 是 GUI 子系统进程（`windows_subsystem = "windows"`），进程本身
+//! 没有控制台，Windows 就会给每个控制台子进程**新开一个窗口**——用户看到的就是
+//! 「一打开软件就弹 PowerShell 窗口，保存设置又弹一次」。
+//! 那份脚本还要现场 `Add-Type` 编译 C#（受限语言模式下这一步直接失败，
+//! 于是读不回密钥 → 静默换一把新密钥 → 已存的 API Key 密文永久失效），
+//! 单次耗时也在 0.5~2 秒。
+//!
+//! 直连 API 之后既没有子进程也就没有窗口，读写都是毫秒级，
+//! 密钥也不再经过命令行（`cmdkey /pass:` 会明文出现在进程列表里）。
+//!
 //! 任何失败都按「不可用」处理，由 `config` 层回退到 `master.key` 文件。
 //! 设置 `OPENSAY_NO_KEYCHAIN=1` 可显式禁用（CI / 无桌面会话环境）。
 //!
-//! 已知限制：macOS / Windows 的密钥通过命令行参数传入，短时可见于进程列表；
-//! 仍优于明文落盘。Linux 的 `secret-tool` 走 stdin，无此问题。
+//! 已知限制：macOS 的密钥通过命令行参数传入，短时可见于进程列表；
+//! Windows 与 Linux 不再有这个问题（前者走 API，后者走 stdin）。
 
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 use std::process::{Command, Stdio};
 
 const SERVICE: &str = "opensay-master-key";
@@ -74,26 +89,14 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
 
     #[cfg(target_os = "windows")]
     {
-        let mut cmd = Command::new("cmdkey");
         match op {
-            Op::Load => {
-                let mut ps = Command::new("powershell");
-                ps.args([
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-Command",
-                    WINDOWS_READ_SCRIPT,
-                ]);
-                return run(ps, None);
+            Op::Load => wincred::read(),
+            Op::Save => {
+                let key = value?;
+                wincred::write(key).then_some(String::new())
             }
-            Op::Save | Op::Delete => {
-                let Some(args) = windows_cmdkey_args(op, value) else {
-                    return None;
-                };
-                cmd.args(args);
-            }
+            Op::Delete => wincred::delete().then_some(String::new()),
         }
-        run(cmd, None)
     }
 
     #[cfg(target_os = "linux")]
@@ -128,27 +131,103 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
     }
 }
 
-/// cmdkey 的参数拼装。
+/// UTF-16LE 字节序列：Windows 凭据的密码字段就是这个编码。
 ///
-/// 这段逻辑原先直接写在 `#[cfg(target_os = "windows")]` 分支里，用
-/// `"/generic:" + SERVICE` 拼接——`&str + &str` 在 Windows 上根本编译不过
-/// （E0369），而且只有 Windows 作业才会暴露，本地 macOS 永远跑不到那一段。
-/// 挪到平台无关的位置后，所有平台都能编译这段代码并被单测覆盖。
-// 非 Windows 平台只有测试用它，否则 clippy -D warnings 会报 dead_code。
+/// 单独抽出来是为了让这段编码在所有平台上都能被单测覆盖——
+/// 编码错了的典型症状是「读回来的密钥是乱码」，而这在 Windows 上很难现场复现。
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-fn windows_cmdkey_args(op: Op, value: Option<&str>) -> Option<Vec<String>> {
-    match op {
-        // Load 走 PowerShell 直接读凭据，不用 cmdkey。
-        Op::Load => None,
-        Op::Save => Some(vec![
-            format!("/generic:{SERVICE}"),
-            format!("/user:{ACCOUNT}"),
-            format!("/pass:{}", value?),
-        ]),
-        Op::Delete => Some(vec![format!("/delete:{SERVICE}")]),
+fn utf16le_bytes(s: &str) -> Vec<u8> {
+    s.encode_utf16().flat_map(|u| u.to_le_bytes()).collect()
+}
+
+/// UTF-16LE 字节还原成字符串。字节数是奇数（不是合法 UTF-16）时返回 `None`。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn utf16le_string(bytes: &[u8]) -> Option<String> {
+    if !bytes.len().is_multiple_of(2) {
+        return None;
+    }
+    let units: Vec<u16> = bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
+        .collect();
+    String::from_utf16(&units).ok()
+}
+
+/// 宽字符串（UTF-16LE + 结尾 NUL）。
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+/// Windows 凭据管理器直连。
+///
+/// 目标名与旧实现保持一致（`cmdkey /generic:opensay-master-key`），
+/// 所以升级前写入的凭据照旧读得到，用户不需要重新配置。
+#[cfg(target_os = "windows")]
+mod wincred {
+    use windows_sys::Win32::Security::Credentials::{
+        CredDeleteW, CredFree, CredReadW, CredWriteW, CREDENTIALW, CRED_PERSIST_LOCAL_MACHINE,
+        CRED_TYPE_GENERIC,
+    };
+
+    use super::{utf16le_bytes, utf16le_string, wide, ACCOUNT, SERVICE};
+
+    /// 读凭据。不存在或无权访问时返回 `None`（调用方按「不可用」回退到文件）。
+    pub fn read() -> Option<String> {
+        let target = wide(SERVICE);
+        let mut cred: *mut CREDENTIALW = std::ptr::null_mut();
+        // SAFETY: target 是 NUL 结尾的宽字符串；cred 由 CredReadW 写入、由 CredFree 释放。
+        let ok = unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut cred) };
+        if ok == 0 || cred.is_null() {
+            return None;
+        }
+        let size = unsafe { (*cred).CredentialBlobSize } as usize / 2;
+        // blob 为空时不构造切片：长度 0 的切片也不能来自空指针。
+        let bytes: Vec<u8> = if size == 0 {
+            Vec::new()
+        } else {
+            // SAFETY: blob 由系统分配，长度取自 CredentialBlobSize，读完立刻 CredFree。
+            let blob =
+                unsafe { std::slice::from_raw_parts((*cred).CredentialBlob as *const u16, size) };
+            blob.iter().flat_map(|unit| unit.to_le_bytes()).collect()
+        };
+        unsafe { CredFree(cred as *const std::ffi::c_void) };
+        utf16le_string(&bytes)
+    }
+
+    /// 写凭据。成功返回 `true`。
+    ///
+    /// 密码字段是 UTF-16LE 字节，与 `cmdkey` 写入的格式一致，
+    /// 两种方式写出的凭据可以互相读到。
+    pub fn write(key: &str) -> bool {
+        let target = wide(SERVICE);
+        let user = wide(ACCOUNT);
+        let blob = utf16le_bytes(key);
+        // SAFETY: 结构体是 POD，先清零再逐字段赋值。
+        let mut cred: CREDENTIALW = unsafe { std::mem::zeroed() };
+        cred.Type = CRED_TYPE_GENERIC;
+        cred.TargetName = target.as_ptr() as *mut u16;
+        cred.UserName = user.as_ptr() as *mut u16;
+        cred.CredentialBlobSize = blob.len() as u32;
+        cred.CredentialBlob = blob.as_ptr() as *mut u8;
+        // 与 cmdkey 一致：随系统持久化，重启后仍可读。
+        cred.Persist = CRED_PERSIST_LOCAL_MACHINE;
+        // SAFETY: target / user / blob 在调用期间都保持存活，cred 各字段指向它们。
+        unsafe { CredWriteW(&cred, 0) != 0 }
+    }
+
+    /// 删凭据。成功返回 `true`（本来就不存在也算成功）。
+    pub fn delete() -> bool {
+        let target = wide(SERVICE);
+        // SAFETY: target 是 NUL 结尾的宽字符串。
+        unsafe { CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) != 0 }
     }
 }
 
+/// 跑一个子进程并取它的标准输出。Windows 不再走这里（见模块文档）。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn run(mut cmd: Command, stdin_value: Option<&str>) -> Option<String> {
     cmd.stdin(if stdin_value.is_some() {
         Stdio::piped()
@@ -170,33 +249,6 @@ fn run(mut cmd: Command, stdin_value: Option<&str>) -> Option<String> {
     Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
-#[cfg(target_os = "windows")]
-const WINDOWS_READ_SCRIPT: &str = r#"
-$ErrorActionPreference='Stop'
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class OsKeychain {
-  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)]
-  public struct CREDENTIAL {
-    public int Flags; public int Type; public string TargetName; public string UserName;
-    public IntPtr CredentialBlob; public int CredentialBlobSize; public int Persist;
-    public int AttributeCount; public IntPtr Attributes; public IntPtr TargetAlias; public IntPtr Comment;
-  }
-  [DllImport("advapi32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
-  public static extern bool CredRead(string target, int type, int flags, out IntPtr cred);
-  [DllImport("advapi32.dll")]
-  public static extern void CredFree(IntPtr cred);
-}
-'@
-$p=[IntPtr]::Zero
-if([OsKeychain]::CredRead('opensay-master-key',1,0,[ref]$p)){
-  $c=[Runtime.InteropServices.Marshal]::PtrToStructure($p,[type][OsKeychain+CREDENTIAL])
-  [Runtime.InteropServices.Marshal]::PtrToStringUni($c.CredentialBlob,[int]($c.CredentialBlobSize/2))
-  [OsKeychain]::CredFree($p)
-}
-"#;
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,28 +264,35 @@ mod tests {
     }
 
     #[test]
-    fn windows_save_args_carry_service_account_and_secret() {
-        let args = windows_cmdkey_args(Op::Save, Some("s3cret")).expect("save args");
-        assert_eq!(args[0], format!("/generic:{SERVICE}"));
-        assert_eq!(args[1], format!("/user:{ACCOUNT}"));
-        assert_eq!(args[2], "/pass:s3cret");
+    fn utf16le_encoding_matches_credential_blob_layout() {
+        // "sk" → 's' 0x0073 → 小端 73 00；'k' 0x006B → 6B 00。
+        assert_eq!(utf16le_bytes("sk"), vec![0x73, 0x00, 0x6b, 0x00]);
+        // 非 BMP 之外的字符也要按 UTF-16 码元拆两字节（'密' = U+5BC6 → C6 5B）。
+        assert_eq!(utf16le_bytes("密"), vec![0xc6, 0x5b]);
+        // 代理对占两个码元。
+        assert_eq!(utf16le_bytes("😀").len(), 4);
     }
 
     #[test]
-    fn windows_delete_args_target_service_only() {
+    fn utf16le_decoding_round_trips() {
         assert_eq!(
-            windows_cmdkey_args(Op::Delete, None).expect("delete args"),
-            vec![format!("/delete:{SERVICE}")]
+            utf16le_string(&utf16le_bytes("opensay-abc")).as_deref(),
+            Some("opensay-abc")
         );
+        assert_eq!(
+            utf16le_string(&utf16le_bytes("密钥🔑")).as_deref(),
+            Some("密钥🔑")
+        );
+        // 字节数是奇数：不是合法 UTF-16，直接拒绝而不是解出半个字符。
+        assert_eq!(utf16le_string(&[0x61]), None);
+        // 非法码元（孤立代理项）也要拒绝。
+        assert_eq!(utf16le_string(&[0x00, 0xd8]), None);
     }
 
     #[test]
-    fn windows_save_without_secret_is_skipped() {
-        assert!(windows_cmdkey_args(Op::Save, None).is_none());
-    }
-
-    #[test]
-    fn windows_load_does_not_use_cmdkey() {
-        assert!(windows_cmdkey_args(Op::Load, None).is_none());
+    fn wide_strings_are_nul_terminated() {
+        let w = wide(SERVICE);
+        assert_eq!(*w.last().unwrap(), 0);
+        assert_eq!(w.len(), SERVICE.encode_utf16().count() + 1);
     }
 }

@@ -266,6 +266,7 @@ export const de: Record<keyof typeof zh, string> = {
   'settings.confirmAboveAuto': 'Die Bestehensgrenze darf nicht über der Auto-Grenze liegen',
   'settings.maxAttemptsMin': 'Mindestens eine Einsendung pro Runde erlauben',
   'settings.saved': 'Einstellungen gespeichert',
+  'settings.savedRefreshFailed': 'Einstellungen gespeichert, Ansicht konnte nicht aktualisiert werden: {msg}',
   'settings.noKey': 'Dieser Anbieter braucht keinen Key',
 
   'lan.off': 'Aus',

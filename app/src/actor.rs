@@ -8,10 +8,10 @@
 
 use opensay_core::{
     is_released, state_after_score, CoachError, ExportFormat, Language, MachineSnapshot,
-    MessageRecord, PendingTurn, PracticeAction, PracticeMachine, PracticeState, RoleId, ScoreRecord,
-    ScoreReport, ScoreWrite, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
-    SessionRepo, SessionSort, SessionSpec, Thresholds, Transition, TurnRecord, TurnSpec, TurnWrite,
-    UiLanguage,
+    MessageRecord, PendingTurn, PracticeAction, PracticeMachine, PracticeState, RoleId,
+    ScoreRecord, ScoreReport, ScoreWrite, Session, SessionExport, SessionFilter, SessionHistory,
+    SessionMode, SessionRepo, SessionSort, SessionSpec, Thresholds, Transition, TurnRecord,
+    TurnSpec, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
@@ -412,9 +412,7 @@ impl CoachActor {
                 // 与话题一字不差的「用户消息」其实是话题本身（旧版本开场时误落库），
                 // 评它等于给题目打分，没有意义。
                 let topic = session.topic.trim();
-                let Some(answer) =
-                    answer.filter(|a| !a.is_empty() && a.as_str() != topic)
-                else {
+                let Some(answer) = answer.filter(|a| !a.is_empty() && a.as_str() != topic) else {
                     continue;
                 };
                 pending.push(PendingTurn {

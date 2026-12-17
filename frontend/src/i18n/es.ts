@@ -266,6 +266,7 @@ export const es: Record<keyof typeof zh, string> = {
   'settings.confirmAboveAuto': 'La línea de aprobado no puede superar la automática',
   'settings.maxAttemptsMin': 'Permite al menos un envío por ronda',
   'settings.saved': 'Ajustes guardados',
+  'settings.savedRefreshFailed': 'Ajustes guardados, no se pudo actualizar la vista: {msg}',
   'settings.noKey': 'Este proveedor no necesita clave',
 
   'lan.off': 'Apagado',

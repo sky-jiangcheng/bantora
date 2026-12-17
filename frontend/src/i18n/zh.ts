@@ -267,6 +267,7 @@ export const zh = {
   'settings.confirmAboveAuto': '达标线不能高于自动放行线',
   'settings.maxAttemptsMin': '每轮最多提交次数至少为 1',
   'settings.saved': '设置已更新并保存',
+  'settings.savedRefreshFailed': '设置已保存，但界面刷新失败：{msg}',
   'settings.noKey': '该供应商无需 Key',
 
   'lan.off': '未开启',

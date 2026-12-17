@@ -4,13 +4,12 @@
 
 use opensay_app::{CoachService, StreamEvent};
 use opensay_core::{
-    build_provider_config, ensure_master_key, expand_tilde, AsrEngine, AsrError, AsrResult,
-    AsrTranscriber, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn, Config,
-    ErrorPayload, Language, LevelAssessment, MachineSnapshot, MistakeItem, Persona,
-    ProgressOverview, ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo,
-    ScoreReport, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview,
-    SessionSort, Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord,
-    UiLanguage, WordEntry,
+    build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
+    BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn, Config, ErrorPayload,
+    Language, LevelAssessment, MachineSnapshot, Persona, ProgressOverview, ProviderConfigRequest,
+    ProviderId, ProviderInfo, RoleId, RoleInfo, ScoreReport, Session, SessionExport, SessionFilter,
+    SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
+    TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
 };
 use opensay_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
@@ -174,14 +173,18 @@ pub async fn probe_endpoint(base_url: String) -> Result<bool, ErrorPayload> {
 #[tauri::command]
 pub async fn save_config(state: State<'_, AppState>, config: Config) -> Result<(), ErrorPayload> {
     config.validate()?;
-    let thresholds = config.correction.thresholds;
+    // 先下发阈值再落盘：反过来会让「阈值没生效」和「配置没保存」两种失败
+    // 混在同一个错误里，界面只显示一行「保存失败」，用户分不清到底成了没成。
+    state
+        .service
+        .set_thresholds(config.correction.thresholds)
+        .await?;
     // 与 `save_preferences` 保持一致：配置必须落盘，否则重启后设置全部丢失。
     opensay_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config;
     }
-    state.service.set_thresholds(thresholds).await?;
     Ok(())
 }
 
@@ -220,13 +223,17 @@ pub async fn save_preferences(
         .filter(|lang| !lang.is_empty());
     config.validate()?;
 
+    // 先下发阈值再落盘：反过来会让「阈值没生效」和「配置没保存」两种失败
+    // 混在同一个错误里，界面只显示一行「保存失败」，用户分不清到底成了没成。
+    state
+        .service
+        .set_thresholds(config.correction.thresholds)
+        .await?;
     opensay_core::save_config_file(&config).map_err(CoachError::from)?;
-    let thresholds = config.correction.thresholds;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
     }
-    state.service.set_thresholds(thresholds).await?;
     Ok(config)
 }
 
@@ -276,6 +283,34 @@ pub async fn load_config_file(
     Ok(config)
 }
 
+/// 解析本次保存用的主密钥，并返回要作为基准的配置。
+///
+/// 主密钥找不到、而配置里已经存着 API Key 密文时，**不能**静默换一把新的：
+/// 旧密文是用旧密钥加密的，换了密钥就再也解不开——用户看到的是
+/// 「存进去了，但发请求没带鉴权 / 401」。这里把这种情况显式报错。
+///
+/// 只有用户重新输入了 API Key 才允许换：新的明文会用新密钥重新加密，
+/// 配置重新自洽。这时对话模型覆盖里的旧密文也一并清掉，别留下解不开的残骸。
+fn resolve_master_key(
+    base: Config,
+    api_key: Option<&str>,
+) -> Result<(String, Config), ErrorPayload> {
+    match opensay_core::ensure_master_key_checked(&base) {
+        Ok(key) => Ok((key, base)),
+        Err(err) => {
+            let reentered = api_key.map(str::trim).filter(|k| !k.is_empty()).is_some();
+            if !reentered {
+                return Err(CoachError::from(err).into());
+            }
+            let mut base = base;
+            if let Some(chat) = base.model.chat.as_mut() {
+                chat.api_key = None;
+            }
+            Ok((opensay_core::rotate_master_key(), base))
+        }
+    }
+}
+
 /// 桌面端配置向导入口：参数与 CLI 向导等价，复用同一套构造与校验。
 ///
 /// 参数个数由前端 `invoke` 的入参决定（与 `save_preferences` 同理），
@@ -292,11 +327,11 @@ pub async fn configure_provider(
     chat_model_id: Option<String>,
     chat_temperature: Option<f32>,
 ) -> Result<Config, ErrorPayload> {
-    let master = ensure_master_key();
-    let base = {
+    let current = {
         let slot = state.config.lock().map_err(lock_err)?;
         slot.clone()
     };
+    let (master, base) = resolve_master_key(current, api_key.as_deref())?;
     let chat = build_chat_override(
         base.model.chat.as_ref(),
         chat_model_id.as_deref(),
@@ -316,15 +351,19 @@ pub async fn configure_provider(
     )
     .map_err(CoachError::from)?;
 
+    // 先把阈值下发到运行中的服务，再落盘：反过来会让「阈值没生效」和
+    // 「配置没保存」两种失败混在同一个错误里，界面无从判断到底成了没成。
+    state
+        .service
+        .set_thresholds(config.correction.thresholds)
+        .await?;
     // 落盘：CLI 与桌面端共用同一份配置，重启后仍然生效。
     opensay_core::save_config_file(&config).map_err(CoachError::from)?;
 
-    let thresholds = config.correction.thresholds;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
     }
-    state.service.set_thresholds(thresholds).await?;
     Ok(config)
 }
 
@@ -356,11 +395,11 @@ pub async fn save_settings(
     asr_language: Option<String>,
     role: Option<RoleId>,
 ) -> Result<Config, ErrorPayload> {
-    let master = ensure_master_key();
-    let base = {
+    let current = {
         let slot = state.config.lock().map_err(lock_err)?;
         slot.clone()
     };
+    let (master, base) = resolve_master_key(current, api_key.as_deref())?;
     let chat = build_chat_override(
         base.model.chat.as_ref(),
         chat_model_id.as_deref(),
@@ -402,14 +441,18 @@ pub async fn save_settings(
 
     // 一次校验：任何一项不合法都不落盘。
     config.validate()?;
+    // 先下发阈值再落盘：反过来会让「阈值没生效」和「配置没保存」两种失败
+    // 混在同一个错误里，界面只显示一行「保存失败」，用户分不清到底成了没成。
+    state
+        .service
+        .set_thresholds(config.correction.thresholds)
+        .await?;
     opensay_core::save_config_file(&config).map_err(CoachError::from)?;
 
-    let thresholds = config.correction.thresholds;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
     }
-    state.service.set_thresholds(thresholds).await?;
     Ok(config)
 }
 

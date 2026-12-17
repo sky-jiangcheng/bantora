@@ -28,11 +28,12 @@ pub mod tts;
 pub use asr::{AsrError, AsrResult, AsrTranscriber};
 pub use config::{
     build_provider_config, config_path, decrypt_secret, encrypt_secret, ensure_master_key,
-    expand_tilde, load_master_into_env, load_master_key, master_key_path, pairing_code,
-    save_config_file, save_master_key, AppConfig, AsrConfig, AsrEngine, ChatOverride, Config,
-    ConfigError, CorrectionConfig, Language, ModelConfig, ModelEndpoint, ModelSource,
-    PersistenceConfig, Persona, ProviderConfigRequest, Rubric, RubricDimension, Secret, Thresholds,
-    TtsConfig, TtsEngine, UiLanguage, CONFIG_VERSION, MASTER_ENV,
+    ensure_master_key_checked, expand_tilde, load_master_into_env, load_master_key,
+    master_key_path, pairing_code, rotate_master_key, save_config_file, save_master_key, AppConfig,
+    AsrConfig, AsrEngine, ChatOverride, Config, ConfigError, CorrectionConfig, Language,
+    ModelConfig, ModelEndpoint, ModelSource, PersistenceConfig, Persona, ProviderConfigRequest,
+    Rubric, RubricDimension, Secret, Thresholds, TtsConfig, TtsEngine, UiLanguage, CONFIG_VERSION,
+    MASTER_ENV,
 };
 pub use dictionary::{parse_word_entry, DictionaryError, WordEntry};
 pub use error::{CoachError, ErrorPayload, Retryable};
@@ -68,9 +69,9 @@ pub use scoring::{
     parse_coach_turn, parse_report, CoachTurn, DimensionScore, ScoreReport, ScoringError, Verdict,
 };
 pub use session::{
-    BackfillReport, Id, MessageRecord, MistakeItem, PendingTurn, PersistedTurn, ProgressOverview, ProgressScore,
-    RepoError, ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory, SessionMode,
-    SessionRepo, SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
+    BackfillReport, Id, MessageRecord, MistakeItem, PendingTurn, PersistedTurn, ProgressOverview,
+    ProgressScore, RepoError, ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory,
+    SessionMode, SessionRepo, SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
 };
 pub use state::{
     is_released, state_after_score, MachineSnapshot, PracticeAction, PracticeMachine,

@@ -7,8 +7,8 @@
 
 use opensay_app::CoachService;
 use opensay_core::{
-    build_provider_config, ensure_master_key, save_config_file, Config, ProviderConfigRequest,
-    ProviderId,
+    build_provider_config, ensure_master_key, ensure_master_key_checked, master_key_path,
+    save_config_file, Config, ProviderConfigRequest, ProviderId,
 };
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -95,6 +95,78 @@ fn blank_api_key_does_not_produce_empty_ciphertext() {
     assert!(
         config.model.api_key.is_none(),
         "空白 Key 不应被加密成一个空密文"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 主密钥彻底丢失、而配置里还存着密文时，必须报错而不是静默换一把新密钥。
+///
+/// 静默换密钥的后果：密文是用旧密钥加密的，换完就再也解不开，
+/// 用户看到的是「存进去了，但发请求没带鉴权 / 401」。
+#[test]
+fn checked_master_key_refuses_to_rotate_when_ciphertext_exists() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = fresh_env("lost-key");
+
+    let master = ensure_master_key();
+    let config = custom_config(&master, Some("sk-test-lost"));
+    save_config_file(&config).expect("落盘配置");
+
+    // 模拟「主密钥彻底丢失」：环境变量清空、master.key 被删、钥匙串不可用。
+    std::env::remove_var("OPENSAY_MASTER_KEY");
+    std::fs::remove_file(master_key_path()).ok();
+
+    let err = ensure_master_key_checked(&config).expect_err("有密文却没密钥时应当报错");
+    let msg = err.to_string();
+    assert!(msg.contains("主密钥"), "错误信息要说明是主密钥丢了：{msg}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 首次运行（没有任何密文）仍然要正常生成主密钥。
+#[test]
+fn checked_master_key_creates_a_key_when_nothing_is_stored_yet() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = fresh_env("fresh");
+
+    let key = ensure_master_key_checked(&Config::default()).expect("首次运行应当生成密钥");
+    assert!(!key.is_empty(), "生成的密钥不能为空");
+    assert_eq!(
+        std::env::var("OPENSAY_MASTER_KEY").ok().as_deref(),
+        Some(key.as_str()),
+        "密钥必须同步进环境变量，否则同进程里解不开密文"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 配置落盘走「临时文件 + 原子替换」：不留临时文件，读回来必须是完整 JSON。
+#[test]
+fn config_file_is_written_atomically() {
+    let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = fresh_env("atomic");
+
+    let master = ensure_master_key();
+    let config = custom_config(&master, Some("sk-atomic"));
+    let path = save_config_file(&config).expect("落盘配置");
+
+    // 临时文件不能留下：留着就说明替换那一步没走完。
+    let leftovers: Vec<String> = std::fs::read_dir(path.parent().expect("有父目录"))
+        .expect("读配置目录")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| name.ends_with(".tmp"))
+        .collect();
+    assert!(
+        leftovers.is_empty(),
+        "落盘后不该留下临时文件：{leftovers:?}"
+    );
+
+    let reloaded = Config::load(&path).expect("读回配置");
+    assert!(
+        reloaded.model.api_key.is_some(),
+        "读回来的配置必须完整，密文不该丢"
     );
 
     let _ = std::fs::remove_dir_all(&dir);

@@ -15,8 +15,8 @@ use opensay_core::{
     score_user_message, session_review_prompt, session_review_user_message,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language,
-    LevelAssessment, MachineSnapshot, MistakeItem, ModelEndpoint, ProgressOverview, ProgressScore,
+    writing_polish_user_message, BackfillReport, BoostReply, CoachError, CoachTurn, Config,
+    Language, LevelAssessment, MachineSnapshot, ModelEndpoint, ProgressOverview, ProgressScore,
     ScoreRecord, ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory,
     SessionMode, SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
 };
@@ -413,12 +413,8 @@ impl CoachService {
         let endpoint = config.model.scoring_endpoint();
         let api_key = Self::api_key(&endpoint);
         let rubric = &config.correction.rubric;
-        let system = score_system_prompt(
-            rubric,
-            Self::persona(config),
-            target_language,
-            ui_language,
-        );
+        let system =
+            score_system_prompt(rubric, Self::persona(config), target_language, ui_language);
         let user = score_user_message(topic, answer);
 
         tracing::info!(model = %endpoint.model_id, "开始评分");

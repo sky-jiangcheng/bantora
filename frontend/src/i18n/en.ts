@@ -266,6 +266,7 @@ export const en: Record<keyof typeof zh, string> = {
   'settings.confirmAboveAuto': "The pass line can't be higher than the auto-pass line",
   'settings.maxAttemptsMin': 'Allow at least one submission per round',
   'settings.saved': 'Settings saved',
+  'settings.savedRefreshFailed': 'Settings saved, but the view failed to refresh: {msg}',
   'settings.noKey': 'This provider needs no key',
 
   'lan.off': 'Off',

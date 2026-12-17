@@ -170,7 +170,11 @@ pub fn parse_report(raw: &str, rubric: &Rubric) -> Result<ScoreReport, ScoringEr
 
     let mut dimensions = Vec::with_capacity(items.len());
     for (index, item) in items.iter().enumerate() {
-        let model_name = item.get("name").and_then(Value::as_str).unwrap_or("").trim();
+        let model_name = item
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim();
         // 没写名字时按输出顺序对到 rubric——紧凑分数数组就是这个形态。
         // 写了名字则走别名匹配；两边都失败才保留原名、权重记 0。
         let matched = if model_name.is_empty() {
@@ -335,7 +339,11 @@ fn top_comments(value: &Value) -> Vec<String> {
     };
     match value.get("comment").or_else(|| value.get("comments")) {
         Some(Value::String(s)) => collect(s).into_iter().collect(),
-        Some(Value::Array(arr)) => arr.iter().filter_map(Value::as_str).filter_map(collect).collect(),
+        Some(Value::Array(arr)) => arr
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(collect)
+            .collect(),
         _ => Vec::new(),
     }
 }
