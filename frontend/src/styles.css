@@ -1487,7 +1487,14 @@ button {
   background: transparent;
   border-radius: 999px;
   padding: 2px 4px;
-  white-space: nowrap;
+  /* 系统提示里可能带会话 topic（用户第一句话，能是一整段长文）。
+     原先 nowrap 会把它拉成 3000px+ 的单行，直接把整个界面撑坏。
+     允许换行并限制在消息栏宽度内，长 topic 最多占两行左右。 */
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .msg-prompt {

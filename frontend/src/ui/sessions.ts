@@ -5,7 +5,7 @@ import { api } from '../bridge';
 import { getLang, t } from '../i18n';
 import { mascotEmpty } from '../mascots';
 import { el, byId, downloadFile, scrollBottom } from '../lib/dom';
-import { clockOf, isSameDay, monthDayLabel } from '../lib/format';
+import { clockOf, isSameDay, monthDayLabel, shortTopic } from '../lib/format';
 import { setIcon } from '../icons';
 import { isSnapshot, store, thresholds } from '../state/store';
 import type { Language } from '../types/config';
@@ -28,6 +28,7 @@ import type { Mode } from '../lib/types';
 
 export const ACTIVE_KEY = 'opensay.activeSession';
 export const SORT_KEY = 'opensay.sessionSort';
+
 
 /** 会话分组的日期标题：今天 / 昨天 / 具体日期。 */
 export function dayLabel(ts: number): string {
@@ -439,7 +440,7 @@ export async function openSession(s: Session): Promise<void> {
       system(t('restore.failed', { msg: t('restore.noSnapshot') }));
       return;
     }
-    system(t('restore.done', { topic: s.topic, round: restored.round }));
+    system(t('restore.done', { topic: shortTopic(s.topic), round: restored.round }));
     if (store.mode === 'coach' && restored.state !== 'turn_complete') {
       const prompt = restored.prompt.trim() || s.topic.trim();
       if (prompt) currentPromptCard(prompt);

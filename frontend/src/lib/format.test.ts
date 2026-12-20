@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, clockOf, dayKey, isSameDay, monthDayLabel, monthDayShort } from './format';
+import { clock, clockOf, dayKey, isSameDay, monthDayLabel, monthDayShort, shortTopic } from './format';
 
 /** 本地时间的 2024-03-05 09:05，避免用例受运行环境的时区影响。 */
 const sample = new Date(2024, 2, 5, 9, 5);
@@ -57,5 +57,19 @@ describe('dayKey / isSameDay', () => {
   it('跨天给出不同的分组键', () => {
     expect(isSameDay(new Date(2024, 2, 5), new Date(2024, 2, 6))).toBe(false);
     expect(isSameDay(new Date(2024, 2, 5, 1), new Date(2024, 2, 5, 23))).toBe(true);
+  });
+});
+
+describe('shortTopic', () => {
+  it('长 topic 截断并加省略号，不换行', () => {
+    const long = 'I have been working as a java software engineer for more than 10 years, and I have...';
+    const out = shortTopic(long, 20);
+    expect(out.length).toBe(21);
+    expect(out.endsWith('…')).toBe(true);
+    expect(out).not.toContain('\n');
+  });
+
+  it('短 topic 原样返回，空白折叠成单空格', () => {
+    expect(shortTopic('  hello\nworld  ')).toBe('hello world');
   });
 });

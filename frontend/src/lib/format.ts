@@ -55,3 +55,15 @@ export function isSameDay(a: Date, b: Date): boolean {
     a.getDate() === b.getDate()
   );
 }
+
+/**
+ * 系统提示里嵌的会话 topic 要收口。
+ *
+ * 翻译 / 写作会话的 topic 就是用户第一句话，可能是一整段长文；整段塞进
+ * 「已恢复会话「{topic}」」会把系统提示撑成一条横贯全屏的长行。
+ * 这里压成一行并截断到 max 个字符。
+ */
+export function shortTopic(topic: string, max = 28): string {
+  const clean = (topic || '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+}
