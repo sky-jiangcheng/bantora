@@ -36,7 +36,7 @@ R = 424                # 圆盘半径
 CX = CY = SIZE // 2
 SPAN = 830             # 头发（丸子头外沿）在 1024 坐标里的宽度：比圆略宽，两鬓探出
 TOP_OFF = 70           # 头发顶点 y 坐标：比圆心上方 512-424=88 再上去一点
-OVERFLOW = 1.10        # 允许吉祥物探出圆外的最大半径倍数
+# 上半部不按扩大的同心圆裁切，保留完整丸子头；下半部严格收进圆盘。
 
 TOP = (235, 245, 255)   # #EBF5FF 浅蓝（上）
 BOT = (176, 210, 255)   # #B0D2FF 浅蓝（下）
@@ -133,8 +133,10 @@ def build_master(work: int = SIZE * SS, opaque: bool = False) -> Image.Image:
     if opaque:
         cd.rectangle((0, 0, work, work), fill=255)   # 方图：只按画布裁
     else:
-        rr = R * OVERFLOW
-        cd.ellipse((px(CX - rr), px(CY - rr), px(CX + rr), px(CY + rr)), fill=255)
+        # 以圆盘为下半部边界；上半部保留源图完整轮廓。
+        # 旧版 1.10R 同心圆会斜切丸子头，也让衣服从圆盘下缘漏出。
+        cd.ellipse((px(CX - R), px(CY - R), px(CX + R), px(CY + R)), fill=255)
+        cd.rectangle((0, 0, work, px(CY)), fill=255)
     layer.putalpha(Image.composite(layer.split()[-1], Image.new("L", (work, work), 0), clip))
 
     # 吉祥物在圆盘上的柔影
