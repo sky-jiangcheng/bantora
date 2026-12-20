@@ -54,6 +54,7 @@ import {
   leaveSettings,
   mountSettingsPanel,
   openSettings,
+  refreshLangPreviewInSettings,
   refreshRoleCard,
 } from './ui/settings';
 import { providerBaseUrl, setProviderInfos } from './lib/labels';
@@ -155,6 +156,7 @@ export function switchLang(lang: Lang): void {
   refreshRoleSwitch();
   refreshCoachLabels();
   refreshRoleCard();
+  refreshLangPreviewInSettings();
   refreshDictionary();
   refreshInsights();
 

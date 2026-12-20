@@ -11,12 +11,13 @@
  * 业务规则仍由后端给出，这里只做呈现与调用；评估逻辑复用 assessment.ts，
  * 不重复实现。备份会话属于数据管理，已挪到设置页，不在这里占位置。
  */
-import { api } from '../bridge';
+import { api, desktopReady } from '../bridge';
 import { getLang, t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { dimensionLabel } from '../lib/labels';
 import { clockOf, monthDayLabel } from '../lib/format';
 import { dailyAverages, dimensionAverages } from '../lib/progress';
+import { awardsFrom } from '../lib/awards';
 import { store, thresholds } from '../state/store';
 import type {
   ProgressOverview,
@@ -291,7 +292,7 @@ async function refreshInsightsProgress(
     // 参数名与局部变量重名会遮蔽，取个明确的名字。
     const overview = await pending;
     if (!overview) {
-      if (!hadContent) body.replaceChildren(el('div', 'side-empty', t('error.network')));
+      if (!hadContent) body.replaceChildren(el('div', 'side-empty', desktopReady ? t('error.network') : t('progress.previewUnavailable')));
       return;
     }
     const data = overview;
@@ -308,7 +309,9 @@ async function refreshInsightsProgress(
     const confirm = thresholds(store.config).confirm;
     const average = data.scores.reduce((sum, s) => sum + s.total, 0) / data.scores.length;
     const best = Math.max(...data.scores.map((s) => s.total));
-    const passed = data.scores.filter((s) => s.total >= confirm).length;
+    // 通关按落库的判定数（达标确认与自动放行都算），和「我的成长」的皇冠同一口径。
+    // 不拿当前阈值反推历史分数：达标线一改，早期记录就会被算错。
+    const cleared = awardsFrom(data.scores, confirm).crowns;
 
     const stats = el('div', 'progress-stats');
     stats.append(
@@ -317,12 +320,19 @@ async function refreshInsightsProgress(
       progressStat(t('progress.average'), average.toFixed(1)),
       progressStat(t('progress.best'), String(best)),
       progressStat(
+        t('progress.crowns'),
+        String(cleared),
+        t('progress.crownHint', { score: confirm }),
+      ),
+      progressStat(
         t('progress.passRate'),
-        `${Math.round((passed / data.scores.length) * 100)}%`,
-        t('progress.passHint', { score: confirm, passed, total: data.scores.length }),
+        `${Math.round((cleared / data.scores.length) * 100)}%`,
+        t('progress.passHint', { passed: cleared, total: data.scores.length }),
       ),
     );
     view.append(stats);
+    // 统计里出现了「通关」这个词，就得在这儿把它说清：用户不必跳到设置才懂。
+    view.append(el('p', 'progress-clear-note', t('progress.clearNote')));
 
     const recent = data.scores.slice(-10);
     const previous = data.scores.slice(-20, -10);

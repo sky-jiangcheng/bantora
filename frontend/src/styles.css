@@ -3244,10 +3244,32 @@ textarea:focus-visible {
   accent-color: var(--accent);
 }
 
+.lang-preview {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.lang-preview > div { display: flex; justify-content: space-between; gap: 12px; }
+.lang-preview p { margin: 0; }
+.lang-preview span { color: var(--text-faint); }
+
+/* 六张统计卡（多了「通关」与「通关率」）：用 auto-fit 而不是固定列数，
+   窗口窄的时候自己折行，不会把数字挤成两行。 */
 .progress-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: 8px;
+}
+
+/* 「通关」这个词刚在上面的卡里出现，紧跟着给一句定义。 */
+.progress-clear-note {
+  margin: 8px 2px 0;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--text-faint);
 }
 
 .progress-stat {

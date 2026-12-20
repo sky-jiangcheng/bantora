@@ -9,6 +9,7 @@
 import { api } from '../bridge';
 import { getLang, languageName, t } from '../i18n';
 import { byId, downloadFile, el } from '../lib/dom';
+import { partnerSample } from '../lib/langPreview';
 import {
   dimensionLabel,
   providerBaseUrl,
@@ -31,7 +32,7 @@ import { renderMic } from './voice';
 import { icon } from '../icons';
 import { FAMILY_MEMBERS, familyMemberHtml } from '../mascots';
 import { growthPanel } from './family';
-import { currentRole, rolePicker, roleRelation, setRoleInfos } from './roles';
+import { coachLabel, currentRole, rolePicker, roleRelation, setRoleInfos } from './roles';
 
 type SectionId = 'model' | 'practice' | 'voice' | 'appearance' | 'sync' | 'data';
 
@@ -140,6 +141,14 @@ function optionLabel(code: string, endonym: string): string {
   return localized.toLowerCase() === endonym.toLowerCase()
     ? localized
     : `${localized} ${endonym}`;
+}
+
+export function refreshLangPreviewInSettings(): void {
+  const lang = byId<HTMLSelectElement>('f-language').value;
+  byId('lang-preview-partner-label').textContent = t('settings.langPreviewPartnerLabel', {
+    role: coachLabel(), lang: languageName(lang),
+  });
+  byId('lang-preview-partner-text').textContent = partnerSample(lang);
 }
 
 function settingsMarkup(): string {
@@ -461,6 +470,13 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
                   undefined,
                   true,
                 )}
+                <div class="lang-preview" aria-live="polite">
+                  <strong data-i18n="settings.langPreviewTitle">切换后你会看到</strong>
+                  <div><span data-i18n="settings.langPreviewYiLabel">小译 · 界面语言</span><p data-i18n="settings.langPreviewYiText">这句可以说得更地道一点。</p></div>
+                  <div><span data-i18n="settings.langPreviewCoachLabel">点评 · 界面语言</span><p data-i18n="settings.langPreviewCoachText">语法没问题。</p></div>
+                  <div><span id="lang-preview-partner-label"></span><p id="lang-preview-partner-text"></p></div>
+                  <p class="note note--tight" data-i18n="settings.langPreviewNote">对方始终用目标语言回你。</p>
+                </div>
               </div>
             </div>
 
@@ -997,6 +1013,7 @@ function fillForm(): void {
 
   setActive('f-theme', store.theme);
   setActive('f-ui-lang', getLang());
+  refreshLangPreviewInSettings();
 
   renderProviderHints();
   renderRubric();
@@ -1130,6 +1147,8 @@ function bindSettingsEvents(): void {
       }
     });
   }
+
+  byId('f-language').addEventListener('change', refreshLangPreviewInSettings);
 
   // 步进器
   byId('settings-content').addEventListener('click', (e) => {
