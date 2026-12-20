@@ -53,3 +53,6 @@ desktop-ux-review/v*/checks-*.json
 # v12 / v14 是本地一次性巡检工作目录（探针脚本硬编码本机 playwright 路径），不入库
 desktop-ux-review/v12/
 desktop-ux-review/v14/
+
+# 本地巡检中间产物（截图 / 图标迭代稿），不入库
+desktop-ux-review/scratch-*/
