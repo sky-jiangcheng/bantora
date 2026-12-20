@@ -32,10 +32,12 @@ LOGO_OUT = BRAND / "opensay-logo.png"
 
 SIZE = 1024            # 设计坐标系
 SS = 2                 # 画形状时的超采样
-R = 438                # 略扩大淡蓝圆盘，缩小图标时保留更完整的面部衬底
+R = 385                # 浅蓝内圆；外面留纯白椭圆边框
+OUTER_X = 492          # 白色外椭圆横半径
+OUTER_Y = 490          # 白色外椭圆纵半径
 CX = CY = SIZE // 2
-SPAN = 830             # 头发（丸子头外沿）在 1024 坐标里的宽度：比圆略宽，两鬓探出
-TOP_OFF = 70           # 头发顶点 y 坐标：比圆心上方 512-424=88 再上去一点
+SPAN = 760             # 缩小人物，为丸子头留出图标安全边距
+TOP_OFF = 90           # 头发最高点位于画布内，不靠系统圆角边界
 # 上半部不按扩大的同心圆裁切，保留完整丸子头；下半部严格收进圆盘。
 
 TOP = (235, 245, 255)   # #EBF5FF 浅蓝（上）
@@ -87,6 +89,14 @@ def build_master(work: int = SIZE * SS, opaque: bool = False) -> Image.Image:
 
     grad = _gradient_square(work).convert("RGBA")
 
+    # 纯白外椭圆始终先于蓝盘和人物；不以蓝盘作整张图的透明边界。
+    outer = Image.new("L", (work, work), 0)
+    ImageDraw.Draw(outer).ellipse(
+        (px(CX - OUTER_X), px(CY - OUTER_Y), px(CX + OUTER_X), px(CY + OUTER_Y)), fill=255
+    )
+    white = Image.new("RGBA", (work, work), (255, 255, 255, 0))
+    white.putalpha(outer)
+
     if not opaque:
         mask = Image.new("L", (work, work), 0)
         ImageDraw.Draw(mask).ellipse(
@@ -122,21 +132,27 @@ def build_master(work: int = SIZE * SS, opaque: bool = False) -> Image.Image:
             outline=(255, 255, 255, 165), width=max(2, px(3)),
         )
         disc.alpha_composite(rim)
-        base = disc
+        base = white
+        base.alpha_composite(disc)
     else:
-        base = grad
+        # 平台要求不透明时，方画布也是纯白，中心仍叠同一浅蓝圆盘。
+        base = Image.new("RGBA", (work, work), (255, 255, 255, 255))
+        blue = Image.new("RGBA", (work, work), (0, 0, 0, 0))
+        blue.paste(grad, (0, 0), outer)
+        # 方图也只让蓝色留在内圆，而不是铺满外椭圆。
+        inner = Image.new("L", (work, work), 0)
+        ImageDraw.Draw(inner).ellipse((px(CX - R), px(CY - R), px(CX + R), px(CY + R)), fill=255)
+        blue.putalpha(inner)
+        base.alpha_composite(blue)
 
     # ---- 吉祥物：只允许探出圆边一点点（头发） ----
     layer = _mascot_layer(work)
     clip = Image.new("L", (work, work), 0)
     cd = ImageDraw.Draw(clip)
-    if opaque:
-        cd.rectangle((0, 0, work, work), fill=255)   # 方图：只按画布裁
-    else:
-        # 以圆盘为下半部边界；上半部保留源图完整轮廓。
-        # 旧版 1.10R 同心圆会斜切丸子头，也让衣服从圆盘下缘漏出。
-        cd.ellipse((px(CX - R), px(CY - R), px(CX + R), px(CY + R)), fill=255)
-        cd.rectangle((0, 0, work, px(CY)), fill=255)
+    # 所有平台同一个人物遮罩：头发可超出蓝圆，上半完整；
+    # 下半严格沿蓝圆收住。不能让 iOS 方图另走满幅人物路径。
+    cd.ellipse((px(CX - R), px(CY - R), px(CX + R), px(CY + R)), fill=255)
+    cd.rectangle((0, 0, work, px(CY)), fill=255)
     layer.putalpha(Image.composite(layer.split()[-1], Image.new("L", (work, work), 0), clip))
 
     # 吉祥物在圆盘上的柔影
@@ -148,8 +164,8 @@ def build_master(work: int = SIZE * SS, opaque: bool = False) -> Image.Image:
     shifted = Image.new("RGBA", (work, work), (0, 0, 0, 0))
     shifted.alpha_composite(shadow, (0, px(10)))
     if not opaque:
-        shifted.putalpha(Image.composite(shifted.split()[-1], Image.new("L", (work, work), 0),
-                                        base.split()[-1]))
+        # 阴影只落在蓝圆上，不能把白色外底染灰。
+        shifted.putalpha(Image.composite(shifted.split()[-1], Image.new("L", (work, work), 0), mask))
         base.alpha_composite(shifted)
     else:
         # 方图下，影子先于吉祥物画在底图上（不是叠在吉祥物上）
@@ -212,11 +228,10 @@ def main() -> None:
         _resize(master, size).save(ICONS / name, optimize=True)
     print("wrote src-tauri/icons PNG/Store logos")
 
-    # Windows .ico（多尺寸 JSON 头）
-    if hasattr(Image, "TiffImagePlugin"):
-        base = _resize(master, 256)
-        base.save(ICONS / "icon.ico", format="ICO",
-                  sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    # Windows .ico 必须每次更新；旧条件判断会跳过它，导致安装后仍显示旧图标。
+    base = _resize(master, 256)
+    base.save(ICONS / "icon.ico", format="ICO",
+              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
 
     # Android mipmaps
     for folder, size in [("mipmap-mdpi", 48), ("mipmap-hdpi", 72), ("mipmap-xhdpi", 96),
