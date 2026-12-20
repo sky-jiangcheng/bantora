@@ -123,7 +123,25 @@
 
 ### 7.4 应用图标管线
 
-平台图标全部由这两个脚本生成，不要手工改 `src-tauri/icons/` 里的产物：
+**现行是 v3「浅蓝圆盘 + 头发探出圆边」**，一条命令重生成全套：
+
+```bash
+python3 scripts/render-brand-circle.py     # 需要 Pillow
+```
+
+设计口径（对着 Loomy / 豆包那类图标收的）：
+
+| 元素 | 取值 | 为什么 |
+|---|---|---|
+| 圆盘 | 半径 424 / 1024 坐标系，竖向渐变 `#EBF5FF → #B0D2FF` | 浅蓝底把角色的深色头发与暖肤色顶出来，比奶油底更醒目 |
+| 角色出框 | 裁剪半径 = `1.10 × R` | 丸子头与两鬓刚探出圆边一点点：有立体感，又不会被系统切圆角时削掉脸 |
+| 圆盘体积 | 左上柔光 + 底部偏深蓝 + 内圈 165α 玻璃亮边 | 避免「纯色圆片」的廉价感 |
+| 角色投影 | 22α 墨蓝、下移 10px、高斯 9 | 让角色浮在盘面上，而不是贴上去 |
+| iOS | 同一构图但**满幅不透明**浅蓝 | App Store 拒收带 alpha 的图，圆角交给系统 |
+
+主图 `brand/opensay-appicon-circle.png`（2048，圆外透明）→ `brand/opensay-logo.png`（512，README/网页）→ `src-tauri/icons/**`（含 `.ico`、Android mipmap、iOS、`AppIcon.icns`、Icon Composer 图层）。
+
+历史管线仍保留，但只作为参考：
 
 | 脚本 | 职责 |
 |---|---|
@@ -132,7 +150,7 @@
 
 两条铁律：
 
-1. **源图必须满幅**（`opensay-appicon-source.png`，奶油底一直铺到四边）。macOS / iOS / Windows 都会自己加遮罩，源图里再画一层圆角底板就会变成「方块套方块」。
+1. **v3 的源图是透明底吉祥物**（`opensay-mascot-transparent.png`），圆盘由脚本画；旧的满幅奶油底源图（`opensay-appicon-source.png`）只服务 v2 管线。
 2. **iOS 必须无 alpha**。脚本用不透明版本导出 iOS 全套，App Store 会拒收带 alpha 的图。
 
 macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底板变墨蓝、角色保持高亮，角色本身不变暗。
