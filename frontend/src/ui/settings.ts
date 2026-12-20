@@ -30,7 +30,7 @@ import { renderGoal, renderHeader, renderModel, showPracticeView, showSettingsVi
 import { renderMic } from './voice';
 import { icon } from '../icons';
 import { FAMILY_MEMBERS, familyMemberHtml } from '../mascots';
-import { profileBlock, renderAwards } from './family';
+import { growthPanel } from './family';
 import { currentRole, rolePicker, roleRelation, setRoleInfos } from './roles';
 
 type SectionId = 'model' | 'practice' | 'voice' | 'appearance' | 'sync' | 'data';
@@ -1043,10 +1043,7 @@ function fillRoleCard(): void {
     if (note) note.textContent = roleRelation(currentRole());
   }
   const profile = byId('settings-profile');
-  if (profile) {
-    profile.replaceChildren(profileBlock());
-    renderAwards();
-  }
+  if (profile) profile.replaceChildren(growthPanel());
 }
 
 /**

@@ -139,6 +139,7 @@ export function rolePicker(): HTMLElement {
   const picker = el('div', 'role-picker');
   picker.setAttribute('role', 'radiogroup');
   picker.setAttribute('aria-label', t('role.pickLabel'));
+  let anyLocked = false;
   for (const view of ROLES) {
     const active = view.id === current;
     const unlocked = isRoleUnlocked(view.id, crowns, current);
@@ -154,9 +155,15 @@ export function rolePicker(): HTMLElement {
     btn.append(art);
     btn.append(el('span', 'role-btn-name', t(view.nameKey)));
     if (!unlocked) {
-      btn.append(
-        el('span', 'role-btn-lock', t('role.locked', { need: String(ROLE_UNLOCK_AT[view.id] - crowns) })),
-      );
+      anyLocked = true;
+      const need = String(ROLE_UNLOCK_AT[view.id] - crowns);
+      const lock = el('span', 'role-btn-lock', t('role.locked', { need }));
+      // 只写「通关 N 次解锁」，第一次看到的人并不知道通关是什么：把定义挂在悬停上。
+      lock.title = t('role.lockedTip', {
+        need,
+        confirm: String(thresholds(store.config).confirm),
+      });
+      btn.append(lock);
     }
     btn.addEventListener('click', () => {
       if (view.id === currentRole()) return;
@@ -164,6 +171,16 @@ export function rolePicker(): HTMLElement {
       void setCurrentRole(view.id);
     });
     picker.append(btn);
+  }
+  // 有没解锁的角色时，就地给一句「通关是什么」——不然这些标签只是看不懂的门槛。
+  if (anyLocked) {
+    picker.append(
+      el(
+        'span',
+        'role-picker-hint',
+        t('role.pickHint', { confirm: String(thresholds(store.config).confirm) }),
+      ),
+    );
   }
   return picker;
 }

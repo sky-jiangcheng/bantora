@@ -71,6 +71,29 @@ export function levelFor(totalScore: number): number {
   return Math.floor(totalScore / LEVEL_STEP) + 1;
 }
 
+/** 等级进度：当前等级内已得多少分、距下一级还差多少分（给进度条用）。 */
+export interface LevelProgress {
+  level: number;
+  /** 本级内已攒的分数（0 .. LEVEL_STEP）。 */
+  into: number;
+  /** 距下一级还差的分数。 */
+  need: number;
+  /** 本级进度百分比（0–100）。 */
+  pct: number;
+}
+
+export function levelProgress(totalScore: number): LevelProgress {
+  const level = levelFor(totalScore);
+  const safe = Number.isFinite(totalScore) && totalScore > 0 ? totalScore : 0;
+  const into = safe % LEVEL_STEP;
+  return {
+    level,
+    into,
+    need: LEVEL_STEP - into,
+    pct: Math.round((into / LEVEL_STEP) * 100),
+  };
+}
+
 /** 距离下一级还差多少分；已经是当前最高级时返回 0。 */
 export function toNextLevel(totalScore: number): number {
   const inLevel = totalScore % LEVEL_STEP;
@@ -112,6 +135,36 @@ export function nextUnlock(
     return { role, need: ROLE_UNLOCK_AT[role] - crowns };
   }
   return null;
+}
+
+/** 解锁路线的每一步：这个角色要多少通关、是否已解锁、还差几次。 */
+export interface UnlockStep {
+  role: RoleId;
+  /** 解锁所需通关次数（门槛）。 */
+  at: number;
+  unlocked: boolean;
+  /** 还差几次通关；已解锁为 0。 */
+  remain: number;
+}
+
+/**
+ * 把角色解锁门槛画成一条路线（供「我的成长」的解锁进度展示）。
+ * 门槛与是否解锁各只有一个口径（ROLE_UNLOCK_AT / isRoleUnlocked）。
+ */
+export function unlockRoad(
+  crowns: number,
+  current: RoleId,
+  roles: readonly RoleId[],
+): UnlockStep[] {
+  return roles.map((role) => {
+    const unlocked = isRoleUnlocked(role, crowns, current);
+    return {
+      role,
+      at: ROLE_UNLOCK_AT[role],
+      unlocked,
+      remain: unlocked ? 0 : Math.max(0, ROLE_UNLOCK_AT[role] - crowns),
+    };
+  });
 }
 
 /**

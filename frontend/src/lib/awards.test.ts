@@ -11,10 +11,12 @@ import {
   isCleared,
   isRoleUnlocked,
   levelFor,
+  levelProgress,
   medalBelowPass,
   medalFor,
   nextUnlock,
   toNextLevel,
+  unlockRoad,
 } from './awards';
 import type { ProgressScore, Verdict } from '../types/desktop';
 import type { RoleId } from '../types/config';
@@ -147,5 +149,63 @@ describe('角色解锁', () => {
   it('找出下一个待解锁角色与还差几次', () => {
     expect(nextUnlock(2, 'teacher', roles)).toEqual({ role: 'mum', need: 1 });
     expect(nextUnlock(10, 'teacher', roles)).toBeNull();
+  });
+});
+
+describe('levelProgress', () => {
+  it('未满一级时从 0 开始、差满 100 分', () => {
+    expect(levelProgress(0)).toEqual({ level: 1, into: 0, need: LEVEL_STEP, pct: 0 });
+    expect(levelProgress(40)).toEqual({ level: 1, into: 40, need: 60, pct: 40 });
+  });
+
+  it('刚好到级界时归到下一级的起点', () => {
+    expect(levelProgress(LEVEL_STEP)).toEqual({
+      level: 2,
+      into: 0,
+      need: LEVEL_STEP,
+      pct: 0,
+    });
+    expect(levelProgress(267).level).toBe(levelFor(267));
+    expect(levelProgress(267).need).toBe(LEVEL_STEP - 67);
+  });
+
+  it('非法输入不抛错', () => {
+    expect(levelProgress(Number.NaN)).toEqual({ level: 1, into: 0, need: LEVEL_STEP, pct: 0 });
+    expect(levelProgress(-5).pct).toBe(0);
+  });
+});
+
+describe('unlockRoad', () => {
+  const roles: RoleId[] = ['teacher', 'classmate', 'mum', 'dad', 'friend'];
+
+  it('每个角色带上门槛、是否解锁与还差次数', () => {
+    expect(unlockRoad(0, 'teacher', roles)).toEqual([
+      { role: 'teacher', at: 0, unlocked: true, remain: 0 },
+      { role: 'classmate', at: 1, unlocked: false, remain: 1 },
+      { role: 'mum', at: 3, unlocked: false, remain: 3 },
+      { role: 'dad', at: 6, unlocked: false, remain: 6 },
+      { role: 'friend', at: 10, unlocked: false, remain: 10 },
+    ]);
+  });
+
+  it('跨过门槛后 remain 归零', () => {
+    const road = unlockRoad(3, 'teacher', roles);
+    expect(road.find((s) => s.role === 'mum')?.unlocked).toBe(true);
+    expect(road.find((s) => s.role === 'dad')).toEqual({
+      role: 'dad',
+      at: 6,
+      unlocked: false,
+      remain: 3,
+    });
+  });
+
+  it('当前角色豁免，即使通关数不够也算解锁', () => {
+    const road = unlockRoad(0, 'friend', roles);
+    expect(road.find((s) => s.role === 'friend')).toEqual({
+      role: 'friend',
+      at: 10,
+      unlocked: true,
+      remain: 0,
+    });
   });
 });

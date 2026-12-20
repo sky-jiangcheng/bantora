@@ -2850,6 +2850,17 @@ textarea:focus-visible {
   flex-wrap: wrap;
 }
 
+/* 「通关是什么」就地说明。角色标签上的门槛只有数字（通关 N 次解锁），
+   第一次见的人读不懂就会当成乱码门槛；这一行把定义摆到眼前。
+   flex-basis:100% 让它换到按钮下方，不挤那一排头像。 */
+.role-picker-hint {
+  flex-basis: 100%;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+  padding-left: 2px;
+}
+
 .role-btn {
   display: flex;
   flex-direction: column;
@@ -3899,5 +3910,343 @@ button.dict-chip:hover {
 
   .role-switch-btn {
     padding: 0 6px;
+  }
+}
+
+/* ---------- 我的成长：等级进度 · 通关规则 · 解锁路线 ----------
+   「通关」是产品里唯一一条把练习变成积累的线：一轮达标 = 通关 1 次（皇冠 +1），
+   通关次数解锁新陪练。这块面板要在不翻文档的情况下把这句讲白：
+   左边是我到哪了（等级条 + 皇冠数 + 下一个解锁），右边是规则，
+   下面是把 5 位陪练按通关门槛铺开的解锁路线。 */
+
+.growth-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: var(--sp-4) var(--sp-5);
+  align-items: start;
+}
+
+.growth-summary,
+.growth-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-control);
+}
+
+/* —— 左：我是谁（头像沿用应用图标的浅蓝圆底）—— */
+.growth-top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.growth-avatar {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 22%, #f4faff 0%, #d9ecff 52%, #b7d6ff 100%);
+  border: 1px solid rgba(96, 152, 232, 0.38);
+  box-shadow: 0 2px 10px rgba(84, 140, 220, 0.2);
+}
+
+.growth-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.growth-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.growth-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.growth-name {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.growth-level {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  line-height: 1.7;
+}
+
+.growth-best {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.growth-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.growth-meter-track,
+.growth-next-track {
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.growth-meter-fill,
+.growth-next-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    color-mix(in srgb, var(--medal-crown) 78%, var(--accent)) 100%
+  );
+  transition: width var(--dur-3) var(--ease);
+}
+
+.growth-meter-note {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 皇冠数：它就是「通关次数」，做成一块金着的小牌，一眼能对上。 */
+.growth-crown {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 66px;
+  padding: 7px 10px 6px;
+  border-radius: var(--r-lg);
+  border: 1px solid color-mix(in srgb, var(--medal-crown) 38%, transparent);
+  background: color-mix(in srgb, var(--medal-crown) 12%, transparent);
+  color: var(--medal-crown);
+}
+
+.growth-crown-icon {
+  display: inline-flex;
+}
+
+.growth-crown-icon .ui-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.growth-crown-num {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-crown-label {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+/* 下一个解锁：谁、还差几次 */
+.growth-next {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.growth-next-text {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.growth-all-unlocked {
+  font-size: var(--fs-sm);
+  color: var(--good);
+}
+
+/* —— 右：怎样算通关（三条：达标 / 要改 / 次数用完）—— */
+.growth-rule-title {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+}
+
+.growth-rule-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.growth-rule-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 3px var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-raise);
+}
+
+.growth-rule-item--pass {
+  border-left-color: var(--good);
+}
+
+.growth-rule-item--retry {
+  border-left-color: var(--warn);
+}
+
+.growth-rule-item--release {
+  border-left-color: var(--text-faint);
+}
+
+.growth-rule-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--line-strong);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  color: var(--text-dim);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.growth-rule-item--pass .growth-rule-tag {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 36%, transparent);
+  background: var(--good-soft);
+}
+
+.growth-rule-item--retry .growth-rule-tag {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 36%, transparent);
+  background: var(--warn-soft);
+}
+
+.growth-rule-item-title {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text-strong);
+  min-width: 0;
+}
+
+.growth-rule-item-note {
+  grid-column: 1 / -1;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+/* —— 下：陪练解锁路线 —— */
+.growth-road {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.growth-road-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.growth-road-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: var(--sp-3) var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-raise);
+  min-width: 0;
+  text-align: center;
+}
+
+.growth-road-item.is-unlocked {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-raise));
+}
+
+.growth-road-item.is-current {
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.growth-road-art {
+  width: 44px;
+  height: 44px;
+}
+
+.growth-road-item:not(.is-unlocked) .growth-road-art {
+  opacity: 0.55;
+  filter: grayscale(0.5);
+}
+
+.growth-road-name {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--text-dim);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.growth-road-tag {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--text-faint);
+}
+
+.growth-road-item.is-unlocked .growth-road-tag {
+  color: var(--good);
+}
+
+.growth-road-item.is-current .growth-road-tag {
+  color: var(--accent);
+  font-weight: 650;
+}
+
+@container main (max-width: 760px) {
+  .growth-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .growth-road-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
