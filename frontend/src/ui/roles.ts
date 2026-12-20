@@ -133,10 +133,10 @@ export function roleRelation(id?: RoleId): string {
  * 换人不是换个头像而已——后端会换掉整套语气与场景话题，
  * 所以这里每一张脸都要带名字，让人知道自己在换什么。
  */
-export function rolePicker(): HTMLElement {
+export function rolePicker(variant: 'compact' | 'settings' = 'compact'): HTMLElement {
   const current = currentRole();
   const crowns = currentCrowns();
-  const picker = el('div', 'role-picker');
+  const picker = el('div', `role-picker${variant === 'settings' ? ' role-picker--settings' : ''}`);
   picker.setAttribute('role', 'radiogroup');
   picker.setAttribute('aria-label', t('role.pickLabel'));
   let anyLocked = false;
@@ -150,10 +150,15 @@ export function rolePicker(): HTMLElement {
     btn.title = unlocked
       ? t(view.nameKey)
       : t('role.locked', { need: String(ROLE_UNLOCK_AT[view.id] - crowns) });
+    if (!unlocked) btn.disabled = true;
     const art = el('span', 'role-btn-art');
     art.innerHTML = mascotImg(view.avatar);
     btn.append(art);
-    btn.append(el('span', 'role-btn-name', t(view.nameKey)));
+    const text = variant === 'settings' ? el('span', 'role-btn-copy') : btn;
+    text.append(el('span', 'role-btn-name', t(view.nameKey)));
+    if (variant === 'settings' && unlocked) {
+      text.append(el('span', 'role-btn-detail', t(view.relationKey)));
+    }
     if (!unlocked) {
       anyLocked = true;
       const need = String(ROLE_UNLOCK_AT[view.id] - crowns);
@@ -163,8 +168,9 @@ export function rolePicker(): HTMLElement {
         need,
         confirm: String(thresholds(store.config).confirm),
       });
-      btn.append(lock);
+      text.append(lock);
     }
+    if (variant === 'settings') btn.append(text);
     btn.addEventListener('click', () => {
       if (view.id === currentRole()) return;
       if (!isRoleUnlocked(view.id, currentCrowns(), currentRole())) return;
@@ -173,7 +179,7 @@ export function rolePicker(): HTMLElement {
     picker.append(btn);
   }
   // 有没解锁的角色时，就地给一句「通关是什么」——不然这些标签只是看不懂的门槛。
-  if (anyLocked) {
+  if (anyLocked && variant === 'compact') {
     picker.append(
       el(
         'span',
@@ -213,7 +219,7 @@ export async function setCurrentRole(role: RoleId): Promise<void> {
  */
 export function refreshRolePickers(): void {
   for (const host of document.querySelectorAll<HTMLElement>('.role-picker')) {
-    const fresh = rolePicker();
+    const fresh = rolePicker(host.classList.contains('role-picker--settings') ? 'settings' : 'compact');
     host.replaceChildren(...Array.from(fresh.childNodes));
   }
 }

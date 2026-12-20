@@ -213,8 +213,8 @@ export function growthPanel(): HTMLElement {
   panel.append(summary);
 
   // —— 右：怎样算通关（阈值从配置读，不写死 85/90/3）——
-  const rule = el('div', 'growth-rule');
-  rule.append(el('div', 'growth-rule-title', t('growth.ruleTitle')));
+  const rule = el('details', 'growth-rule');
+  rule.append(el('summary', 'growth-rule-title', t('growth.ruleTitle')));
   const steps = el('div', 'growth-rule-steps');
   const addRule = (kind: string, tag: string, title: string, note: string): void => {
     const item = el('div', `growth-rule-item growth-rule-item--${kind}`);
@@ -244,7 +244,7 @@ export function growthPanel(): HTMLElement {
   rule.append(steps);
   panel.append(rule);
 
-  // —— 下：陪练解锁路线 ——
+  // —— 下：解锁路线已有角色选择卡展示，保留于详细规则内供查阅 ——
   const roadBox = el('div', 'growth-road');
   roadBox.append(el('div', 'growth-rule-title', t('growth.roadTitle')));
   const list = el('div', 'growth-road-list');
@@ -270,7 +270,7 @@ export function growthPanel(): HTMLElement {
     list.append(item);
   }
   roadBox.append(list);
-  panel.append(roadBox);
+  rule.append(roadBox);
 
   return panel;
 }

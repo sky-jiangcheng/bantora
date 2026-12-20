@@ -490,7 +490,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
               </div>
               <div class="card-body">
                 <div id="settings-role-picker"></div>
-                <div class="note note--tight" id="settings-role-note"></div>
+                <div class="sr-only" id="settings-role-note"></div>
               </div>
             </div>
 
@@ -1055,7 +1055,7 @@ export function refreshRoleCard(): void {
 function fillRoleCard(): void {
   const picker = byId('settings-role-picker');
   if (picker) {
-    picker.replaceChildren(rolePicker());
+    picker.replaceChildren(rolePicker('settings'));
     const note = byId('settings-role-note');
     if (note) note.textContent = roleRelation(currentRole());
   }
