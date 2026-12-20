@@ -459,10 +459,11 @@ export const es: Record<keyof typeof zh, string> = {
   'chat.started': 'Sesión iniciada: {topic}',
   'chat.createFailed': 'No se pudo crear la sesión',
 
-  'mic.idle': '🎙 Entrada de voz',
-  'mic.preparing': '… Preparando',
-  'mic.listening': '● Escuchando…',
-  'mic.transcribing': '… Transcribiendo',
+  'mic.idle': 'Voz',
+  'mic.stopTitle': 'Haz clic para detener la entrada de voz',
+  'mic.preparing': 'Preparando',
+  'mic.listening': 'Escuchando',
+  'mic.transcribing': 'Transcribiendo',
   'mic.titleBrowser': 'Entrada de voz (rellena el cuadro; revísalo antes de enviar)',
   'mic.titleUnsupported':
     'El reconocimiento del navegador no está disponible: cambia al motor HTTP en ajustes',

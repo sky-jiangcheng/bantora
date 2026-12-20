@@ -2245,6 +2245,39 @@ button {
 .tool-btn.recording {
   color: var(--bad);
   background: color-mix(in srgb, var(--bad) 13%, transparent);
+  border-color: color-mix(in srgb, var(--bad) 42%, transparent);
+}
+
+/* 语音输入按钮：识别中给个呼吸灯（麦克风图标一明一暗 + 外圈扩散），
+   不用文字也能一眼看出在录；states 由 voice.ts 写在 data-state 上。 */
+#btn-mic[data-state='listening'] {
+  animation: mic-ring 1.5s ease-out infinite;
+}
+
+#btn-mic[data-state='listening'] .ui-icon {
+  animation: mic-pulse 1.05s ease-in-out infinite;
+}
+
+@keyframes mic-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes mic-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
 }
 
 .tool-btn:disabled {

@@ -460,10 +460,11 @@ export const en: Record<keyof typeof zh, string> = {
   'chat.started': 'Session started: {topic}',
   'chat.createFailed': "Couldn't create a session",
 
-  'mic.idle': '🎙 Voice input',
-  'mic.preparing': '… Preparing',
-  'mic.listening': '● Listening…',
-  'mic.transcribing': '… Transcribing',
+  'mic.idle': 'Voice',
+  'mic.stopTitle': 'Click to stop voice input',
+  'mic.preparing': 'Preparing',
+  'mic.listening': 'Listening',
+  'mic.transcribing': 'Transcribing',
   'mic.titleBrowser': 'Voice input (fills the box; review before sending)',
   'mic.titleUnsupported':
     "Browser recognition isn't available here—switch to the HTTP engine in settings",

@@ -458,10 +458,11 @@ export const ja: Record<keyof typeof zh, string> = {
   'chat.started': 'セッション開始：{topic}',
   'chat.createFailed': 'セッションを作成できませんでした',
 
-  'mic.idle': '🎙 音声入力',
-  'mic.preparing': '… 準備中',
-  'mic.listening': '● 聞き取り中…',
-  'mic.transcribing': '… 文字起こし中',
+  'mic.idle': '音声',
+  'mic.stopTitle': 'クリックして音声入力を終了',
+  'mic.preparing': '準備中',
+  'mic.listening': '聞き取り',
+  'mic.transcribing': '文字起こし',
   'mic.titleBrowser': '音声入力（入力欄に入ります。送信前に確認してください）',
   'mic.titleUnsupported':
     'この環境ではブラウザ認識が使えません。設定で HTTP エンジンに切り替えてください',

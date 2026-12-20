@@ -460,10 +460,11 @@ export const de: Record<keyof typeof zh, string> = {
   'chat.started': 'Sitzung gestartet: {topic}',
   'chat.createFailed': 'Sitzung konnte nicht erstellt werden',
 
-  'mic.idle': '🎙 Spracheingabe',
-  'mic.preparing': '… Bereit',
-  'mic.listening': '● Hört zu…',
-  'mic.transcribing': '… Transkribiert',
+  'mic.idle': 'Sprache',
+  'mic.stopTitle': 'Klicken zum Beenden der Spracheingabe',
+  'mic.preparing': 'Bereit',
+  'mic.listening': 'Hört zu',
+  'mic.transcribing': 'Transkribiert',
   'mic.titleBrowser': 'Spracheingabe (füllt das Feld; vor dem Senden prüfen)',
   'mic.titleUnsupported':
     'Browser-Erkennung ist hier nicht verfügbar — in den Einstellungen auf HTTP wechseln',

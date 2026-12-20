@@ -27,6 +27,7 @@ export function setMicState(next: MicState): void {
   store.micState = next;
   const btn = byId<HTMLButtonElement>('btn-mic');
   btn.classList.toggle('recording', next !== 'idle');
+  btn.dataset.state = next;
   btn.disabled = next === 'starting' || next === 'transcribing';
   // 只更新文字节点，保留挂载时插入的麦克风图标（textContent 会清掉 SVG）。
   const label = btn.querySelector('span');
@@ -41,6 +42,14 @@ export function setMicState(next: MicState): void {
   if (label) label.textContent = text;
   else btn.textContent = text;
   btn.setAttribute('aria-pressed', String(next !== 'idle'));
+  // 悬停提示跟着状态走：待机时按引擎给说明（renderMic），
+  // 识别中告诉你「再点一下就会停」，读屏器也能读到。
+  if (next === 'idle') {
+    renderMic();
+  } else {
+    btn.title = next === 'listening' ? t('mic.stopTitle') : text;
+    btn.setAttribute('aria-label', btn.title);
+  }
   // 噗噜只在真正开始听的时候探头，避免和麦克风按钮的状态文案打架。
   if (next === 'listening') showListening();
   else hideListening();
