@@ -367,7 +367,7 @@ export const de: Record<keyof typeof zh, string> = {
 
   'header.round': 'Runde {round}',
   'header.partner': 'Übst mit {name}',
-  'placeholder.answer': 'Antwort auf Deutsch schreiben…',
+  'placeholder.answer': 'Auf Deutsch sprechen oder tippen…',
   'placeholder.topic': 'Übungsthema eingeben, z. B. Beschreib dein Wochenende',
   'placeholder.newcomer': 'Sag einfach einen Satz, den du üben willst — oder wähle oben einen Einstieg…',
   'goal.dimsFallback': 'Grammatik / Natürliche Wortwahl / Satzvielfalt / Kohärenz',

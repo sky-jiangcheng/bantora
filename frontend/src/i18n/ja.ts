@@ -366,7 +366,7 @@ export const ja: Record<keyof typeof zh, string> = {
 
   'header.round': '第 {round} ラウンド',
   'header.partner': '{name} と練習中',
-  'placeholder.answer': '日本語で回答を書いてください…',
+  'placeholder.answer': '日本語で話すか、書いてください…',
   'placeholder.topic': '練習のお題を入力（例：週末の過ごし方）',
   'placeholder.newcomer': '練習したい一文をそのまま話すか、上の入口から選んで…',
   'goal.dimsFallback': '文法 / 自然な語彙 / 文の多様性 / 一貫性',

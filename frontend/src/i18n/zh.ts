@@ -367,7 +367,7 @@ export const zh = {
 
   'header.round': '第 {round} 轮',
   'header.partner': '正在跟 {name} 练',
-  'placeholder.answer': '用英文写出你的回答…',
+  'placeholder.answer': '用英文说出来，或写下来…',
   'placeholder.topic': '输入练习话题，例如 Describe your weekend',
   // 首次用户：首屏讲的是「说一句」，占位符也统一到说话语境，别再让人「输入话题」。
   'placeholder.newcomer': '直接说一句你想练的，或点上面的入口…',

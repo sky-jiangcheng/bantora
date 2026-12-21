@@ -366,7 +366,7 @@ export const es: Record<keyof typeof zh, string> = {
 
   'header.round': 'Ronda {round}',
   'header.partner': 'Practicando con {name}',
-  'placeholder.answer': 'Escribe tu respuesta en español…',
+  'placeholder.answer': 'Di tu respuesta en español o escríbela…',
   'placeholder.topic': 'Escribe un tema, p. ej. Describe tu fin de semana',
   'placeholder.newcomer': 'Di simplemente una frase que quieras practicar, o elige una opción arriba…',
   'goal.dimsFallback': 'Gramática / Vocabulario natural / Variedad de frases / Coherencia',
