@@ -610,4 +610,41 @@ export const en: Record<keyof typeof zh, string> = {
   'metrics.localOnly': 'Stored on this device only, never uploaded',
   'metrics.empty': 'No data yet — it starts once you say your first sentence',
 
+  // Phase 2 (P1): scenario practice + return motivation
+  'scene.title': 'Practice by scenario',
+  'scene.hint': 'Pick a short task — one tap and you can start speaking',
+  'scene.levelNote': 'Based on your progress, we suggest openness level {level}. Move up anytime.',
+  'scene.openness': 'Openness {level} (more dots = more freedom)',
+  'scene.smalltalk': 'Small talk',
+  'scene.smalltalk.task': 'Say hello and tell me how your day is going.',
+  'scene.travel': 'Travel',
+  'scene.travel.task': 'Ask about a good place to visit and why.',
+  'scene.interview': 'Job interview',
+  'scene.interview.task': 'Introduce yourself and one strength for a job.',
+  'scene.meeting': 'Meetings',
+  'scene.meeting.task': 'Share your view on a project and ask for next steps.',
+  'revisit.lastLine': 'Say this one again today:',
+  'revisit.sayAgain': 'Tap to fill the input, then send to say it again',
+  'revisit.weekCount': 'Practiced {n} times this week',
+
+  // Phase 2 (P1-2): voice readiness
+  'voice.label': 'Speak with voice',
+  'voice.ready': 'Use the mic to speak — recognized text fills the input',
+  'voice.disabled': 'Voice input is off in settings — you can still type',
+  'voice.unsupported': 'Browser recognition is unavailable here — switch to the http engine in settings',
+  'voice.noTts': 'You can speak, but auto-read is off — feedback shows as text only',
+
+  // Phase 3 (P2-1): role value (purpose / tone / switch reason)
+  'role.purpose.teacher': 'Systematic correction and grammar',
+  'role.tone.teacher': 'Strict, to the point',
+  'role.purpose.classmate': 'Casual everyday talk',
+  'role.tone.classmate': 'Relaxed, chatty',
+  'role.purpose.mum': 'Daily life and caring topics',
+  'role.tone.mum': 'Warm, a little nagging',
+  'role.purpose.dad': 'Opinions and discussion',
+  'role.tone.dad': 'Steady, probing',
+  'role.purpose.friend': 'Low-pressure free chat',
+  'role.tone.friend': 'Lively, supportive',
+  'role.whySwitched': 'Switched to {name}: practice "{purpose}", {tone} tone.',
+
 };

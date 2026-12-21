@@ -2935,6 +2935,10 @@ textarea:focus-visible {
   font-size: var(--fs-xs); line-height: 1.4; color: var(--text-muted);
   white-space: normal;
 }
+#settings-role-picker .role-btn-tone {
+  font-size: var(--fs-xs); line-height: 1.4; color: var(--accent);
+  white-space: normal;
+}
 #settings-role-picker .role-btn.is-locked { opacity: 1; background: var(--surface-control); }
 #settings-role-picker .role-btn.is-locked .role-btn-art { opacity: .48; filter: grayscale(.65); }
 #settings-role-picker .role-btn.active { box-shadow: inset 3px 0 0 var(--accent); }
@@ -4426,4 +4430,122 @@ button.dict-chip:hover {
   .start-ladder { gap: var(--sp-1); margin-bottom: var(--sp-2); }
   .start-cta { padding: var(--sp-1) var(--sp-5); }
   .welcome > p { display: none; }
+}
+
+/* ---------- 阶段二 P1：情境短任务 + 回访入口 ---------- */
+
+.entry-section {
+  width: min(100%, 620px);
+  margin: var(--sp-6) auto 0;
+  text-align: center;
+}
+
+.entry-title {
+  margin: 0 0 var(--sp-1);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.entry-sub {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.scene-list { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+
+.scene-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease);
+}
+.scene-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+.scene-chip:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.scene-chip-name { font-weight: 600; }
+.scene-chip-open { font-size: var(--fs-xs); color: var(--accent); letter-spacing: 1px; }
+
+.entry-note {
+  margin-top: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.revisit-banner {
+  width: min(100%, 620px);
+  margin: var(--sp-5) auto 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  text-align: left;
+}
+
+.revisit-row { display: flex; flex-direction: column; gap: var(--sp-1); }
+.revisit-label { font-size: var(--fs-xs); color: var(--text-faint); }
+
+.revisit-line {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: var(--fs-sm);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.revisit-line:hover { border-color: var(--accent); filter: brightness(1.05); }
+.revisit-line:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+.revisit-count { margin-top: var(--sp-2); font-size: var(--fs-xs); color: var(--good); }
+
+/* 阶段二 P1-2：语音就绪卡 */
+.voice-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  width: min(100%, 620px);
+  margin: var(--sp-4) auto 0;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
+  font-size: var(--fs-xs);
+  text-align: left;
+}
+.voice-card-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.voice-card--ready .voice-card-dot { background: var(--good); }
+.voice-card--no-tts .voice-card-dot { background: var(--warn); }
+.voice-card--disabled .voice-card-dot,
+.voice-card--unsupported .voice-card-dot { background: var(--bad); }
+.voice-card-label { flex: 0 0 auto; font-weight: 650; color: var(--text); }
+.voice-card-note { color: var(--text-faint); }
+
+/* 阶段三 P2-1：设置页就地显示「为什么推荐这个人」 */
+.role-reason-note {
+  margin-top: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
 }

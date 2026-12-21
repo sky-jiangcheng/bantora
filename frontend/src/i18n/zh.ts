@@ -605,4 +605,41 @@ export const zh = {
   'metrics.localOnly': '只在本机记录，不上传',
   'metrics.empty': '还没有数据，说第一句后开始记录',
 
+  // 阶段二 P1：情境练习 + 回访动机
+  'scene.title': '按场景练几句',
+  'scene.hint': '选一个短任务，点一下就能开口',
+  'scene.levelNote': '按你现在的进度，先建议开放度 {level} 的任务；想挑战可以随时往前。',
+  'scene.openness': '开放度 {level}（越多点越自由）',
+  'scene.smalltalk': '日常寒暄',
+  'scene.smalltalk.task': 'Say hello and tell me how your day is going.',
+  'scene.travel': '旅行',
+  'scene.travel.task': 'Ask about a good place to visit and why.',
+  'scene.interview': '求职面试',
+  'scene.interview.task': 'Introduce yourself and one strength for a job.',
+  'scene.meeting': '会议',
+  'scene.meeting.task': 'Share your view on a project and ask for next steps.',
+  'revisit.lastLine': '上次那句，今天再说一次：',
+  'revisit.sayAgain': '点一下填进输入框，直接发送就能再说一次',
+  'revisit.weekCount': '本周已练 {n} 次',
+
+  // 阶段二 P1-2：语音就绪状态
+  'voice.label': '语音开口',
+  'voice.ready': '可直接用麦克风说话，识别后填入输入框',
+  'voice.disabled': '语音输入已在设置里关闭，可打字练习',
+  'voice.unsupported': '当前环境不支持浏览器识别，可在设置里改用 http 引擎',
+  'voice.noTts': '可以说，但自动朗读已关闭，反馈只显示文字',
+
+  // 阶段三 P2-1：角色价值（用途 / 语气 / 切换理由）
+  'role.purpose.teacher': '系统纠音与语法',
+  'role.tone.teacher': '严谨、就事论事',
+  'role.purpose.classmate': '轻松日常对话',
+  'role.tone.classmate': '随意、爱接话',
+  'role.purpose.mum': '生活与关心的话题',
+  'role.tone.mum': '温和、唠叨',
+  'role.purpose.dad': '观点表达与讨论',
+  'role.tone.dad': '沉稳、爱追问',
+  'role.purpose.friend': '低压力自由聊',
+  'role.tone.friend': '活泼、捧场',
+  'role.whySwitched': '换上 {name}：练「{purpose}」，语气{tone}。',
+
 } as const;

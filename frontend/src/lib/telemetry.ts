@@ -36,6 +36,10 @@ export interface TelemetryState {
   usefulYes: number;
   /** 有练习行为的日期（YYYY-MM-DD），用于次日回练。 */
   practiceDays: string[];
+  /** 用户最近一次说过的原句，供「上次那句今天再说一次」回访。 */
+  lastLine?: string;
+  /** lastLine 的时间戳。 */
+  lastLineAt?: number;
 }
 
 export interface TelemetryMetrics {
@@ -93,6 +97,8 @@ function read(): TelemetryState {
       usefulPrompted: numberOr(parsed.usefulPrompted, base.usefulPrompted),
       usefulYes: numberOr(parsed.usefulYes, base.usefulYes),
       practiceDays: Array.isArray(parsed.practiceDays) ? parsed.practiceDays : [],
+      lastLine: typeof parsed.lastLine === 'string' ? parsed.lastLine : undefined,
+      lastLineAt: typeof parsed.lastLineAt === 'number' ? parsed.lastLineAt : undefined,
     };
   } catch {
     return empty();
@@ -143,6 +149,34 @@ export function markFirstSentence(now = Date.now()): void {
   const today = dayKey(now);
   if (!state.practiceDays.includes(today)) state.practiceDays.push(today);
   write(state);
+}
+
+/**
+ * 记下用户最近说的一句原话，供跨天回访「上次那句今天再说一次」。
+ * 只留最后一句，不累积——回访要的是可复述的那一句，不是历史流水。
+ */
+export function markLine(text: string, now = Date.now()): void {
+  const line = text.trim();
+  if (!line) return;
+  const state = read();
+  state.lastLine = line.slice(0, 300);
+  state.lastLineAt = now;
+  write(state);
+}
+
+/** 回访数据：最近一句原话 + 是否跨天（今天之前说的）。 */
+export interface RevisitLine {
+  text: string;
+  daysAgo: number;
+}
+
+export function revisitLine(now = Date.now()): RevisitLine | null {
+  const state = read();
+  if (!state.lastLine) return null;
+  const prev = state.lastLineAt ?? now;
+  const DAY = 24 * 60 * 60 * 1000;
+  const daysAgo = Math.max(0, Math.floor((now - prev) / DAY));
+  return { text: state.lastLine, daysAgo };
 }
 
 /** 一条可重说的反馈展示给用户（重说率的分母）。 */

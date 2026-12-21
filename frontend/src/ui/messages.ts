@@ -8,6 +8,7 @@ import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
 import { clock } from '../lib/format';
 import { STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
+import { scenarioTasks, revisitBanner, voiceCard } from './practice-entry';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
 import type { SessionHistory } from '../types/desktop';
@@ -576,6 +577,15 @@ export function showWelcome(): void {
 
   // 话题来自当前角色：跟谁练，就聊谁的场景。
   wrap.append(topicChips(role));
+
+  // 阶段二 P1-1 / P1-3：情境短任务 + 回访入口。骨架先搭起来，
+  // 放在话题之后——它们服务于「已经知道要开口、但不知练什么」的人。
+  wrap.append(scenarioTasks());
+  // P1-2：语音就绪状态可见，失败降级有明确说明。
+  if (store.mode === 'coach') wrap.append(voiceCard());
+  const revisit = revisitBanner();
+  if (revisit) wrap.append(revisit);
+
   box.append(wrap);
 }
 

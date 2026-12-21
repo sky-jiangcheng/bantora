@@ -420,6 +420,22 @@ async function boot(): Promise<void> {
     refreshRoleSwitch();
     if (document.querySelector('.welcome')) showWelcome();
   });
+  // P2-1：切换角色时给出「为什么推荐这个人」的理由（用途 + 语气）。
+  // 在设置页切换时理由要就地可见——写进练习视图的 #messages 用户根本看不到。
+  document.addEventListener('opensay:role-reason', (e) => {
+    const reason = (e as CustomEvent<string>).detail;
+    if (!reason) return;
+    if (store.view === 'settings') {
+      const note = byId('settings-role-note');
+      if (note) {
+        note.textContent = reason;
+        note.classList.remove('sr-only');
+        note.classList.add('role-reason-note');
+      }
+    } else {
+      system(reason);
+    }
+  });
   // 轨迹页的「看全局」：切到洞察视图并落在长期进步模块。
   // 轨迹讲的是这一段会话，洞察讲的是全部——两者各说各的，但要能一键互通。
   document.addEventListener('opensay:insights-progress', () => {

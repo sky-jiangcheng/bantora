@@ -24,6 +24,10 @@ export interface RoleView {
   nameKey: string;
   /** 关系 i18n 键。 */
   relationKey: string;
+  /** 练习用途 i18n 键（P2-1：这个角色练什么）。 */
+  purposeKey: string;
+  /** 语气 i18n 键（P2-1：这个人怎么说话）。 */
+  toneKey: string;
 }
 
 /**
@@ -37,30 +41,40 @@ export const ROLES: RoleView[] = [
     avatar: 'grey-avatar',
     nameKey: 'family.who.grey',
     relationKey: 'family.role.grey',
+    purposeKey: 'role.purpose.teacher',
+    toneKey: 'role.tone.teacher',
   },
   {
     id: 'classmate',
     avatar: 'ka-avatar',
     nameKey: 'family.who.ka',
     relationKey: 'family.role.ka',
+    purposeKey: 'role.purpose.classmate',
+    toneKey: 'role.tone.classmate',
   },
   {
     id: 'mum',
     avatar: 'mum-avatar',
     nameKey: 'family.who.mum',
     relationKey: 'family.role.mum',
+    purposeKey: 'role.purpose.mum',
+    toneKey: 'role.tone.mum',
   },
   {
     id: 'dad',
     avatar: 'dad-avatar',
     nameKey: 'family.who.dad',
     relationKey: 'family.role.dad',
+    purposeKey: 'role.purpose.dad',
+    toneKey: 'role.tone.dad',
   },
   {
     id: 'friend',
     avatar: 'pulu-avatar',
     nameKey: 'family.who.pulu',
     relationKey: 'family.role.pulu',
+    purposeKey: 'role.purpose.friend',
+    toneKey: 'role.tone.friend',
   },
 ];
 
@@ -127,6 +141,16 @@ export function roleRelation(id?: RoleId): string {
   return t(roleView(rid).relationKey);
 }
 
+/** 角色的练习用途（P2-1：练什么）。 */
+export function rolePurpose(id?: RoleId): string {
+  return t(roleView(id ?? currentRole()).purposeKey);
+}
+
+/** 角色的语气（P2-1：怎么说话）。 */
+export function roleTone(id?: RoleId): string {
+  return t(roleView(id ?? currentRole()).toneKey);
+}
+
 /**
  * 角色选择器：挑一个跟你说话的人。
  *
@@ -157,7 +181,9 @@ export function rolePicker(variant: 'compact' | 'settings' = 'compact'): HTMLEle
     const text = variant === 'settings' ? el('span', 'role-btn-copy') : btn;
     text.append(el('span', 'role-btn-name', t(view.nameKey)));
     if (variant === 'settings' && unlocked) {
-      text.append(el('span', 'role-btn-detail', t(view.relationKey)));
+      // P2-1：settings 卡片把「用途 + 语气」摆出来，选人前就知道练什么、什么风格。
+      text.append(el('span', 'role-btn-detail', t(view.purposeKey)));
+      text.append(el('span', 'role-btn-tone', t(view.toneKey)));
     }
     if (!unlocked) {
       anyLocked = true;
@@ -203,6 +229,12 @@ export async function setCurrentRole(role: RoleId): Promise<void> {
   if (!isRoleUnlocked(role, currentCrowns(), currentRole())) return;
   if (store.config) store.config.app.role = role;
   document.dispatchEvent(new CustomEvent('opensay:role-change', { detail: role }));
+  // P2-1：切换时说明「为什么此刻练这个人」——用途 + 语气，让换人有理由而非只换头像。
+  document.dispatchEvent(
+    new CustomEvent('opensay:role-reason', {
+      detail: t('role.whySwitched', { name: coachLabel(role), purpose: rolePurpose(role), tone: roleTone(role) }),
+    }),
+  );
   try {
     const config = await api.setRole(role);
     store.config = config;

@@ -8,7 +8,7 @@ import { api, ApiError } from '../bridge';
 import { t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { followUpQuestion } from '../lib/feedback';
-import { markFirstSentence } from '../lib/telemetry';
+import { markFirstSentence, markLine } from '../lib/telemetry';
 import { stateLabel } from '../lib/labels';
 import { isSnapshot, store } from '../state/store';
 import type { MachineSnapshot } from '../types/desktop';
@@ -429,6 +429,8 @@ export async function send(): Promise<void> {
   // 根本不经过 runScore；翻译、写作同理。send() 是所有模式的唯一入口，
   // 且模块内部保证一次启动只记一条，失败重试也不会重复计数。
   markFirstSentence();
+  // 记下最近一句原话，供跨天回访「上次那句今天再说一次」。
+  markLine(text);
   input.value = '';
   input.style.height = 'auto';
   updateSendState();
