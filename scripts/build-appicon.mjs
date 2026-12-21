@@ -36,10 +36,12 @@ const ICTOOL = [
   '/Applications/Xcode.app/Contents/Developer/usr/bin/ictool',
 ].find((p) => fs.existsSync(p)) ?? '';
 
-/** Brand cream, matching brand/opensay-appicon-source.png. */
-const CREAM = 'srgb:0.98824,0.94118,0.82745,1.00000';
-/** Dark-mode fill so the ivory tile does not glow against a dark Dock. */
-const CREAM_DARK = 'srgb:0.15294,0.14510,0.13725,1.00000';
+/** 白色底板：Loomy 风格的「白底 + 米色圆 + 人物」套层，圆由 circle.png 图层提供。 */
+const TILE_WHITE = 'srgb:1.00000,1.00000,1.00000,1.00000';
+/** 深色模式底板：避免白色瓷砖在深色 Dock 上刺眼。 */
+const TILE_DARK = 'srgb:0.15294,0.14510,0.13725,1.00000';
+/** 图层渲染脚本：人物只做等比缩放 + 上移，像素不变；另生成米色圆。 */
+const LAYERS_SCRIPT = path.join(ROOT, 'scripts/render-appicon-layers.py');
 
 function main() {
   fs.mkdirSync(TMP, { recursive: true });
@@ -48,20 +50,22 @@ function main() {
     throw new Error(`missing mascot source: ${SOURCE} (see brand/prompts/prompt_D_appsource.txt)`);
   }
 
-  // The mascot is already a 2048px transparent render; Icon Composer wants 1024.
-  const mascot = path.join(ASSETS, 'mascot.png');
-  execFileSync('sips', ['-z', '1024', '1024', SOURCE, '--out', mascot], { stdio: 'ignore' });
+  // 渲染两个图层：circle.png（米色圆，人物之后）+ mascot.png（人物，缩放上移）。
+  execFileSync('python3', [LAYERS_SCRIPT], { stdio: 'inherit' });
 
-  // macOS derives the tinted and clear looks from the layers; only the background
-  // needs an explicit dark variant so the ivory tile does not glow in dark mode.
+  // Loomy 风格套层：白底 → 米色圆 → 人物。Icon Composer 中 layers 数组第一个
+  // 图层在最前，所以 mascot 必须排在 circle 之前，否则圆会盖住人物。
   const icon = {
-    fill: { 'automatic-gradient': CREAM },
+    fill: { 'automatic-gradient': TILE_WHITE },
     'fill-specializations': {
-      dark: { 'automatic-gradient': CREAM_DARK },
+      dark: { 'automatic-gradient': TILE_DARK },
     },
     groups: [
       {
-        layers: [{ 'image-name': 'mascot.png', name: 'mascot' }],
+        layers: [
+          { 'image-name': 'mascot.png', name: 'mascot' },
+          { 'image-name': 'circle.png', name: 'circle' },
+        ],
       },
     ],
     'supported-platforms': { squares: ['macOS'] },
