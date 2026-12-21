@@ -557,7 +557,13 @@ export function showWelcome(): void {
   // 下面三级入口按难度递进，每个带一句说明，点一下把起步话填进输入框。
   wrap.append(startLadder());
 
-  // 渐进披露：角色 / 话题 / 场景 / 语音 / 回访这些「探索区」收进可展开区，
+  // 回访钩子（P1-3）放首屏、不进折叠区：它是「回来就看到的入口」，
+  // 藏进「更多玩法」就勾不回来了。横幅内部已判断无历史返回 null，
+  // 新用户看不到、不被打扰；回访用户一进来就见到「上次那句，今天再说一次」。
+  const revisit = revisitBanner();
+  if (revisit) wrap.append(revisit);
+
+  // 渐进披露：角色 / 话题 / 场景 / 语音这些「探索区」收进可展开区，
   // 默认收起——新手首屏一屏放得下、不被术语淹没；想深挖的人点开就有。
   wrap.append(moreOptions(role));
 
@@ -567,8 +573,9 @@ export function showWelcome(): void {
 /**
  * 欢迎页的「更多玩法」折叠区（渐进披露）。
  *
- * 首屏只留开口主行动；选角色、挑话题、场景任务、语音状态、回访入口
- * 都放这里，默认收起。这样新手第一眼是「说一句」而不是一屏规则与选择，
+ * 首屏只留开口主行动（回访钩子单独放首屏，不在这里）；
+ * 选角色、挑话题、场景任务、语音状态都放这里，默认收起。
+ * 这样新手第一眼是「说一句」而不是一屏规则与选择，
  * 同时所有骨架能力都还在、可发现。
  */
 function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
@@ -593,12 +600,10 @@ function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
   // 话题来自当前角色：跟谁练，就聊谁的场景。
   body.append(topicChips(role));
 
-  // 阶段二 P1-1 / P1-3：情境短任务 + 回访入口。
+  // 阶段二 P1-1：情境短任务。
   body.append(scenarioTasks());
   // P1-2：语音就绪状态可见，失败降级有明确说明。
   if (store.mode === 'coach') body.append(voiceCard());
-  const revisit = revisitBanner();
-  if (revisit) body.append(revisit);
 
   details.append(body);
   return details;
