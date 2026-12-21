@@ -18,9 +18,11 @@ ASSETS = ROOT / "src-tauri/icons/AppIcon.icon/Assets"
 
 SIZE = 1024
 PERSON_SCALE = 0.88
-PERSON_TOP = 70
-CIRCLE_BOX = (90, 150, 934, 994)
-CIRCLE_RGBA = (247, 236, 211, 255)  # 暖米色，与品牌奶油底一致
+# 圆居中：box 中心 (512,512)。人物同步上移，让头顶丸子略越过圆上边，
+# 保留「坐在窗前」的层次（否则圆上移后头顶会完全缩进圆内）。
+PERSON_TOP = 25
+CIRCLE_BOX = (90, 90, 934, 934)
+CIRCLE_RGBA = (190, 228, 205, 255)  # 浅薄荷绿，对标 Loomy
 
 
 def main():
