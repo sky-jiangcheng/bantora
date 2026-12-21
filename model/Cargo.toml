@@ -13,4 +13,4 @@ thiserror = "2.0"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "json", "stream", "blocking"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
 tracing = "0.1"
-base64 = "0.21"
+base64 = "0.23"

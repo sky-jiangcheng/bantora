@@ -2285,7 +2285,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 name = "opensay"
 version = "0.1.0"
 dependencies = [
- "base64 0.21.7",
+ "base64 0.23.1",
  "opensay-app",
  "opensay-core",
  "opensay-model",
@@ -2314,7 +2314,7 @@ dependencies = [
 name = "opensay-core"
 version = "0.1.0"
 dependencies = [
- "getrandom 0.2.17",
+ "getrandom 0.4.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2325,7 +2325,7 @@ dependencies = [
 name = "opensay-model"
 version = "0.1.0"
 dependencies = [
- "base64 0.21.7",
+ "base64 0.23.1",
  "opensay-core",
  "reqwest",
  "serde",

@@ -184,7 +184,7 @@ fn rand_u64() -> u64 {
     // 主密钥是加密边界，必须用操作系统熵源，不能用时间戳 + PID（可预测）。
     // 仅在 OS 随机源不可用时回退到时间戳 + PID，保证老环境不崩。
     let mut bytes = [0u8; 8];
-    if getrandom::getrandom(&mut bytes).is_ok() {
+    if getrandom::fill(&mut bytes).is_ok() {
         return u64::from_ne_bytes(bytes);
     }
     let t = SystemTime::now()
