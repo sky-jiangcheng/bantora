@@ -1590,6 +1590,9 @@ button {
   color: var(--text-faint);
   margin-bottom: 2px;
 }
+
+/* 评分维度两列网格：窄屏由下方媒体查询降为单列。 */
+.score-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px 22px;
@@ -3016,12 +3019,6 @@ textarea:focus-visible {
   height: 32px;
   display: block;
   object-fit: contain;
-}
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-width: 0;
-  width: 100%;
 }
 
 .profile-avatar {
