@@ -19,7 +19,9 @@ import {
   currentRole,
   roleAvatar,
   rolePicker,
+  rolePurpose,
   roleRelation,
+  roleTone,
   roleTopics,
 } from './roles';
 
@@ -594,6 +596,11 @@ function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
   rel.append(document.createTextNode(` · ${roleRelation(role)}`));
   labelRow.append(rel);
   pick.append(labelRow);
+  // P2-1：常驻一句「这个人练什么、什么语气」，让选角色有理由而非只换头像；
+  // 切换时 app.ts 会就地更新这条，不再用 system() 销毁欢迎页。
+  const reason = el('div', 'welcome-role-reason');
+  reason.textContent = `${rolePurpose(role)} · ${roleTone(role)}`;
+  pick.append(reason);
   pick.append(rolePicker());
   body.append(pick);
 

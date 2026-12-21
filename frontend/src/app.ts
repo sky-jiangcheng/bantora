@@ -425,6 +425,8 @@ async function boot(): Promise<void> {
   document.addEventListener('opensay:role-reason', (e) => {
     const reason = (e as CustomEvent<string>).detail;
     if (!reason) return;
+    // 理由就地展示，绝不往对话流插 system()——system() 会销毁欢迎页。
+    // 三个落点：设置页、欢迎页、对话中（此时确实开新回合，才用 system）。
     if (store.view === 'settings') {
       const note = byId('settings-role-note');
       if (note) {
@@ -432,6 +434,9 @@ async function boot(): Promise<void> {
         note.classList.remove('sr-only');
         note.classList.add('role-reason-note');
       }
+    } else if (document.querySelector('.welcome')) {
+      // 欢迎页已由 opensay:role-change 重建，新角色的用途/语气已就地显示，
+      // 这里不重复写、更不能用 system()（会销毁欢迎页）。留空即是正确处理。
     } else {
       system(reason);
     }

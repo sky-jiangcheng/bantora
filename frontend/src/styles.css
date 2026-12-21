@@ -4575,3 +4575,11 @@ button.dict-chip:hover {
   font-size: var(--fs-xs);
   line-height: 1.5;
 }
+
+/* 阶段三 P2-1：欢迎页角色卡旁常驻的「练什么/什么语气」说明 */
+.welcome-role-reason {
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  margin-top: var(--sp-1);
+}
