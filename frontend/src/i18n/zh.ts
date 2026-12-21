@@ -369,6 +369,8 @@ export const zh = {
   'header.partner': '正在跟 {name} 练',
   'placeholder.answer': '用英文写出你的回答…',
   'placeholder.topic': '输入练习话题，例如 Describe your weekend',
+  // 首次用户：首屏讲的是「说一句」，占位符也统一到说话语境，别再让人「输入话题」。
+  'placeholder.newcomer': '直接说一句你想练的，或点上面的入口…',
   'goal.dimsFallback': '语法 / 用词地道性 / 句式多样性 / 连贯性',
   'goal.selectTopic': '选定话题后开始练习',
   'goal.dims': '评分维度 {dims}',
@@ -648,6 +650,6 @@ export const zh = {
   'start.shadowHint': '照着一句简单的说',
   'start.answerHint': '回答一个小问题',
   'start.freeHint': '自己聊想聊的',
-  'goal.beforeStart': '点上面的入口，说第一句就能开始',
+  'goal.beforeStart': '在这里说一句，或点上面的入口直接开始',
 
 } as const;

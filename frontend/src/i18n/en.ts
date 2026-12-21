@@ -369,6 +369,7 @@ export const en: Record<keyof typeof zh, string> = {
   'header.partner': 'Practising with {name}',
   'placeholder.answer': 'Write your answer in English…',
   'placeholder.topic': 'Enter a practice topic, e.g. Describe your weekend',
+  'placeholder.newcomer': 'Just say a sentence you want to practice, or pick an entry above…',
   'goal.dimsFallback': 'Grammar / Natural wording / Sentence variety / Coherence',
   'goal.selectTopic': 'Pick a topic to start',
   'goal.dims': 'Scored on {dims}',
@@ -653,6 +654,6 @@ export const en: Record<keyof typeof zh, string> = {
   'start.shadowHint': 'Repeat a simple line',
   'start.answerHint': 'Answer a small question',
   'start.freeHint': 'Talk about anything you like',
-  'goal.beforeStart': 'Pick an entry above and say your first sentence',
+  'goal.beforeStart': 'Say a line here, or pick an entry above to start',
 
 };

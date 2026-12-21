@@ -368,6 +368,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'header.partner': '{name} と練習中',
   'placeholder.answer': '日本語で回答を書いてください…',
   'placeholder.topic': '練習のお題を入力（例：週末の過ごし方）',
+  'placeholder.newcomer': '練習したい一文をそのまま話すか、上の入口から選んで…',
   'goal.dimsFallback': '文法 / 自然な語彙 / 文の多様性 / 一貫性',
   'goal.selectTopic': 'お題を選んで始める',
   'goal.dims': '{dims} で採点',
@@ -646,6 +647,6 @@ export const ja: Record<keyof typeof zh, string> = {
   'start.shadowHint': '簡単な文を真似する',
   'start.answerHint': '小さな質問に答える',
   'start.freeHint': '好きなことを話す',
-  'goal.beforeStart': '上の入口から選んで、最初の一文を話してみて',
+  'goal.beforeStart': 'ここで一文を話すか、上の入口から始めて',
 
 };

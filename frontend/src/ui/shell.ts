@@ -564,7 +564,9 @@ function inputPlaceholder(): string {
     });
   }
   if (store.session) return t('placeholder.answer');
-  return t('placeholder.topic');
+  // 首次用户还没开口：首屏讲的是「说一句」，占位符也用说话语境，
+  // 别让人在「输入话题」和「说一句」之间猜该做哪个（路线图 P0-1）。
+  return t('placeholder.newcomer');
 }
 
 /**

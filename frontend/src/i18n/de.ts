@@ -369,6 +369,7 @@ export const de: Record<keyof typeof zh, string> = {
   'header.partner': 'Übst mit {name}',
   'placeholder.answer': 'Antwort auf Deutsch schreiben…',
   'placeholder.topic': 'Übungsthema eingeben, z. B. Beschreib dein Wochenende',
+  'placeholder.newcomer': 'Sag einfach einen Satz, den du üben willst — oder wähle oben einen Einstieg…',
   'goal.dimsFallback': 'Grammatik / Natürliche Wortwahl / Satzvielfalt / Kohärenz',
   'goal.selectTopic': 'Thema wählen und starten',
   'goal.dims': 'Bewertet nach {dims}',
@@ -648,6 +649,6 @@ export const de: Record<keyof typeof zh, string> = {
   'start.shadowHint': 'Einen einfachen Satz nachsprechen',
   'start.answerHint': 'Eine kleine Frage beantworten',
   'start.freeHint': 'Über alles sprechen, was dich interessiert',
-  'goal.beforeStart': 'Wähle oben einen Einstieg und sag deinen ersten Satz',
+  'goal.beforeStart': 'Sag hier einen Satz – oder wähle oben einen Einstieg',
 
 };
