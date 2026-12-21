@@ -56,3 +56,7 @@ desktop-ux-review/v14/
 
 # 本地巡检中间产物（截图 / 图标迭代稿），不入库
 desktop-ux-review/scratch-*/
+
+# 产品优化路线图：规划文档，不入库（在本地或独立文档库维护）
+docs/ROADMAP-*.md
+docs/*产品优化路线图*.docx
