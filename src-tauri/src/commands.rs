@@ -170,7 +170,8 @@ pub async fn probe_endpoint(base_url: String) -> Result<bool, ErrorPayload> {
 }
 
 /// 保存配置前先校验；阈值变化会同步给 Actor。
-#[tauri::command]
+/// 仅供 CLI / 测试直接调用，不注册到 Tauri IPC（前端无需此命令，收敛攻击面）。
+#[allow(dead_code)]
 pub async fn save_config(state: State<'_, AppState>, config: Config) -> Result<(), ErrorPayload> {
     config.validate()?;
     // 先下发阈值再落盘：反过来会让「阈值没生效」和「配置没保存」两种失败
@@ -249,13 +250,14 @@ pub async fn progress_overview(
         .await?)
 }
 
-#[tauri::command]
+#[allow(dead_code)]
 pub fn validate_config(config: Config) -> Result<(), ErrorPayload> {
     config.validate()?;
     Ok(())
 }
 
-#[tauri::command]
+/// 接受任意路径写配置：仅供 CLI 落盘用，不注册 IPC——避免前端被注入后任意写文件。
+#[allow(dead_code)]
 pub fn save_config_file(state: State<'_, AppState>, path: String) -> Result<(), ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?;
     let text = config.to_pretty_json().map_err(CoachError::from)?;
@@ -268,7 +270,8 @@ pub fn save_config_file(state: State<'_, AppState>, path: String) -> Result<(), 
     Ok(())
 }
 
-#[tauri::command]
+/// 接受任意路径读配置：仅供 CLI 用，不注册 IPC（收敛攻击面）。
+#[allow(dead_code)]
 pub async fn load_config_file(
     state: State<'_, AppState>,
     path: String,
@@ -569,7 +572,8 @@ pub async fn apply_score(
 }
 
 /// 传入模型原始输出，内部按 rubric 解析后应用。
-#[tauri::command]
+/// 仅供 CLI / 测试直接调用，不注册 IPC。
+#[allow(dead_code)]
 pub async fn apply_raw_score(
     state: State<'_, AppState>,
     raw: String,
@@ -910,7 +914,8 @@ pub async fn set_session_pinned(
 }
 
 /// 错题本：低于阈值的轮次。
-#[tauri::command]
+/// 底层服务方法由桌面端低分回顾复用；此函数本身不注册 IPC。
+#[allow(dead_code)]
 pub async fn low_score_turns(
     state: State<'_, AppState>,
     below: u8,

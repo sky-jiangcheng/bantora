@@ -152,9 +152,11 @@ const capabilities = [
     note: '桌面专有',
   },
   {
+    // save_config / validate_config / save_config_file / load_config_file 是 CLI / 测试
+    // 复用的底层函数，刻意为本地优先 + 收敛攻击面不注册到 Tauri IPC，故不在此列。
     label: '配置',
-    tauri: ['get_config', 'save_config', 'validate_config', 'configure_provider'],
-    bridge: ['config', 'configure'],
+    tauri: ['get_config', 'save_settings', 'configure_provider'],
+    bridge: ['config', 'saveSettings', 'configure'],
   },
   {
     label: 'TTS',
