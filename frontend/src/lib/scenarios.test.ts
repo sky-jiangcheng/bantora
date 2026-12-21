@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCENARIOS, scenariosUpTo, suggestedOpenness } from './scenarios';
+import { SCENARIOS, scenarioPrompt, scenariosUpTo, suggestedOpenness } from './scenarios';
 
 describe('情境短任务', () => {
   it('覆盖求职/旅行/会议/日常寒暄四类场景', () => {
@@ -21,5 +21,21 @@ describe('情境短任务', () => {
     expect(suggestedOpenness(0)).toBe(1);
     expect(suggestedOpenness(3)).toBe(2);
     expect(suggestedOpenness(10)).toBe(3);
+  });
+
+  it('每个场景都带语境种子', () => {
+    expect(SCENARIOS.every((s) => s.sceneSeed.trim().length > 0)).toBeTruthy();
+  });
+
+  it('开场话把场景语境放在任务前，教练才知道是什么场景', () => {
+    const interview = SCENARIOS.find((s) => s.id === 'interview')!;
+    const prompt = scenarioPrompt(interview, 'Introduce yourself.');
+    expect(prompt).toContain('Job interview');
+    expect(prompt.indexOf('Job interview')).toBeLessThan(prompt.indexOf('Introduce'));
+  });
+
+  it('任务为空时只留场景语境', () => {
+    const travel = SCENARIOS.find((s) => s.id === 'travel')!;
+    expect(scenarioPrompt(travel, '')).toBe('Travel planning');
   });
 });

@@ -3,6 +3,7 @@ import {
   markAppOpen,
   markFeedbackShown,
   markFirstSentence,
+  practicesInLast7Days,
   markResay,
   markUseful,
   resetForTest,
@@ -44,6 +45,21 @@ describe('首练闭环埋点', () => {
     markAppOpen(new Date('2026-12-21T10:00:00').getTime());
     markFirstSentence(new Date('2026-12-21T10:01:00').getTime());
     expect(snapshot().nextDay.days).toBe(1);
+  });
+
+  it('近 7 天口径只数最近 7 个自然日，不含更早的记录', () => {
+    const now = new Date('2026-12-21T18:00:00').getTime();
+    // 每次启动只记一条首句，故模拟三个不同启动日
+    markAppOpen(new Date('2026-12-21T09:00:00').getTime());
+    markFirstSentence(new Date('2026-12-21T10:00:00').getTime());
+    markAppOpen(new Date('2026-12-18T09:00:00').getTime());
+    markFirstSentence(new Date('2026-12-18T10:00:00').getTime());
+    markAppOpen(new Date('2026-12-13T09:00:00').getTime());
+    markFirstSentence(new Date('2026-12-13T10:00:00').getTime());
+    // 今天 + 3 天前算进去，8 天前不算
+    expect(practicesInLast7Days(now)).toBe(2);
+    // 累计天数是 3——正好说明旧口径会虚高
+    expect(snapshot().nextDay.days).toBe(3);
   });
 
   it('相邻两天有练习时标记次日回练', () => {

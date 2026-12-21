@@ -626,7 +626,7 @@ export const en: Record<keyof typeof zh, string> = {
   'scene.meeting.task': 'Share your view on a project and ask for next steps.',
   'revisit.lastLine': 'Say this one again today:',
   'revisit.sayAgain': 'Tap to fill the input, then send to say it again',
-  'revisit.weekCount': 'Practiced {n} times this week',
+  'revisit.weekCount': '{n} sessions in the last 7 days',
 
   // Phase 2 (P1-2): voice readiness
   'voice.label': 'Speak with voice',

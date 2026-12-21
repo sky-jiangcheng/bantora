@@ -9,8 +9,8 @@
  */
 import { el, byId } from '../lib/dom';
 import { t } from '../i18n';
-import { scenariosUpTo, suggestedOpenness, type Scenario } from '../lib/scenarios';
-import { revisitLine, snapshot as telemetrySnapshot } from '../lib/telemetry';
+import { scenarioPrompt, scenariosUpTo, suggestedOpenness, type Scenario } from '../lib/scenarios';
+import { revisitLine, practicesInLast7Days } from '../lib/telemetry';
 import { awardsFrom } from '../lib/awards';
 import { thresholds, store } from '../state/store';
 import { updateSendState } from './shell';
@@ -27,10 +27,10 @@ export function fillInput(text: string): void {
   updateSendState();
 }
 
-/** 本周练习次数：从埋点的练习日期里数落在最近 7 天的天数。 */
+/** 近 7 天练习次数：从埋点日期里数真正落在最近 7 个自然日的天数。 */
 function practicesThisWeek(): number {
-  // 埋点只存日期字符串，这里用 snapshot 的 days 作近似（骨架口径）。
-  return telemetrySnapshot().nextDay.days;
+  // 不用累计天数——累计会把上个月也算进「本周」，口径失真。
+  return practicesInLast7Days();
 }
 
 /**
@@ -65,7 +65,9 @@ function scenarioChip(s: Scenario): HTMLElement {
   openness.title = t('scene.openness', { level: String(s.openness) });
   chip.append(name, openness);
   chip.title = t(s.taskKey);
-  chip.addEventListener('click', () => fillInput(t(s.taskKey)));
+  // 填入带场景语境的开场话：教练开场就知道是面试/旅行/会议，
+  // 而不是把任务当成普通闲聊。用户仍可随意改成自己的话。
+  chip.addEventListener('click', () => fillInput(scenarioPrompt(s, t(s.taskKey))));
   return chip;
 }
 

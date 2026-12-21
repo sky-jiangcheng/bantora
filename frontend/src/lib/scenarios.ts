@@ -17,21 +17,33 @@ export interface Scenario {
   sceneKey: string;
   /** 短任务 i18n 键。 */
   taskKey: string;
+  /** 场景语境（英文，喂给模型）：让教练开场知道这是什么场景。 */
+  sceneSeed: string;
   /** 开放度：1 照说、2 短答、3 自由展开。 */
   openness: Openness;
 }
 
 /** 情境短任务表。顺序即界面推荐顺序：从贴近日常到更正式的场景。 */
 export const SCENARIOS: Scenario[] = [
-  { id: 'smalltalk', sceneKey: 'scene.smalltalk', taskKey: 'scene.smalltalk.task', openness: 1 },
-  { id: 'travel', sceneKey: 'scene.travel', taskKey: 'scene.travel.task', openness: 2 },
-  { id: 'interview', sceneKey: 'scene.interview', taskKey: 'scene.interview.task', openness: 2 },
-  { id: 'meeting', sceneKey: 'scene.meeting', taskKey: 'scene.meeting.task', openness: 3 },
+  { id: 'smalltalk', sceneKey: 'scene.smalltalk', taskKey: 'scene.smalltalk.task', sceneSeed: 'Everyday small talk', openness: 1 },
+  { id: 'travel', sceneKey: 'scene.travel', taskKey: 'scene.travel.task', sceneSeed: 'Travel planning', openness: 2 },
+  { id: 'interview', sceneKey: 'scene.interview', taskKey: 'scene.interview.task', sceneSeed: 'Job interview', openness: 2 },
+  { id: 'meeting', sceneKey: 'scene.meeting', taskKey: 'scene.meeting.task', sceneSeed: 'Business meeting', openness: 3 },
 ];
 
 /** 按开放度上限筛选任务：等级越低，任务越具体、越好开口。 */
 export function scenariosUpTo(maxOpenness: Openness): Scenario[] {
   return SCENARIOS.filter((s) => s.openness <= maxOpenness);
+}
+
+/**
+ * 把场景语境与任务拼成要填进输入框的开场话。
+ * 前缀用英文（喂给模型），用户看到的是一句带场景的英文任务，
+ * 教练开场便知道「这是求职面试」，而不是把它当成普通闲聊。
+ */
+export function scenarioPrompt(s: Scenario, task: string): string {
+  const t = task.trim();
+  return t ? `${s.sceneSeed} — ${t}` : s.sceneSeed;
 }
 
 /**

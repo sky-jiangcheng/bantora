@@ -622,7 +622,7 @@ export const zh = {
   'scene.meeting.task': 'Share your view on a project and ask for next steps.',
   'revisit.lastLine': '上次那句，今天再说一次：',
   'revisit.sayAgain': '点一下填进输入框，直接发送就能再说一次',
-  'revisit.weekCount': '本周已练 {n} 次',
+  'revisit.weekCount': '近 7 天练了 {n} 次',
 
   // 阶段二 P1-2：语音就绪状态
   'voice.label': '语音开口',

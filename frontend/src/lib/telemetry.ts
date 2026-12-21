@@ -201,6 +201,26 @@ export function markUseful(yes: boolean): void {
   write(state);
 }
 
+/**
+ * 最近 7 个自然日里实际练过的天数（含今天）。
+ *
+ * 回访横幅的「本周已练 N 次」用它，而不是累计天数——累计天数跨月会
+ * 把上个月也算进「本周」，口径失真。practiceDays 存的是本地日期字符串，
+ * 这里按 YYYY-MM-DD 比较，纯本地计算、不联网。
+ */
+export function practicesInLast7Days(now = Date.now()): number {
+  const dates = read().practiceDays;
+  const today = new Date(now);
+  const keys = new Set<string>();
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    keys.add(`${d.getFullYear()}-${month}-${day}`);
+  }
+  return dates.filter((d) => keys.has(d)).length;
+}
+
 /** 读取建议指标快照：只做本地计算，不含任何网络行为。 */
 export function snapshot(): TelemetryMetrics {
   const state = read();

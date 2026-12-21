@@ -623,7 +623,7 @@ export const es: Record<keyof typeof zh, string> = {
   'scene.meeting.task': 'Share your view on a project and ask for next steps.',
   'revisit.lastLine': 'Di esta frase otra vez hoy:',
   'revisit.sayAgain': 'Toca para rellenar y envía para repetirla',
-  'revisit.weekCount': 'Practicaste {n} veces esta semana',
+  'revisit.weekCount': '{n} sesiones en los últimos 7 días',
 
   'voice.label': 'Hablar con voz',
   'voice.ready': 'Usa el micrófono — el texto reconocido rellena el campo',

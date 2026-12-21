@@ -622,7 +622,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'scene.meeting.task': 'Share your view on a project and ask for next steps.',
   'revisit.lastLine': 'この前の文を今日もう一度：',
   'revisit.sayAgain': 'タップで入力欄に入り、送信すればもう一度言えます',
-  'revisit.weekCount': '今週 {n} 回練習しました',
+  'revisit.weekCount': 'この7日間で {n} 回練習しました',
 
   'voice.label': '音声で話す',
   'voice.ready': 'マイクで話せます。認識結果は入力欄に入ります',
