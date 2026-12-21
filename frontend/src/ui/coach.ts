@@ -8,6 +8,7 @@ import { api, ApiError } from '../bridge';
 import { t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { followUpQuestion } from '../lib/feedback';
+import { markFirstSentence } from '../lib/telemetry';
 import { stateLabel } from '../lib/labels';
 import { isSnapshot, store } from '../state/store';
 import type { MachineSnapshot } from '../types/desktop';
@@ -20,7 +21,7 @@ import {
   fillTranslation,
   fillTyping,
   failUpgrade,
-  fillUpgrade,
+  fillUpgradeForPractice,
   mountTranslation,
   mountUpgrade,
   showError,
@@ -296,7 +297,7 @@ export async function runScore(
     if (block) {
       const p = polished.trim();
       if (p) {
-        fillUpgrade(block, p);
+        fillUpgradeForPractice(block, p);
         await api.recordMessage('upgrade', p).catch(() => undefined);
       } else {
         failUpgrade(block as HTMLElement, () => {
@@ -424,6 +425,10 @@ export async function send(): Promise<void> {
   const input = byId<HTMLTextAreaElement>('input');
   const text = input.value.trim();
   if (!text || store.busy) return;
+  // 首句埋点放在这里而不是 runScore：陪练的第一句走「创建会话」分支，
+  // 根本不经过 runScore；翻译、写作同理。send() 是所有模式的唯一入口，
+  // 且模块内部保证一次启动只记一条，失败重试也不会重复计数。
+  markFirstSentence();
   input.value = '';
   input.style.height = 'auto';
   updateSendState();

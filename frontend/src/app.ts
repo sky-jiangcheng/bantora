@@ -72,6 +72,8 @@ import {
 import { closeReview, refreshReview } from './ui/review';
 import { refreshAssessment } from './ui/assessment';
 import { catchUpScores } from './ui/grading';
+import { markAppOpen, markResay, markUseful, markFeedbackShown } from './lib/telemetry';
+import { setFeedbackHooks } from './ui/messages';
 
 // --- 视图切换 ---------------------------------------------------------------
 
@@ -363,6 +365,14 @@ function bindEvents(): void {
 // --- 启动 -------------------------------------------------------------------
 
 async function boot(): Promise<void> {
+  // 首练闭环埋点：记一次启动，并把反馈卡上的三个动作接到本地埋点。
+  // 全部只写本机 localStorage，不上报。
+  markAppOpen();
+  setFeedbackHooks({
+    onResay: markResay,
+    onUseful: markUseful,
+    onFeedback: markFeedbackShown,
+  });
   setTheme(loadTheme());
   setLang(loadLang());
   applyTheme();

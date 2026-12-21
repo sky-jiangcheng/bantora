@@ -581,4 +581,31 @@ export const es: Record<keyof typeof zh, string> = {
   'assessment.applyFailed': 'No se pudo aplicar: {msg}',
   'assessment.failed': 'La evaluación falló: {msg}',
 
+  // Fase 1: bucle de primera práctica medible
+  'start.cta': 'Empezar una práctica de hablar de 3 minutos',
+  'start.ctaHint': 'Una frase basta — sin configuración',
+  'start.shadow': 'Repetir una frase',
+  'start.answer': 'Responder una pregunta',
+  'start.free': 'Conversación libre',
+  'start.shadowSeed': 'Nice to meet you. My name is',
+  'start.answerSeed': 'What do you usually do on weekends?',
+
+  'resay.why': 'Una cosa a mejorar',
+  'resay.sayThis': 'Dilo así',
+  'resay.yourLine': 'Dijiste',
+  'resay.now': 'Di lo otra vez',
+  'resay.helpful': 'Este consejo ayudó',
+  'resay.helpfulDone': 'Gracias, anotado',
+
+  'metrics.title': 'Bucle de primera práctica',
+  'metrics.firstSentence': 'Primera frase',
+  'metrics.firstSentenceMs': 'De abrir a hablar en {ms}s',
+  'metrics.resayRate': 'Repetir tras comentarios',
+  'metrics.helpfulRate': 'Consejos útiles marcados',
+  'metrics.nextDay': 'Volvió al día siguiente',
+  'metrics.yes': 'Logrado',
+  'metrics.no': 'Aún no',
+  'metrics.localOnly': 'Guardado solo en este dispositivo, nunca se sube',
+  'metrics.empty': 'Aún no hay datos — empiezan con tu primera frase',
+
 };

@@ -583,4 +583,31 @@ export const en: Record<keyof typeof zh, string> = {
   'assessment.applyFailed': 'Could not apply: {msg}',
   'assessment.failed': 'Assessment failed: {msg}',
 
+  // Phase 1: measurable first-practice loop (lower the bar + resay + trustworthy growth)
+  'start.cta': 'Start a 3-minute speaking practice',
+  'start.ctaHint': 'One sentence is enough — no setup needed',
+  'start.shadow': 'Repeat a line',
+  'start.answer': 'Answer a question',
+  'start.free': 'Free conversation',
+  'start.shadowSeed': 'Nice to meet you. My name is',
+  'start.answerSeed': 'What do you usually do on weekends?',
+
+  'resay.why': 'One thing to fix',
+  'resay.sayThis': 'Try saying it like this',
+  'resay.yourLine': 'You said',
+  'resay.now': 'Say it again',
+  'resay.helpful': 'This tip helped',
+  'resay.helpfulDone': 'Thanks, noted',
+
+  'metrics.title': 'First-practice loop',
+  'metrics.firstSentence': 'First sentence',
+  'metrics.firstSentenceMs': 'Opened to spoken in {ms}s',
+  'metrics.resayRate': 'Resay after feedback',
+  'metrics.helpfulRate': 'Tips marked helpful',
+  'metrics.nextDay': 'Returned next day',
+  'metrics.yes': 'Done',
+  'metrics.no': 'Not yet',
+  'metrics.localOnly': 'Stored on this device only, never uploaded',
+  'metrics.empty': 'No data yet — it starts once you say your first sentence',
+
 };

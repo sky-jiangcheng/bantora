@@ -580,4 +580,31 @@ export const ja: Record<keyof typeof zh, string> = {
   'assessment.applyFailed': '適用できませんでした：{msg}',
   'assessment.failed': '診断に失敗しました：{msg}',
 
+  // フェーズ1：測定できる初回練習ループ
+  'start.cta': '3分間のスピーキング練習を始める',
+  'start.ctaHint': '一文から始められます。設定は不要です',
+  'start.shadow': '文を真似する',
+  'start.answer': '質問に答える',
+  'start.free': '自由会話',
+  'start.shadowSeed': 'Nice to meet you. My name is',
+  'start.answerSeed': 'What do you usually do on weekends?',
+
+  'resay.why': '直すべき一点',
+  'resay.sayThis': 'こう言ってみて',
+  'resay.yourLine': 'さっきのあなたの文',
+  'resay.now': 'もう一度言う',
+  'resay.helpful': 'このヒントが役に立った',
+  'resay.helpfulDone': 'ありがとう、記録しました',
+
+  'metrics.title': '初回練習ループ',
+  'metrics.firstSentence': '最初の一文',
+  'metrics.firstSentenceMs': '起動から発話まで {ms} 秒',
+  'metrics.resayRate': 'フィードバック後の再発話率',
+  'metrics.helpfulRate': '役に立ったヒントの割合',
+  'metrics.nextDay': '翌日の再練習',
+  'metrics.yes': '達成',
+  'metrics.no': 'まだ',
+  'metrics.localOnly': 'この端末にのみ保存され、アップロードされません',
+  'metrics.empty': 'データはまだありません。最初の一文で記録が始まります',
+
 };

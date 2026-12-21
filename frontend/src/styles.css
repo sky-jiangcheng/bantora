@@ -4313,3 +4313,117 @@ button.dict-chip:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ---------- 阶段一：可测首练闭环 ---------- */
+
+/* 欢迎页主 CTA + 三级入口：新用户第一眼只有一个主行动 */
+.start-ladder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 auto var(--sp-4);
+}
+
+.start-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 250px;
+  padding: var(--sp-2) var(--sp-6);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--bg);
+  cursor: pointer;
+  transition: filter var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+}
+
+.start-cta:hover { filter: brightness(1.07); }
+.start-cta:active { transform: translateY(1px); }
+.start-cta:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+
+.start-cta-title { font-size: var(--fs-md); font-weight: 650; }
+.start-cta-hint { font-size: var(--fs-xs); opacity: 0.82; }
+
+.start-steps { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
+
+.start-step {
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  padding: var(--sp-1) var(--sp-3);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.start-step:hover { background: var(--bg-hover); border-color: var(--line-strong); color: var(--text); }
+.start-step:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+/* 反馈后的重说卡：最值得改的一点 + 前后并排 + 一键重说 */
+.msg-upgrade.resay-card { display: flex; flex-direction: column; gap: var(--sp-2); }
+
+.resay-why {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--warn);
+}
+
+.resay-before { display: flex; flex-direction: column; gap: 2px; opacity: 0.78; }
+.resay-label { font-size: var(--fs-xs); color: var(--text-faint); }
+.resay-original { font-size: var(--fs-sm); color: var(--text-dim); }
+.resay-say { display: block; margin-top: var(--sp-2); }
+
+.msg-upgrade-actions { flex-wrap: wrap; row-gap: var(--sp-2); }
+
+.resay-btn {
+  min-height: 26px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+.resay-btn:hover { background: var(--accent); color: var(--bg); }
+.resay-btn:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+.resay-helpful {
+  min-height: 26px;
+  padding: 0 var(--sp-2);
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  cursor: pointer;
+}
+.resay-helpful:hover { color: var(--text-dim); }
+.resay-helpful.done { color: var(--good); cursor: default; }
+.resay-helpful:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+
+/* 洞察页首练闭环指标卡 */
+.loop-metrics { margin-bottom: var(--sp-6); }
+.metrics-local-note { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); }
+
+/* 欢迎页加了首练阶梯后整体变高：默认高度也收紧主视觉与段落，
+   保证「阶梯 + 选人 + 话题」在输入区浮层之上完整可见。 */
+@media (max-height: 940px) {
+  .welcome .welcome-art { width: 56px; height: 56px; margin-bottom: 4px; }
+  .welcome h2 { margin-bottom: 4px; }
+  .welcome > p { margin-bottom: 12px; }
+  .welcome .welcome-pick { gap: 6px; margin-bottom: 6px; }
+  .welcome .role-btn-art { width: 34px; height: 34px; }
+}
+
+@media (max-height: 760px) {
+  .start-ladder { gap: var(--sp-1); margin-bottom: var(--sp-2); }
+  .start-cta { padding: var(--sp-1) var(--sp-5); }
+  .welcome > p { display: none; }
+}

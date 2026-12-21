@@ -578,4 +578,31 @@ export const zh = {
   'assessment.applyFailed': '应用失败：{msg}',
   'assessment.failed': '评估失败：{msg}',
 
+  // 阶段一：可测首练闭环（降低开口门槛 + 反馈后重说 + 成长数据可信）
+  'start.cta': '开始 3 分钟口语练习',
+  'start.ctaHint': '一句话就能开始，不用先设置',
+  'start.shadow': '跟读一句',
+  'start.answer': '回答一问',
+  'start.free': '自由对话',
+  'start.shadowSeed': 'Nice to meet you. My name is',
+  'start.answerSeed': 'What do you usually do on weekends?',
+
+  'resay.why': '最值得改的一点',
+  'resay.sayThis': '可以这样说',
+  'resay.yourLine': '你刚才说',
+  'resay.now': '重说一遍',
+  'resay.helpful': '这条建议有用',
+  'resay.helpfulDone': '谢谢，记下啦',
+
+  'metrics.title': '首练闭环',
+  'metrics.firstSentence': '首句完成',
+  'metrics.firstSentenceMs': '从打开到开口 {ms} 秒',
+  'metrics.resayRate': '反馈后重说率',
+  'metrics.helpfulRate': '建议有用率',
+  'metrics.nextDay': '次日回练',
+  'metrics.yes': '已达成',
+  'metrics.no': '还没有',
+  'metrics.localOnly': '只在本机记录，不上传',
+  'metrics.empty': '还没有数据，说第一句后开始记录',
+
 } as const;

@@ -17,6 +17,7 @@ import { byId, el } from '../lib/dom';
 import { dimensionLabel } from '../lib/labels';
 import { clockOf, monthDayLabel } from '../lib/format';
 import { dailyAverages, dimensionAverages } from '../lib/progress';
+import { snapshot as telemetrySnapshot } from '../lib/telemetry';
 import { awardsFrom } from '../lib/awards';
 import { store, thresholds } from '../state/store';
 import type {
@@ -284,22 +285,29 @@ async function refreshInsightsProgress(
   pending: Promise<ProgressOverview | null>,
 ): Promise<void> {
   const body = byId('insights-progress-body');
+  // 首练闭环指标来自本机埋点，与后端数据无关：无论有没有评分记录都先画出来。
+  // 每次刷新重建这一张卡，保证数字跟着最新埋点走。
+  body.querySelector('.loop-metrics')?.remove();
+  body.prepend(loopMetricsCard());
+
   // 老内容先留着：刷新是「后台换新」。只有从来没有内容时才摆加载占位。
   const hadContent =
     body.childElementCount > 0 && !body.firstElementChild?.classList.contains('side-empty');
-  if (!hadContent) body.replaceChildren(el('div', 'side-empty', t('common.loading')));
+  if (!hadContent) body.append(el('div', 'side-empty', t('common.loading')));
   try {
     // 参数名与局部变量重名会遮蔽，取个明确的名字。
     const overview = await pending;
     if (!overview) {
-      if (!hadContent) body.replaceChildren(el('div', 'side-empty', desktopReady ? t('error.network') : t('progress.previewUnavailable')));
+      if (!hadContent) body.querySelector('.side-empty')?.remove();
+      if (!hadContent) body.append(el('div', 'side-empty', desktopReady ? t('error.network') : t('progress.previewUnavailable')));
       return;
     }
     const data = overview;
     await loadRecentHints();
 
     if (data.scores.length === 0) {
-      body.replaceChildren(mascotEmpty('ka-blank', t('family.empty.progress'), 'lg'));
+      body.querySelector('.side-empty')?.remove();
+      body.append(mascotEmpty('ka-blank', t('family.empty.progress'), 'lg'));
       return;
     }
 
@@ -376,13 +384,48 @@ async function refreshInsightsProgress(
     const progressNote = el('div', 'note progress-note', t('progress.note', { sessions: data.sessions, turns: data.turns }));
     view.append(progressNote);
 
-    body.replaceChildren(...Array.from(view.childNodes));
+    body.querySelector('.side-empty')?.remove();
+    body.querySelector('.mascot-empty')?.remove();
+    body.append(...Array.from(view.childNodes));
   } catch (e) {
     // 已有内容时静默保旧；失败提示只在首次加载时出现。
     if (!hadContent) {
-      body.replaceChildren(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
+      body.querySelector('.side-empty')?.remove();
+      body.append(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
     }
   }
+}
+
+/**
+ * 首练闭环指标卡：把四个建议指标**如实**摆出来，数据只来自本机埋点。
+ *
+ * 这是验收口径，不是成绩：首句耗时、反馈后重说率、建议有用率、次日回练，
+ * 都是「是否发生」的观测，不宣称模型评分准确。所有数字标注「只在本机记录」。
+ */
+function loopMetricsCard(): HTMLElement {
+  const card = el('div', 'loop-metrics');
+  card.append(el('h3', 'progress-h', t('metrics.title')));
+  const m = telemetrySnapshot();
+
+  if (!m.firstSentence.completed) {
+    card.append(el('div', 'side-empty', t('metrics.empty')));
+    card.append(el('div', 'note metrics-local-note', t('metrics.localOnly')));
+    return card;
+  }
+
+  const stats = el('div', 'progress-stats');
+  const elapsed = m.firstSentence.elapsedMs === null ? 0 : Math.round(m.firstSentence.elapsedMs / 1000);
+  const first = progressStat(t('metrics.firstSentence'), t('metrics.yes'));
+  first.append(el('span', 'progress-stat-hint', t('metrics.firstSentenceMs', { ms: elapsed })));
+  stats.append(
+    first,
+    progressStat(t('metrics.resayRate'), `${Math.round(m.resayRate * 100)}%`),
+    progressStat(t('metrics.helpfulRate'), `${Math.round(m.usefulRate * 100)}%`),
+    progressStat(t('metrics.nextDay'), m.nextDay.returnedNextDay ? t('metrics.yes') : t('metrics.no')),
+  );
+  card.append(stats);
+  card.append(el('div', 'note metrics-local-note', t('metrics.localOnly')));
+  return card;
 }
 
 function progressStat(label: string, value: string, hint?: string): HTMLElement {

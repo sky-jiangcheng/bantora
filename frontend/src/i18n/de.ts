@@ -582,4 +582,31 @@ export const de: Record<keyof typeof zh, string> = {
   'assessment.applyFailed': 'Übernehmen nicht möglich: {msg}',
   'assessment.failed': 'Einstufung fehlgeschlagen: {msg}',
 
+  // Phase 1: messbarer Erstübungs-Zyklus
+  'start.cta': '3-Minuten-Sprechübung starten',
+  'start.ctaHint': 'Ein Satz genügt — keine Einrichtung nötig',
+  'start.shadow': 'Satz nachsprechen',
+  'start.answer': 'Frage beantworten',
+  'start.free': 'Freies Gespräch',
+  'start.shadowSeed': 'Nice to meet you. My name is',
+  'start.answerSeed': 'What do you usually do on weekends?',
+
+  'resay.why': 'Eine Sache zum Verbessern',
+  'resay.sayThis': 'Sag es so',
+  'resay.yourLine': 'Du hast gesagt',
+  'resay.now': 'Nochmal sagen',
+  'resay.helpful': 'Dieser Tipp half',
+  'resay.helpfulDone': 'Danke, notiert',
+
+  'metrics.title': 'Erstübungs-Zyklus',
+  'metrics.firstSentence': 'Erster Satz',
+  'metrics.firstSentenceMs': 'Von Öffnen zu gesprochen in {ms}s',
+  'metrics.resayRate': 'Wiederholung nach Feedback',
+  'metrics.helpfulRate': 'Als hilfreich markierte Tipps',
+  'metrics.nextDay': 'Am nächsten Tag zurück',
+  'metrics.yes': 'Erreicht',
+  'metrics.no': 'Noch nicht',
+  'metrics.localOnly': 'Nur lokal gespeichert, nie hochgeladen',
+  'metrics.empty': 'Noch keine Daten — sie beginnen mit deinem ersten Satz',
+
 };

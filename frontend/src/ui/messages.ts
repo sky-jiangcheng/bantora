@@ -7,6 +7,7 @@ import { mascotEmpty, mascotImg } from '../mascots';
 import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
 import { clock } from '../lib/format';
+import { STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
 import type { SessionHistory } from '../types/desktop';
@@ -225,6 +226,94 @@ export function fillAux(block: HTMLElement, kind: AuxKind, value: string): void 
   block.append(actions);
   scrollBottom();
 }
+
+/**
+ * 阶段一 P0-2：把「更优表达」升级成可继续练的反馈三件套。
+ *
+ * 现有 fillAux 只把建议句填进气泡、给复制/朗读——能看结果，但「下一句练什么」不直接。
+ * 这里在 same block 上补三件事：
+ *   1. 最值得改的一点（一个标签，说明为什么要改）；
+ *   2. 你刚才说 → 可以这样说，前后并排看得见变化；
+ *   3. 一个「重说一遍」按钮：点一下把建议句填进输入框，直接就能发。
+ * 再挂一个「这条建议有用」的轻量反馈，为建议有用率埋点。
+ *
+ * 注意：历史回放走 fillUpgrade → fillAux，不应出现按钮与埋点。因此这里在
+ * 原句可读取（实时链路）时才增强，回放时用原样 fillAux（没有 .bubble 相邻可判定）。
+ */
+export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): void {
+  const body = block.closest<HTMLElement>('.msg-body');
+  const original = body?.querySelector<HTMLElement>('.bubble')?.textContent?.trim() ?? '';
+  if (!original) {
+    // 回放等没有原句的场景：退回普通填充，保持历史一致。
+    fillAux(block, 'upgrade', upgrade);
+    return;
+  }
+  fillAux(block, 'upgrade', upgrade);
+  block.classList.add('resay-card');
+
+  const text = block.querySelector<HTMLElement>('.msg-upgrade-text');
+  if (text) {
+    const before = el('div', 'resay-before');
+    before.append(el('span', 'resay-label', t('resay.yourLine')));
+    before.append(el('span', 'resay-original', original));
+    text.before(before);
+    // 「可以这样说」是紧挨建议句的小标签，明确这行是可照说的表达。
+    const sayLabel = el('span', 'resay-label resay-say', t('resay.sayThis'));
+    text.before(sayLabel);
+  }
+
+  const head = block.querySelector<HTMLElement>('.msg-upgrade-head');
+  if (head) {
+    const why = el('span', 'resay-why', t('resay.why'));
+    head.replaceChildren(why);
+  }
+
+  const actions = block.querySelector<HTMLElement>('.msg-upgrade-actions');
+  if (actions) {
+    const resay = el('button', 'resay-btn', t('resay.now'));
+    resay.type = 'button';
+    resay.addEventListener('click', () => {
+      const input = byId<HTMLTextAreaElement>('input');
+      input.value = upgrade;
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+      input.focus();
+      updateSendState();
+      fireResay();
+    });
+    actions.prepend(resay);
+
+    const helpful = el('button', 'resay-helpful', t('resay.helpful'));
+    helpful.type = 'button';
+    helpful.addEventListener('click', () => {
+      if (helpful.classList.contains('done')) return;
+      helpful.classList.add('done');
+      helpful.textContent = t('resay.helpfulDone');
+      fireUseful(true);
+    });
+    actions.append(helpful);
+  }
+  fireFeedbackShown();
+}
+
+/** 埋点钩子：由 telemetry 模块注入，避免 messages.ts 直接依赖本地存储细节。 */
+let resayHook: () => void = () => undefined;
+let usefulHook: (yes: boolean) => void = () => undefined;
+let feedbackHook: () => void = () => undefined;
+
+export function setFeedbackHooks(hooks: {
+  onResay: () => void;
+  onUseful: (yes: boolean) => void;
+  onFeedback: () => void;
+}): void {
+  resayHook = hooks.onResay;
+  usefulHook = hooks.onUseful;
+  feedbackHook = hooks.onFeedback;
+}
+
+function fireResay(): void { resayHook(); }
+function fireUseful(yes: boolean): void { usefulHook(yes); }
+function fireFeedbackShown(): void { feedbackHook(); }
 
 /** 结果失败：把占位换成一行可重试的提示，而不是留一个永远转的圈。 */
 export function failAux(block: HTMLElement, kind: AuxKind, onRetry: () => void): void {
@@ -463,6 +552,11 @@ export function showWelcome(): void {
     );
   }
 
+  // 阶段一 P0-1：降低开口门槛。主行动只有「开始 3 分钟口语练习」一个，
+  // 下面三级入口按难度递进，点一下把起步话填进输入框，先说起来再说。
+  // 放在角色选择器之前：新用户第一眼看到的是「怎么开口」，不是「先选谁」。
+  wrap.append(startLadder());
+
   // 选人：换一个人，语气和话题都跟着换。
   // 关系说明跟着标签走，并带上当前角色名——它描述的是选中的那一张卡，
   // 不是整排卡；放在卡片下方居中会让人误读成整组介绍，还多占一行高度。
@@ -494,6 +588,49 @@ function writingWelcome(wrap: HTMLElement): HTMLElement {
     el('p', undefined, t('writing.welcomeBody')),
   );
   return wrap;
+}
+
+/**
+ * 首练阶梯：一个主 CTA + 三级入口。
+ *
+ * 这是欢迎页唯一的主行动区。三级入口从「跟读一句」到「回答一问」到「自由对话」
+ * 开放度递增，点任一级都把起步话填进输入框并聚焦——用户按一下发送就说出来了，
+ * 不必先弄懂话题 / 模式 / 达标线。跟现有话题 chip 一样只填输入框，不触发发送，
+ * 避免 messages.ts 反向依赖 coach.ts 形成循环引用。
+ */
+function startLadder(): HTMLElement {
+  const ladder = el('div', 'start-ladder');
+
+  const cta = el('button', 'start-cta');
+  cta.type = 'button';
+  cta.append(el('span', 'start-cta-title', t('start.cta')));
+  cta.append(el('span', 'start-cta-hint', t('start.ctaHint')));
+  cta.addEventListener('click', () => {
+    // 主 CTA 默认走「回答一问」：一个问题最容易被接过话去，比空输入框好开口。
+    fillStarter('answer');
+  });
+  ladder.append(cta);
+
+  const steps = el('div', 'start-steps');
+  for (const level of STARTER_LEVELS) {
+    const step = el('button', 'start-step', t(STARTER_LABEL_KEY[level]));
+    step.type = 'button';
+    step.dataset.level = level;
+    step.addEventListener('click', () => fillStarter(level));
+    steps.append(step);
+  }
+  ladder.append(steps);
+  return ladder;
+}
+
+/** 把某一级的起步话填进输入框并聚焦；自由对话留空，只给焦点。 */
+function fillStarter(level: StarterLevel): void {
+  const input = byId<HTMLTextAreaElement>('input');
+  input.value = starterText(level, t);
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+  input.focus();
+  updateSendState();
 }
 
 /** 一个可点的话题按钮：点一下填进输入框，用户还能改。 */
