@@ -4353,19 +4353,45 @@ button.dict-chip:hover {
 
 .start-steps { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
 
+/* 三级入口做成带说明的小卡片：新手一眼看懂每一级是什么，而不是三个孤零零的词。 */
 .start-step {
-  font-size: var(--fs-xs);
-  color: var(--text-dim);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 118px;
+  padding: var(--sp-2) var(--sp-3);
+  color: var(--text);
   border: 1px solid var(--line);
-  border-radius: var(--r-full);
-  padding: var(--sp-1) var(--sp-3);
-  background: transparent;
+  border-radius: var(--r-sm);
+  background: var(--bg-panel);
   cursor: pointer;
   transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
 }
 
-.start-step:hover { background: var(--bg-hover); border-color: var(--line-strong); color: var(--text); }
+.start-step:hover { background: var(--accent-soft); border-color: var(--accent); }
 .start-step:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.start-step-name { font-size: var(--fs-sm); font-weight: 650; }
+.start-step-hint { font-size: var(--fs-xs); color: var(--text-faint); }
+
+/* 渐进披露：探索区默认收起，首屏清爽；新手想深挖时点开就有。 */
+.welcome-more { width: min(100%, 620px); margin: var(--sp-4) auto 0; text-align: left; }
+.welcome-more-summary {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-sm);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  text-align: center;
+  cursor: pointer;
+  list-style: none;
+}
+.welcome-more-summary::-webkit-details-marker { display: none; }
+.welcome-more-summary:hover { color: var(--text-dim); border-color: var(--line-strong); }
+.welcome-more-summary:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.welcome-more[open] .welcome-more-summary { margin-bottom: var(--sp-4); border-bottom-color: transparent; border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.welcome-more-body { display: flex; flex-direction: column; }
 
 /* 反馈后的重说卡：最值得改的一点 + 前后并排 + 一键重说 */
 .msg-upgrade.resay-card { display: flex; flex-direction: column; gap: var(--sp-2); }

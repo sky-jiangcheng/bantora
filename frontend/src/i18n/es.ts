@@ -642,4 +642,11 @@ export const es: Record<keyof typeof zh, string> = {
   'role.tone.friend': 'Animado, solidario',
   'role.whySwitched': 'Cambiado a {name}: practica "{purpose}", tono {tone}.',
 
+  'welcome.bodyFriendly': 'Sin presión — di una frase. Seguimos a tu ritmo.',
+  'welcome.more': '¿Explorar más? Elige pareja · escenario · práctica de voz',
+  'start.shadowHint': 'Repite una frase sencilla',
+  'start.answerHint': 'Responde una pregunta corta',
+  'start.freeHint': 'Habla de lo que quieras',
+  'goal.beforeStart': 'Elige una opción arriba y di tu primera frase',
+
 };

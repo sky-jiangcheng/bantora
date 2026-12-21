@@ -641,4 +641,11 @@ export const ja: Record<keyof typeof zh, string> = {
   'role.tone.friend': '活発で、応援してくれる',
   'role.whySwitched': '{name} に切り替え：「{purpose}」を練習、{tone} な話し方。',
 
+  'welcome.bodyFriendly': '難しく考えず、まず一文だけ。あとはあなたのペースで進みましょう。',
+  'welcome.more': 'ほかの遊び方：相手を選ぶ · シーンを選ぶ · 音声練習',
+  'start.shadowHint': '簡単な文を真似する',
+  'start.answerHint': '小さな質問に答える',
+  'start.freeHint': '好きなことを話す',
+  'goal.beforeStart': '上の入口から選んで、最初の一文を話してみて',
+
 };

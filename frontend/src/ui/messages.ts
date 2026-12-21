@@ -7,7 +7,7 @@ import { mascotEmpty, mascotImg } from '../mascots';
 import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
 import { clock } from '../lib/format';
-import { STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
+import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, revisitBanner, voiceCard } from './practice-entry';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
@@ -548,19 +548,37 @@ export function showWelcome(): void {
   } else {
     title.append(document.createTextNode(t('welcome.title')));
     wrap.append(title);
-    wrap.append(
-      el('p', undefined, t('welcome.body', { lang: languageName(store.config?.app?.language) })),
-    );
+    // 新手首屏只讲一件事：一句话就能开始。规则（维度打分 / 通关解锁）
+    // 全部后置到「更多玩法」与练习过程中，先说起来再介绍。
+    wrap.append(el('p', undefined, t('welcome.bodyFriendly')));
   }
 
   // 阶段一 P0-1：降低开口门槛。主行动只有「开始 3 分钟口语练习」一个，
-  // 下面三级入口按难度递进，点一下把起步话填进输入框，先说起来再说。
-  // 放在角色选择器之前：新用户第一眼看到的是「怎么开口」，不是「先选谁」。
+  // 下面三级入口按难度递进，每个带一句说明，点一下把起步话填进输入框。
   wrap.append(startLadder());
 
-  // 选人：换一个人，语气和话题都跟着换。
-  // 关系说明跟着标签走，并带上当前角色名——它描述的是选中的那一张卡，
-  // 不是整排卡；放在卡片下方居中会让人误读成整组介绍，还多占一行高度。
+  // 渐进披露：角色 / 话题 / 场景 / 语音 / 回访这些「探索区」收进可展开区，
+  // 默认收起——新手首屏一屏放得下、不被术语淹没；想深挖的人点开就有。
+  wrap.append(moreOptions(role));
+
+  box.append(wrap);
+}
+
+/**
+ * 欢迎页的「更多玩法」折叠区（渐进披露）。
+ *
+ * 首屏只留开口主行动；选角色、挑话题、场景任务、语音状态、回访入口
+ * 都放这里，默认收起。这样新手第一眼是「说一句」而不是一屏规则与选择，
+ * 同时所有骨架能力都还在、可发现。
+ */
+function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
+  const details = el('details', 'welcome-more');
+  const summary = el('summary', 'welcome-more-summary', t('welcome.more'));
+  details.append(summary);
+
+  const body = el('div', 'welcome-more-body');
+
+  // 选人：换一个人，语气和话题都跟着换。关系说明跟着当前角色名走。
   const pick = el('div', 'welcome-pick');
   const labelRow = el('div', 'welcome-pick-label-row');
   labelRow.append(el('span', 'welcome-pick-label', t('role.pickLabel')));
@@ -570,23 +588,20 @@ export function showWelcome(): void {
   labelRow.append(rel);
   pick.append(labelRow);
   pick.append(rolePicker());
-  wrap.append(pick);
-
-  // 评分维度不在这里摆：输入区上方的目标栏已经常驻写着那四个维度，
-  // 同一份清单摆两处只是重复，还把下面的话题按钮挤到屏幕外。
+  body.append(pick);
 
   // 话题来自当前角色：跟谁练，就聊谁的场景。
-  wrap.append(topicChips(role));
+  body.append(topicChips(role));
 
-  // 阶段二 P1-1 / P1-3：情境短任务 + 回访入口。骨架先搭起来，
-  // 放在话题之后——它们服务于「已经知道要开口、但不知练什么」的人。
-  wrap.append(scenarioTasks());
+  // 阶段二 P1-1 / P1-3：情境短任务 + 回访入口。
+  body.append(scenarioTasks());
   // P1-2：语音就绪状态可见，失败降级有明确说明。
-  if (store.mode === 'coach') wrap.append(voiceCard());
+  if (store.mode === 'coach') body.append(voiceCard());
   const revisit = revisitBanner();
-  if (revisit) wrap.append(revisit);
+  if (revisit) body.append(revisit);
 
-  box.append(wrap);
+  details.append(body);
+  return details;
 }
 
 function writingWelcome(wrap: HTMLElement): HTMLElement {
@@ -623,9 +638,11 @@ function startLadder(): HTMLElement {
 
   const steps = el('div', 'start-steps');
   for (const level of STARTER_LEVELS) {
-    const step = el('button', 'start-step', t(STARTER_LABEL_KEY[level]));
+    const step = el('button', 'start-step');
     step.type = 'button';
     step.dataset.level = level;
+    step.append(el('span', 'start-step-name', t(STARTER_LABEL_KEY[level])));
+    step.append(el('span', 'start-step-hint', t(STARTER_HINT_KEY[level])));
     step.addEventListener('click', () => fillStarter(level));
     steps.append(step);
   }

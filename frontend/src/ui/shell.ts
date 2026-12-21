@@ -669,13 +669,10 @@ export function renderGoal(): void {
   }
 
   if (!store.session) {
-    // 还没开始：这一栏是「等会儿按什么标准打」的唯一出处——欢迎页不再摆一份
-    // 维度标签。还没开练就先让人看到评分标准，比练完才知道强。
-    bar.append(el('span', undefined, t('goal.selectTopic')));
-    // 分隔符跟维度同一个 class：窄窗口（≤820px）会把维度整条藏掉，
-    // 分隔符必须跟着一起藏，否则留下一句「选定话题后开始练习 ·」的孤零零的尾巴。
-    bar.append(el('span', 'sep goal-dim-sep', '·'));
-    bar.append(el('span', 'goal-dims', t('goal.dims', { dims: dimsText })));
+    // 新手首屏只给一句轻引导，规则后置：不摆「评分维度 / 语法 / 用词地道性…」——
+    // 还没开口就先讲打分标准会劝退，也会和欢迎页的说明重复。
+    // 维度清单在练起来之后（有 session 的分支）才出现，那时它才有意义。
+    bar.append(el('span', undefined, t('goal.beforeStart')));
     return;
   }
 

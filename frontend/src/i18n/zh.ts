@@ -642,4 +642,12 @@ export const zh = {
   'role.tone.friend': '活泼、捧场',
   'role.whySwitched': '换上 {name}：练「{purpose}」，语气{tone}。',
 
+  // 新手首体验：友好引导 + 渐进披露
+  'welcome.bodyFriendly': '不用想太多，说一句就行。剩下的我陪你慢慢来。',
+  'welcome.more': '想换个玩法？选角色 · 挑场景 · 语音练习',
+  'start.shadowHint': '照着一句简单的说',
+  'start.answerHint': '回答一个小问题',
+  'start.freeHint': '自己聊想聊的',
+  'goal.beforeStart': '点上面的入口，说第一句就能开始',
+
 } as const;

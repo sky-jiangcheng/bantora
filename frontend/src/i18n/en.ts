@@ -647,4 +647,12 @@ export const en: Record<keyof typeof zh, string> = {
   'role.tone.friend': 'Lively, supportive',
   'role.whySwitched': 'Switched to {name}: practice "{purpose}", {tone} tone.',
 
+  // Newcomer first experience: friendly intro + progressive disclosure
+  'welcome.bodyFriendly': 'No pressure — just say one sentence. We will go at your pace.',
+  'welcome.more': 'Want to explore? Pick a partner · a scenario · voice practice',
+  'start.shadowHint': 'Repeat a simple line',
+  'start.answerHint': 'Answer a small question',
+  'start.freeHint': 'Talk about anything you like',
+  'goal.beforeStart': 'Pick an entry above and say your first sentence',
+
 };

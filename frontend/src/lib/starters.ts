@@ -19,6 +19,13 @@ export const STARTER_LABEL_KEY: Record<StarterLevel, string> = {
   free: 'start.free',
 };
 
+/** 三级入口的说明键：一句话告诉新手每一级是什么、适合谁。 */
+export const STARTER_HINT_KEY: Record<StarterLevel, string> = {
+  shadow: 'start.shadowHint',
+  answer: 'start.answerHint',
+  free: 'start.freeHint',
+};
+
 /**
  * 生成每一级的起步文本。
  *
