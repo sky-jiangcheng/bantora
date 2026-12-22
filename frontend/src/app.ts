@@ -12,15 +12,18 @@ import { langOfUiLanguage, UI_LANGUAGE_BY_LANG } from './lib/locale';
 import type { Mode, View } from './lib/types';
 import { store } from './state/store';
 import {
+  applyInputLang,
   applyMode,
   applyPracticeTab,
   applyTheme,
   applyViewDom,
   bindAutoCollapse,
   bindSideResize,
+  loadInputLang,
   loadSideWidth,
   loadTheme,
   MODES,
+  INPUT_LANGS,
   mountShell,
   refreshRoleSwitch,
   renderGoal,
@@ -32,7 +35,7 @@ import {
   setToolsOpen,
   updateSendState,
 } from './ui/shell';
-import { errorMessage, showWelcome, system, TEMPLATES } from './ui/messages';
+import { errorMessage, refreshWritingActions, showWelcome, system, TEMPLATES } from './ui/messages';
 import { renderTimeline } from './ui/timeline';
 import {
   ACTIVE_KEY,
@@ -89,10 +92,11 @@ function switchView(next: View): void {
 }
 
 /**
- * 切换模式：陪练与自由对话是**两段独立的对话**。
+ * 切换输入模式。
  *
- * 切过去时恢复那一段最近的历史；没有就开一段新的空对话。
- * 关键是**不把上一段的上下文带过来**——否则两种模式又混回一段对话里了。
+ * 对话模式里「目标语言 / 母语」由输入语言开关负责，互相切换不换会话、不丢上下文；
+ * 这里只在「对话 ↔ 写作」之间切换。写作是一段独立会话（一篇文章），切进去时
+ * 恢复那一段最近的历史；没有就开一段新的空对话。
  */
 async function switchMode(next: Mode): Promise<void> {
   if (next === store.mode || store.busy) return;
@@ -300,6 +304,17 @@ function bindViewEvents(): void {
   for (const mode of MODES) {
     byId(`mode-${mode}`).addEventListener('click', () => void switchMode(mode));
   }
+  // 输入语言：目标语言 / 母语。切换不换会话、不丢上下文；
+  // 写作模式下它同时决定草稿卡的动作是「润色」还是「翻译」。
+  for (const lang of INPUT_LANGS) {
+    byId(`inputlang-${lang}`).addEventListener('click', () => {
+      applyInputLang(lang);
+      refreshWritingActions();
+      // 还没开口时欢迎页的开场文案也随语言变（母语用「说你会的，练你要的」；
+      // 写作里母语用「把母语草稿译成目标语言」）；已有会话时不重画欢迎页，保留当前对话。
+      if (!store.session && store.view === 'practice') showWelcome();
+    });
+  }
 }
 
 function bindKeyboardEvents(): void {
@@ -401,6 +416,7 @@ async function boot(): Promise<void> {
   byId('btn-speak').classList.toggle('on', store.autoSpeak);
   byId('btn-speak').setAttribute('aria-pressed', String(store.autoSpeak));
   applyMode('coach');
+  applyInputLang(loadInputLang());
 
   bindEvents();
   // 设置页切换界面语言时由设置模块派发事件，这里统一处理重绘。

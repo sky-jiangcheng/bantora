@@ -56,7 +56,7 @@ pub use prompt::{
     session_review_prompt, session_review_user_message, translate_chat_rule,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, PROMPT_VERSION,
+    writing_polish_user_message, writing_translate_system_prompt, PROMPT_VERSION,
 };
 pub use providers::{
     lookup, lookup_str, provider_infos, ProviderId, ProviderInfo, ProviderOverride, ProviderSpec,

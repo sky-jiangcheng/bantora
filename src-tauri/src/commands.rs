@@ -758,18 +758,25 @@ pub async fn boost_chat(
         .await?)
 }
 
-/// Polish one article paragraph into idiomatic English.
+/// 处理一段文章草稿：translate=true 时译成目标语言，否则润色为地道段落。
 #[tauri::command]
 pub async fn polish_paragraph(
     state: State<'_, AppState>,
     topic: String,
     draft: String,
     previous: Option<Vec<String>>,
+    translate: Option<bool>,
 ) -> Result<String, ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?.clone();
     Ok(state
         .service
-        .polish_paragraph(&config, &topic, &draft, previous.unwrap_or_default())
+        .polish_paragraph(
+            &config,
+            &topic,
+            &draft,
+            previous.unwrap_or_default(),
+            translate.unwrap_or(false),
+        )
         .await?)
 }
 

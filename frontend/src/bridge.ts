@@ -216,8 +216,8 @@ export const api = {
    */
   boostChat: (history: ChatMessage[], text: string, mode?: SessionMode | null) =>
     call<BoostReply>('boost_chat', { history, text, mode: mode ?? null }),
-  polishParagraph: (topic: string, draft: string, previous: string[]) =>
-    call<string>('polish_paragraph', { topic, draft, previous }),
+  polishParagraph: (topic: string, draft: string, previous: string[], translate?: boolean) =>
+    call<string>('polish_paragraph', { topic, draft, previous, translate: translate ?? false }),
   nextTurn: (prompt?: string) => call<MachineSnapshot>('next_turn', { prompt: prompt ?? null }),
   reset: () => call<MachineSnapshot>('reset_practice'),
 

@@ -77,7 +77,10 @@ export interface Session {
   pinned: boolean;
   /** 这段对话的对象（妈妈 / 爸爸 / 老师 / 同学 / 鹦鹉）。 */
   role?: RoleId | null;
-  /** 这段对话是陪练还是自由对话：两者是两段独立的对话。 */
+  /**
+   * 会话类型。新会话一律为 coach：陪练与翻译是同一段对话里的两种输入语言，
+   * 不再各建一段。boost / translate 仅用于识别历史会话，写作是独立会话。
+   */
   mode: SessionMode;
   /** 目标语言与提示语言在创建时固定，恢复会话不会改写。 */
   target_language: Language;
@@ -92,7 +95,8 @@ export type SessionSort = 'recent' | 'oldest' | 'topic';
 /**
  * 会话列表筛选条件，可与关键词搜索组合。
  *
- * `coach` / `boost` / `translate` 是**模式**筛选：界面切模式时用它找出那一段最近的历史。
+ * `coach` / `boost` / `translate` 是历史会话的**类型**筛选（boost / translate
+ * 用于找出老会话）；新会话统一为 coach，写作是独立会话类型。
  */
 export type SessionFilter =
   | 'all'

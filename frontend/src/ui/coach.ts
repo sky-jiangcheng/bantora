@@ -105,11 +105,23 @@ export async function runTranslateChat(
     const bubble = addMessage('user', text);
     const body = bubble.closest<HTMLElement>('.msg')?.querySelector<HTMLElement>('.msg-body');
     if (body) block = mountTranslation(body);
-    await api.recordMessage('user', text).catch(() => undefined);
   }
 
+  // 翻译轮与陪练轮现在共用同一段会话，必须各自独占一个 turn：
+  // 先提交开轮、落原话，再放行 + 推进，下一轮才有一个干净的 turn 可落库。
+  // 补分时靠这一轮里的 translation 消息跳过打分（见 actor.rs 的判据）。
+  let snapshot: MachineSnapshot;
+  let reply = '';
   try {
-    const { translation, reply } = await api.translateChat(store.chatHistory, text, 'translate');
+    await api.submit();
+    await api.recordMessage('user', text);
+
+    const { translation, reply: coachReply } = await api.translateChat(
+      store.chatHistory,
+      text,
+      'translate',
+    );
+    reply = coachReply;
 
     if (block) {
       const translated = translation.trim();
@@ -135,41 +147,82 @@ export async function runTranslateChat(
       }
       announce(reply);
     } else {
-      showError(t('chat.failed'), t('chat.emptyReply'), [
-        {
-          label: t('action.retry'),
-          onClick: () => {
-            clearError();
-            void runTranslateChat(text, { appendUser: false, translation: block });
-          },
-        },
-        { label: t('action.openSettings'), onClick: openSettings },
-      ]);
+      throw new ApiError(t('chat.emptyReply'), 'empty', true);
     }
+
+    const released = await api.releaseTurn();
+    if (!isSnapshot(released)) throw new ApiError(t('score.badResponse'), 'internal', true);
+    snapshot = released;
   } catch (e) {
-    showError(t('chat.failed'), errorMessage(e), [
-      {
+    try {
+      const cancelled = await api.cancelSubmit();
+      if (isSnapshot(cancelled)) store.snapshot = cancelled;
+    } catch {
+      try {
+        const current = await api.snapshot();
+        if (isSnapshot(current)) store.snapshot = current;
+      } catch {
+        // 保持原快照，至少让 UI 可继续操作。
+      }
+    }
+    store.busy = false;
+    renderHeader();
+    updateSendState();
+    const isEmptyReply = e instanceof ApiError && e.code === 'empty';
+    const actions: ErrorAction[] = [];
+    if (isEmptyReply || !(e instanceof ApiError) || e.retryable) {
+      actions.push({
         label: t('action.retry'),
         onClick: () => {
           clearError();
           void runTranslateChat(text, { appendUser: false, translation: block });
         },
-      },
-      { label: t('action.openSettings'), onClick: openSettings },
-    ]);
-  } finally {
-    store.busy = false;
-    renderHeader();
-    updateSendState();
+      });
+    }
+    actions.push({ label: t('action.openSettings'), onClick: openSettings });
+    showError(t('chat.failed'), errorMessage(e), actions);
+    return;
   }
+
+  store.snapshot = snapshot;
+  renderHeader();
+  renderGoal();
+  renderTimeline();
+
+  // 接话已贴进对话流，这里只推进轮次（与陪练一致）：翻译轮不打真实分，
+  // 后台补分靠 translation 消息跳过它。
+  if (snapshot.state === 'turn_complete') {
+    try {
+      const nextPrompt = followUpQuestion(reply) ?? store.session?.topic ?? '';
+      store.snapshot = await api.nextTurn(nextPrompt);
+      system(t('next.done'));
+      renderHeader();
+      renderGoal();
+      renderTimeline();
+    } catch (e) {
+      showError(t('score.finishFailed'), errorMessage(e), [
+        { label: t('action.continueNext'), onClick: () => void continueTurn() },
+      ]);
+    }
+  }
+
   try {
     await refreshSessions();
   } catch (e) {
     system(t('sessions.loadFailed', { msg: errorMessage(e) }));
   }
+  store.busy = false;
+  renderHeader();
+  updateSendState();
 }
 
-/** 让用户点「重试翻译」时只重跑译文，不重发对话。 */
+/**
+ * 让用户点「重试翻译」时只重跑译文，不重发对话。
+ *
+ * 只更新气泡、不落库：翻译轮已经放行并推进到下一个 turn，此时再把译文记到
+ * 当前 turn，会让它被误判成翻译轮、连带跳过下一轮的打分。重试只是把这一句
+ * 重新显示给用户看，历史里本就没有这条译文，不落库也不算丢。
+ */
 async function retryTranslation(block: HTMLElement, text: string): Promise<void> {
   try {
     const translated = (await api.translate(text, 'translate')).trim();
@@ -178,7 +231,6 @@ async function retryTranslation(block: HTMLElement, text: string): Promise<void>
       return;
     }
     fillTranslation(block, translated);
-    await api.recordMessage('translation', translated).catch(() => undefined);
   } catch {
     failTranslation(block, () => void retryTranslation(block, text));
   }
@@ -435,7 +487,7 @@ export async function send(): Promise<void> {
   input.style.height = 'auto';
   updateSendState();
 
-  if (!store.session && store.mode === 'translate') {
+  if (!store.session && store.mode === 'coach' && store.inputLang === 'native') {
     await startTranslateSession(text);
     return;
   }
@@ -489,7 +541,7 @@ export async function send(): Promise<void> {
     addWritingDraft(text, writingCardActions());
     return;
   }
-  if (store.mode === 'translate') {
+  if (store.inputLang === 'native') {
     await runTranslateChat(text);
     return;
   }
@@ -497,16 +549,16 @@ export async function send(): Promise<void> {
 }
 
 /**
- * 翻译模式还没有会话时：先建一段「翻译」会话，再跑这一轮。
+ * 用母语开口、还没有会话时：先建会话，再跑这一轮翻译。
  *
- * 话题用用户这句话本身：翻译模式的会话没有「题目」，第一句就是内容，
- * 侧栏直接显示这句原话，比一个空洞的「翻译」标题有用得多。
+ * 会话统一以 coach 模式创建——陪练与翻译现在是同一段对话的两种输入语言，
+ * 不再各建一段。话题用这句话本身：母语那一句就是内容，侧栏直接显示这句原话。
  */
 export async function startTranslateSession(first: string): Promise<void> {
   store.busy = true;
   renderHeader();
   try {
-    const created = await api.startSession(first, null, 'translate');
+    const created = await api.startSession(first, null, 'coach');
     store.session = created;
     store.lastAnswerRow = null;
     localStorage.setItem(ACTIVE_KEY, created.id);
@@ -576,15 +628,23 @@ export async function startWritingSession(first: string): Promise<void> {
 async function polishWritingDraft(card: HTMLElement): Promise<void> {
   const draft = card.dataset.draft?.trim() ?? '';
   if (!draft || store.busy || !store.session) return;
+  const translate = store.inputLang === 'native';
   const result = card.querySelector<HTMLElement>('.writing-card-result');
   result?.classList.remove('hidden');
-  result?.replaceChildren(el('div', 'writing-card-text typing', t('writing.polishing')));
+  result?.replaceChildren(
+    el('div', 'writing-card-text typing', t(translate ? 'writing.translating' : 'writing.polishing')),
+  );
   clearError();
   store.busy = true;
   renderHeader();
   try {
     const polished = (
-      await api.polishParagraph(store.session.topic, draft, [...store.articleParagraphs])
+      await api.polishParagraph(
+        store.session.topic,
+        draft,
+        [...store.articleParagraphs],
+        translate,
+      )
     ).trim();
     if (!polished) throw new Error('Empty polish result');
     showWritingResult(

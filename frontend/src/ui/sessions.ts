@@ -19,12 +19,18 @@ import {
   showWelcome,
   system,
 } from './messages';
-import { renderGoal, renderHeader, updateSendState, applyMode, showChatView } from './shell';
+import {
+  renderGoal,
+  renderHeader,
+  updateSendState,
+  applyMode,
+  applyInputLang,
+  showChatView,
+} from './shell';
 import { renderTimeline } from './timeline';
 import { coachLabel, setRoleInfos } from './roles';
 import { renderMic } from './voice';
 import { openReview } from './review';
-import type { Mode } from '../lib/types';
 
 export const ACTIVE_KEY = 'opensay.activeSession';
 export const SORT_KEY = 'opensay.sessionSort';
@@ -398,10 +404,16 @@ export async function openSession(s: Session): Promise<void> {
     store.articleParagraphs = [];
     store.lastAnswerRow = null;
     localStorage.setItem(ACTIVE_KEY, s.id);
-    // 会话自带模式：点开一段自由对话，界面就该切到自由对话。
-    // 独立的助力模式已并入陪练：旧的 boost 会话按陪练恢复（交互完全相同）。
+    // 会话自带模式决定恢复到哪种界面：
+    // - writing 会话 → 写作模式；
+    // - 旧的 translate 会话 → 对话 + 母语输入（翻译就是母语输入）；
+    // - 旧的 boost 与 coach 会话 → 对话 + 目标语言输入（交互完全相同）。
+    // 翻译/助力已并入对话，SessionMode 只用于识别历史会话，不再各占一个模式。
     const restoredMode = s.mode ?? 'coach';
-    applyMode((restoredMode === 'boost' ? 'coach' : restoredMode) as Mode);
+    applyMode(restoredMode === 'writing' ? 'writing' : 'coach');
+    if (restoredMode !== 'writing') {
+      applyInputLang(restoredMode === 'translate' ? 'native' : 'target', false);
+    }
     store.snapshot = await api.restoreSession(s.id);
 
     let history = null;

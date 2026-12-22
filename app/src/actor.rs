@@ -25,6 +25,17 @@ fn record_seq() -> u64 {
     RECORD_SEQ.fetch_add(1, Ordering::Relaxed)
 }
 
+/// 某一轮是不是翻译轮：用户说母语、系统在气泡下挂了译文。
+///
+/// 陪练与翻译合并为同一段会话后，两种轮次共存，会话模式已经分不开它们；
+/// 译文消息（role = translation）是翻译轮唯一可靠的落库标记。补分靠它跳过
+/// 母语轮，避免拿「英语水平」去评一句中文。
+fn turn_has_translation(messages: &[MessageRecord], turn_id: &str) -> bool {
+    messages
+        .iter()
+        .any(|m| m.turn_id == turn_id && m.role == "translation")
+}
+
 /// 落库所需、但领域层不该知道的上下文。
 #[derive(Debug, Clone)]
 pub struct PersistMeta {
@@ -389,6 +400,9 @@ impl CoachActor {
             .list_sessions(50, SessionSort::Recent, SessionFilter::All)?;
         let mut pending = Vec::new();
         for session in sessions {
+            // 旧的翻译会话（mode=translate）整段不打分：它的输入全是母语，评它没意义。
+            // 陪练与翻译合并后新会话都是 coach 模式，一段会话里可能既有陪练轮也有翻译轮，
+            // 所以下面还要按**轮次**再判一次：气泡下挂了译文消息的就是翻译轮，跳过。
             if session.mode.needs_translation() {
                 continue;
             }
@@ -399,6 +413,11 @@ impl CoachActor {
                 }
                 // 正在进行的这一轮还没说完，先不评。
                 if self.current.turn_id.as_deref() == Some(turn.id.as_str()) {
+                    continue;
+                }
+                // 翻译轮（用户说母语、气泡下给译文）不打分。用消息角色判断而不是会话模式，
+                // 是因为两种轮次现在共存于同一段 coach 会话，会话级开关已经分不开了。
+                if turn_has_translation(&messages, &turn.id) {
                     continue;
                 }
                 if self.repo.last_score(&turn.id)?.is_some() {
@@ -1084,5 +1103,52 @@ impl CoachHandle {
     pub async fn set_thresholds(&self, thresholds: Thresholds) -> Result<(), CoachError> {
         self.call(|reply| CoachCommand::SetThresholds { thresholds, reply })
             .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::turn_has_translation;
+    use opensay_core::MessageRecord;
+
+    fn msg(turn: &str, role: &str) -> MessageRecord {
+        MessageRecord {
+            id: format!("m_{turn}_{role}"),
+            turn_id: turn.to_string(),
+            role: role.to_string(),
+            content: String::new(),
+            created_at: 0,
+        }
+    }
+
+    #[test]
+    fn translation_message_marks_the_turn() {
+        let messages = vec![msg("t1", "user"), msg("t1", "translation")];
+        assert!(turn_has_translation(&messages, "t1"));
+    }
+
+    #[test]
+    fn coach_turn_without_translation_is_not_skipped() {
+        let messages = vec![
+            msg("t1", "user"),
+            msg("t1", "upgrade"),
+            msg("t1", "assistant"),
+        ];
+        assert!(!turn_has_translation(&messages, "t1"));
+    }
+
+    #[test]
+    fn translation_in_another_turn_does_not_leak() {
+        // 合并后的同一段会话里，翻译轮与陪练轮共存：判据必须按轮次隔离，
+        // 不能因为会话里出现过译文就把陪练轮也跳过。
+        let messages = vec![
+            msg("t1", "user"),
+            msg("t1", "translation"),
+            msg("t2", "user"),
+            msg("t2", "upgrade"),
+            msg("t2", "assistant"),
+        ];
+        assert!(turn_has_translation(&messages, "t1"));
+        assert!(!turn_has_translation(&messages, "t2"));
     }
 }

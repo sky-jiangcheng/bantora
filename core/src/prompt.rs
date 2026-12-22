@@ -8,7 +8,7 @@ use crate::roles::RoleId;
 use crate::ScoreReport;
 
 /// 提示词版本。打分口径变化时递增。
-pub const PROMPT_VERSION: &str = "v8";
+pub const PROMPT_VERSION: &str = "v9";
 
 /// 英语练习的语言硬约束（[`language_rule`] 的英语分支）。
 ///
@@ -461,14 +461,37 @@ pub fn boost_paired_user_message(text: &str) -> String {
     format!("学习者说：{text}")
 }
 
-/// System prompt for turning a mixed-language draft into one English paragraph.
-pub fn writing_polish_system_prompt() -> String {
-    "You are a careful English writing editor. Rewrite the draft as ONE idiomatic English paragraph. \
-     The draft may mix Chinese and English; render the whole paragraph in natural, native-like English. \
-     Keep the meaning and details, fix grammar and word choice, and smooth the flow. \
-     Match the tense, voice and tone of the previous paragraphs. \
-     Return only the paragraph: no explanation, no title, no bullets, no Markdown, no Chinese characters."
-        .to_string()
+/// System prompt for turning a mixed-language draft into one idiomatic paragraph in the target language.
+///
+/// 目标语言来自配置，不再写死英文：写作模式同样要支持 en / ja / de / es。
+pub fn writing_polish_system_prompt(language: Language) -> String {
+    let target = language.label_en();
+    format!(
+        "You are a careful {target} writing editor. Rewrite the draft as ONE idiomatic {target} paragraph. \
+         The draft may mix the learner's native language and {target}; render the whole paragraph in natural, native-like {target}. \
+         Keep the meaning and details, fix grammar and word choice, and smooth the flow. \
+         Match the tense, voice and tone of the previous paragraphs. \
+         Return only the paragraph: no explanation, no title, no bullets, no Markdown, and no text in any other language."
+    )
+}
+
+/// 写作模式「翻译」动作的 system prompt：母语草稿 → 目标语言段落。
+///
+/// 与润色的差别只在指令：润色假设草稿已是目标语言、只做地道化；翻译假设草稿
+/// 是母语、要做语际转换。两段共用同一份 user message（话题 + 已有段落 + 草稿），
+/// 所以译文能接住上文的语气与语域，不会孤立成一段。
+pub fn writing_translate_system_prompt(language: Language, native: UiLanguage) -> String {
+    let target = language.label_en();
+    let native_label = native.label_en();
+    format!(
+        "You are a careful {native_label}-to-{target} literary translator for a writing app. \
+         Translate the draft into ONE idiomatic {target} paragraph. \
+         Meaning first — never translate word for word; the result must read as if it were first written in {target}. \
+         Preserve the register and tone (casual stays casual, formal stays formal). \
+         Match the tense, voice and tone of the previous paragraphs. \
+         Keep names, brands, terms and code as they are. \
+         Return exactly ONE paragraph in {target}: no explanation, no title, no bullets, no Markdown, no quotes."
+    )
 }
 
 /// User message carrying the article topic, accepted paragraphs and the new draft.
@@ -1158,6 +1181,18 @@ mod tests {
         assert!(message.contains("2. It was quiet."));
         assert!(message.contains("Draft paragraph:"));
         assert!(message.contains("那里很安静"));
-        assert!(writing_polish_system_prompt().contains("ONE idiomatic English paragraph"));
+        assert!(
+            writing_polish_system_prompt(Language::En).contains("ONE idiomatic English paragraph")
+        );
+    }
+
+    #[test]
+    fn writing_prompts_follow_target_language() {
+        let polish_de = writing_polish_system_prompt(Language::De);
+        assert!(polish_de.contains("idiomatic German paragraph"));
+        assert!(!polish_de.contains("English"));
+        let translate = writing_translate_system_prompt(Language::En, UiLanguage::ZhCn);
+        assert!(translate.contains("Chinese-to-English"));
+        assert!(translate.contains("ONE idiomatic English paragraph"));
     }
 }

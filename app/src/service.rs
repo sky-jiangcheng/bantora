@@ -15,7 +15,8 @@ use opensay_core::{
     score_user_message, session_review_prompt, session_review_user_message,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, BackfillReport, BoostReply, CoachError, CoachTurn, Config,
+    writing_polish_user_message, writing_translate_system_prompt, BackfillReport, BoostReply,
+    CoachError, CoachTurn, Config,
     Language, LevelAssessment, MachineSnapshot, ModelEndpoint, ProgressOverview, ProgressScore,
     ScoreRecord, ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory,
     SessionMode, SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
@@ -821,13 +822,15 @@ impl CoachService {
         })
     }
 
-    /// Polish one article paragraph into idiomatic English.
+    /// 处理一段文章草稿：`translate` 为 true 时把母语草稿译成目标语言，
+    /// 否则把目标语言草稿润色为地道段落。两者共用话题 + 已有段落的上下文。
     pub async fn polish_paragraph(
         &self,
         config: &Config,
         topic: &str,
         draft: &str,
         previous: Vec<String>,
+        translate: bool,
     ) -> Result<String, CoachError> {
         let draft = draft.trim();
         if draft.is_empty() {
@@ -836,13 +839,19 @@ impl CoachService {
         let endpoint = config.model.chat_endpoint();
         let api_key = Self::api_key(&endpoint);
         let context = Self::recent_paragraphs(previous);
-        tracing::info!(chars = draft.chars().count(), "开始润色文章段落");
+        let system = if translate {
+            tracing::info!(chars = draft.chars().count(), "开始翻译文章段落");
+            writing_translate_system_prompt(config.app.language, config.app.ui_language)
+        } else {
+            tracing::info!(chars = draft.chars().count(), "开始润色文章段落");
+            writing_polish_system_prompt(config.app.language)
+        };
         let polished = self
             .model
             .chat(
                 &endpoint,
                 api_key.as_deref(),
-                &writing_polish_system_prompt(),
+                &system,
                 &writing_polish_user_message(topic, &context, draft),
             )
             .await

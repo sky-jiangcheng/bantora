@@ -2339,8 +2339,47 @@ button {
   box-shadow: var(--shadow-soft);
 }
 
-/* 当前模式的一句说明：三个模式的差别不是「哪个按钮亮着」能看懂的，
-   所以始终带一行解释；空间不够时它可以被省略，模式按钮本身不压缩。 */
+/* 输入语言开关：陪练与翻译合并后，目标语言/母语是同一段对话里的两种说法。
+   比模式开关更轻一档（字更小、留白更紧），不跟模式按钮抢主次。 */
+.input-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px dashed var(--line-border);
+  border-radius: var(--r-md);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.input-lang-switch.hidden {
+  display: none;
+}
+
+.input-lang-switch button {
+  font-size: var(--fs-sm);
+  min-height: 24px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.input-lang-switch button:hover {
+  color: var(--text-strong);
+}
+
+.input-lang-switch button.active {
+  background: var(--surface-control);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* 当前输入状态的一句说明：写目标语言还是母语，写错语言就会一头雾水，
+   所以始终带一行解释；空间不够时它可以被省略，按钮本身不压缩。 */
 .mode-hint {
   flex: 1 1 auto;
   min-width: 0;

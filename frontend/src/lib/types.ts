@@ -31,14 +31,24 @@ export type View = 'practice' | 'insights' | 'settings';
 export type PracticeTab = 'chat' | 'timeline';
 
 /**
- * 输入区模式：陪练（原助力交互：每句气泡下给更优表达，对方接话；
- * 打分全部异步补写，不进对话链路）、翻译（母语进、目标语言出）、写作。
+ * 输入区模式：对话（陪练）与写作。
  *
- * 独立的「助力」模式已并入陪练：两者同一次请求、同一个界面，
- * 唯一的差别（打分）也已经是异步的后台能力。旧数据里的 boost 会话
- * 恢复时映射回陪练（SessionMode 保留 boost 仅为历史数据兼容）。
+ * 翻译已并入对话：两者是同一段会话里的两种输入语言，由 `InputLang` 决定，
+ * 不再各占一个模式。独立的「助力」同样早已并入对话（打分异步补写）。
+ * 旧数据里的 boost / translate 会话恢复时都映射回对话（SessionMode 保留
+ * 这两个值仅为历史数据兼容）。
  */
-export type Mode = 'coach' | 'translate' | 'writing';
+export type Mode = 'coach' | 'writing';
+
+/**
+ * 对话模式里这一句的输入语言。
+ *
+ * - `target`：用目标语言说，走陪练链路（更优表达 + 异步打分）；
+ * - `native`：用母语说，走翻译链路（译文 + 对方接话，跳过打分）。
+ *
+ * 两种语言共用同一段会话上下文，切换不换会话。
+ */
+export type InputLang = 'target' | 'native';
 
 /** 主题选择。 */
 export type Theme = 'system' | 'light' | 'dark';

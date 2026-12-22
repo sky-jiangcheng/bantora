@@ -14,7 +14,7 @@ import { thresholds, store } from '../state/store';
 import { t, languageName, uiLanguageName } from '../i18n';
 import { icon, setIcon } from '../icons';
 import { mascotImg } from '../mascots';
-import type { Mode, PracticeTab, Theme, View } from '../lib/types';
+import type { InputLang, Mode, PracticeTab, Theme, View } from '../lib/types';
 import { profileBlock, renderAwards } from './family';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
 
@@ -320,8 +320,13 @@ export function mountShell(): void {
                 <div class="composer-head">
                   <div class="mode-switch" id="mode-switch" role="radiogroup" data-i18n-aria-label="mode.label">
                     <button id="mode-coach" class="active" type="button" role="radio" aria-checked="true" data-i18n="mode.coach" data-i18n-title="mode.coachTip">陪练</button>
-                    <button id="mode-translate" type="button" role="radio" aria-checked="false" data-i18n="mode.translate" data-i18n-title="mode.translateTip">翻译</button>
                     <button id="mode-writing" type="button" role="radio" aria-checked="false" data-i18n="mode.writing" data-i18n-title="mode.writingTip">写作</button>
+                  </div>
+                  <!-- 陪练与翻译已合并：只用目标语言还是母语输入之别，用一组轻量开关表达，
+                       不再占一个模式位。写作模式下这一组隐藏（写作不分输入语言）。 -->
+                  <div class="input-lang-switch" id="input-lang-switch" role="radiogroup" data-i18n-aria-label="inputlang.label">
+                    <button id="inputlang-target" class="active" type="button" role="radio" aria-checked="true" data-i18n="inputlang.target" data-i18n-title="inputlang.targetTip">目标语言</button>
+                    <button id="inputlang-native" type="button" role="radio" aria-checked="false" data-i18n="inputlang.native" data-i18n-title="inputlang.nativeTip">母语</button>
                   </div>
                   <span class="mode-hint" id="mode-hint"></span>
                 </div>
@@ -447,8 +452,8 @@ export function refreshRoleSwitch(): void {
 /**
  * 切换输入区模式并同步界面状态。
  *
- * 四种模式是**四段独立的对话**：模式一旦不同，当前会话就不再适用，
- * 调用方要负责换成另一段会话（见 app.ts 的 switchMode）。
+ * 陪练与翻译是同一段会话里的两种输入语言，切换只改界面状态、不动会话
+ * （见 app.ts 的 switchMode）；写作是独立会话，由调用方负责换段。
  */
 export function applyMode(next: Mode): void {
   store.mode = next;
@@ -461,31 +466,73 @@ export function applyMode(next: Mode): void {
   const writing = next === 'writing';
   byId('tab-timeline').classList.toggle('hidden', writing);
   byId('role-switch').classList.toggle('hidden', writing);
+  // 输入语言开关写作模式也显示：母语草稿→翻译、目标语言草稿→润色，
+  // 两种动作共用同一段文章，切换不丢已采用的段落。
   if (writing && store.practiceTab === 'timeline') applyPracticeTab('chat');
   renderModeHint();
   renderGoal();
   renderHeader();
 }
 
-/** 三种模式的固定顺序；界面上按这个顺序摆，切换时也按它遍历。
- *  独立的助力模式已并入陪练：同一次请求、同一个气泡下建议，打分异步补写。 */
-export const MODES: Mode[] = ['coach', 'translate', 'writing'];
+/** 输入区模式的固定顺序；界面上按这个顺序摆，切换时也按它遍历。
+ *  翻译已并入对话（作为输入语言），写作是独立模式。 */
+export const MODES: Mode[] = ['coach', 'writing'];
+
+const INPUT_LANG_KEY = 'opensay.inputLang';
 
 /**
- * 输入区模式下方的一句说明。
+ * 切换对话模式里的输入语言，并持久化。切换只改界面状态、不动会话——
+ * 目标语言与母语是同一段对话里的两种说法，上下文连续。
+ */
+export function applyInputLang(next: InputLang, persist = true): void {
+  store.inputLang = next;
+  for (const lang of INPUT_LANGS) {
+    const btn = byId(`inputlang-${lang}`);
+    const on = lang === next;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-checked', String(on));
+  }
+  if (persist) {
+    try {
+      localStorage.setItem(INPUT_LANG_KEY, next);
+    } catch {
+      // 隐私模式下写入会抛错，忽略即可。
+    }
+  }
+  renderModeHint();
+  renderGoal();
+  renderHeader();
+}
+
+/** 从本地存储恢复上次用的输入语言；缺省目标语言。 */
+export function loadInputLang(): InputLang {
+  try {
+    const raw = localStorage.getItem(INPUT_LANG_KEY);
+    if (raw === 'native' || raw === 'target') return raw;
+  } catch {
+    // 无存储环境（单测）时忽略。
+  }
+  return 'target';
+}
+
+export const INPUT_LANGS: InputLang[] = ['target', 'native'];
+
+/**
+ * 输入区当前状态下方的一句说明。
  *
- * 模式之间的差别不是「按钮亮哪个」就能看懂的：翻译模式要用户写母语、
- * 陪练要用户写目标语言，写错语言就会一头雾水。所以当前模式始终带一行
- * 说明，随模式与目标语言一起变。
+ * 目标语言要写目标语言、母语要写母语，写错语言就会一头雾水。所以当前
+ * 输入语言始终带一行说明，随语言与目标语言一起变；写作也有一句自己的。
  */
 export function renderModeHint(): void {
   const hint = byId('mode-hint');
   if (!hint) return;
   const key =
-    store.mode === 'translate'
-      ? 'mode.translateTip'
-      : store.mode === 'writing'
-        ? 'mode.writingTip'
+    store.mode === 'writing'
+      ? store.inputLang === 'native'
+        ? 'mode.writingTranslateTip'
+        : 'mode.writingPolishTip'
+      : store.inputLang === 'native'
+        ? 'mode.translateTip'
         : 'mode.coachTip';
   hint.textContent = t(key);
 }
@@ -516,14 +563,10 @@ export function renderHeader(): void {
     // 现在是谁在跟你说话——换角色后这一行会跟着变。
     parts.push(t('header.partner', { name: coachLabel() }));
   }
-  if (store.session && store.mode !== 'writing') {
-    if (store.mode === 'coach') {
-      // 达标线不在这里重复：输入区上方的目标栏已经写着「≥ N 分通过」，
-      // 同一件事隔半屏摆两遍只会让人以为是两套标准。
-      parts.push(t('header.round', { round: store.snapshot?.round ?? 1 }));
-    }
-    // 助力 / 翻译不打分，模式名与「谁说什么语言」都由目标栏和输入区提示负责；
-    // 这一行只回答「在跟谁练」，不把同一句话在三个地方各说一遍。
+  if (store.session && store.mode === 'coach' && store.inputLang === 'target') {
+    // 只有目标语言输入才打分，才显示轮次；母语输入（翻译）不打，模式名与
+    // 「谁说什么语言」都由目标栏和输入区提示负责，这一行只回答「在跟谁练」。
+    parts.push(t('header.round', { round: store.snapshot?.round ?? 1 }));
   }
   parts.forEach((text, i) => {
     if (i > 0) sub.append(el('span', 'sep', '·'));
@@ -552,12 +595,19 @@ export function renderHeader(): void {
 /**
  * 输入框的占位文案。
  *
- * 翻译模式必须说清楚「用哪种语言写」：它是唯一一个要用户写母语的模式，
+ * 母语输入必须说清楚「写哪种语言」：它是唯一要用户写母语的路径，
  * 占位文案写成「用英语写出你的回答」会把人直接劝退。
  */
 function inputPlaceholder(): string {
-  if (store.mode === 'writing') return t('placeholder.writing');
-  if (store.mode === 'translate') {
+  if (store.mode === 'writing') {
+    return store.inputLang === 'native'
+      ? t('placeholder.writingTranslate', {
+          native: uiLanguageName(store.config?.app?.ui_language),
+          target: languageName(store.config?.app?.language),
+        })
+      : t('placeholder.writing');
+  }
+  if (store.mode === 'coach' && store.inputLang === 'native') {
     return t('placeholder.translate', {
       native: uiLanguageName(store.config?.app?.ui_language),
       target: languageName(store.config?.app?.language),
@@ -652,12 +702,20 @@ export function renderGoal(): void {
   if (store.mode === 'writing') {
     bar.append(el('span', undefined, t('mode.writing')));
     bar.append(el('span', 'sep', '·'));
-    bar.append(el('span', undefined, t('writing.goalNote')));
+    bar.append(
+      el(
+        'span',
+        undefined,
+        store.inputLang === 'native'
+          ? t('writing.goalTranslateNote', { target: languageName(store.config?.app?.language) })
+          : t('writing.goalNote'),
+      ),
+    );
     return;
   }
 
-  // 翻译模式不打分，而且它有一句更该被看见的说明：谁说什么语言。
-  if (store.mode === 'translate') {
+  // 母语输入（翻译）不打分，而且它有一句更该被看见的说明：谁说什么语言。
+  if (store.mode === 'coach' && store.inputLang === 'native') {
     bar.append(el('span', undefined, t('mode.translate')));
     bar.append(el('span', 'sep', '·'));
     bar.append(

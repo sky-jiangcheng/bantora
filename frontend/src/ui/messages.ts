@@ -383,6 +383,18 @@ export interface WritingCardActions {
   onRemove: (card: HTMLElement) => void;
 }
 
+/** 当前草稿卡的动作名：母语输入是「翻译」，目标语言输入是「润色」。 */
+function writingActionLabel(): string {
+  return t(store.inputLang === 'native' ? 'writing.translate' : 'writing.polish');
+}
+
+/** 语言开关切换后，刷新尚未采用的草稿卡上的动作按钮文案。 */
+export function refreshWritingActions(): void {
+  document.querySelectorAll<HTMLElement>('.writing-card:not(.adopted) .writing-action').forEach((btn) => {
+    btn.textContent = writingActionLabel();
+  });
+}
+
 /** One draft paragraph. The draft stays visible until its polished result is adopted. */
 export function addWritingDraft(text: string, actions: WritingCardActions): HTMLElement {
   const box = byId('messages');
@@ -398,7 +410,7 @@ export function addWritingDraft(text: string, actions: WritingCardActions): HTML
     t('writing.draft', { n: box.querySelectorAll('.writing-card').length + 1 }),
   );
   const tools = el('div', 'writing-card-tools');
-  const polish = el('button', 'act-btn', t('writing.polish'));
+  const polish = el('button', 'act-btn writing-action', writingActionLabel());
   polish.type = 'button';
   polish.addEventListener('click', () => actions.onPolish(card));
   const edit = el('button', 'act-btn', t('writing.edit'));
@@ -531,10 +543,10 @@ export function showWelcome(): void {
   art.innerHTML = mascotImg('kou-listen', 'welcome-mark');
   wrap.append(art);
 
-  // 翻译模式换一套开场说明：这一屏唯一要讲清楚的是「你写母语，对方说目标语言」，
-  // 沿用陪练那句「用英语作答」会直接把不会写的人挡在门外。
+  // 母语输入换一套开场说明：这一屏唯一要讲清楚的是「你写母语，对方说目标语言」，
+  // 沿用陪练那句「用目标语言作答」会直接把不会写的人挡在门外。
   const title = el('h2');
-  if (store.mode === 'translate') {
+  if (store.mode === 'coach' && store.inputLang === 'native') {
     title.append(document.createTextNode(t('welcome.translateTitle')));
     wrap.append(title);
     wrap.append(
@@ -610,7 +622,8 @@ function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
   // 阶段二 P1-1：情境短任务。
   body.append(scenarioTasks());
   // P1-2：语音就绪状态可见，失败降级有明确说明。
-  if (store.mode === 'coach') body.append(voiceCard());
+  // 语音识别瞄准目标语言，只有目标语言输入才显示；母语输入用不上。
+  if (store.mode === 'coach' && store.inputLang === 'target') body.append(voiceCard());
 
   details.append(body);
   return details;
@@ -619,10 +632,17 @@ function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
 function writingWelcome(wrap: HTMLElement): HTMLElement {
   const art = el('div', 'welcome-art');
   art.innerHTML = mascotImg('kou-listen', 'welcome-mark');
+  const native = store.inputLang === 'native';
+  const body = native
+    ? t('writing.welcomeTranslateBody', {
+        native: uiLanguageName(store.config?.app?.ui_language),
+        target: languageName(store.config?.app?.language),
+      })
+    : t('writing.welcomeBody');
   wrap.append(
     art,
     el('h2', undefined, t('writing.welcomeTitle')),
-    el('p', undefined, t('writing.welcomeBody')),
+    el('p', undefined, body),
   );
   return wrap;
 }
