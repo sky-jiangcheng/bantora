@@ -862,6 +862,84 @@
   border-radius: var(--r-full);
 }
 
+/* ----- AI 记住的关于你（用户档案记忆） ----- */
+
+.memory-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.memory-list.disabled {
+  opacity: 0.55;
+}
+
+.memory-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-md);
+}
+
+.memory-kind {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  padding: 1px 8px;
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-full);
+}
+
+.memory-content {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-base);
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+}
+
+.memory-actions {
+  flex: none;
+  display: flex;
+  gap: var(--sp-1);
+}
+
+.memory-btn {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: var(--r-sm);
+}
+
+.memory-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
+.memory-btn--danger:hover {
+  color: var(--danger, #b4462f);
+}
+
+.memory-empty {
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.memory-add {
+  display: flex;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.memory-add .input {
+  flex: 1;
+  min-width: 0;
+}
+
 /* ============ 空状态 ============ */
 
 .empty {

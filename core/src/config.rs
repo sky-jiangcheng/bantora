@@ -782,12 +782,25 @@ pub struct Config {
 ///
 /// 一期只有显示名：空串表示用内置默认「阿叩」（i18n 各语言有自己的默认）。
 /// 二期会扩展形象与 AI 记录维护的开关；名字先落位，后续字段跟着加。
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UserProfile {
     /// 用户显示名。trim 后为空时用内置默认，避免出现空白名牌。
     #[serde(default)]
     pub name: String,
+    /// AI 记录维护开关：开启时后台从聊天记录提取「关于你」的档案，
+    /// 并注入陪练对话（不进打分）。数据全存本地；提取走用户自己配置的模型。
+    #[serde(default = "default_true")]
+    pub memory_enabled: bool,
+}
+
+impl Default for UserProfile {
+    fn default() -> Self {
+        UserProfile {
+            name: String::new(),
+            memory_enabled: true,
+        }
+    }
 }
 
 /// 用户显示名的长度上限。侧栏名牌只有一行，太长会挤断排版。
@@ -801,7 +814,7 @@ impl UserProfile {
 
     /// 与 Default 一致时序列化时省略，老配置文件不因这个字段而变样。
     pub fn is_default(&self) -> bool {
-        *self == UserProfile::default()
+        self.name.trim().is_empty() && self.memory_enabled
     }
 }
 

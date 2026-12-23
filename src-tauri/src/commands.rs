@@ -5,8 +5,10 @@
 use opensay_app::{CoachService, StreamEvent};
 use opensay_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
-    BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn, Config, ErrorPayload,
-    Language, LevelAssessment, MachineSnapshot, Persona, ProgressOverview, ProviderConfigRequest,
+    BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
+    Config, ErrorPayload,
+    Language, LevelAssessment, MachineSnapshot, MemoryRecord, Persona, ProgressOverview,
+    ProviderConfigRequest,
     ProviderId, ProviderInfo, RoleId, RoleInfo, ScoreReport, Session, SessionExport, SessionFilter,
     SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
     TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
@@ -92,7 +94,73 @@ pub async fn save_ui_language(
     Ok(config)
 }
 
-/// 保存用户显示名（「阿吒」就是用户本人，名字由用户自己维护）。
+/// 批量提取记忆：扫没扫过的对话轮次，后台提炼「关于用户」的档案。
+/// 开关关闭或没有可提取的内容时返回空报告。
+#[tauri::command]
+pub async fn backfill_memories(
+    state: State<'_, AppState>,
+    limit: Option<usize>,
+) -> Result<BackfillMemoriesReport, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state
+        .service
+        .backfill_memories(&config, limit.unwrap_or(4))
+        .await?)
+}
+
+/// 全部记忆，按更新时间倒序。
+#[tauri::command]
+pub async fn list_memories(
+    state: State<'_, AppState>,
+) -> Result<Vec<MemoryRecord>, ErrorPayload> {
+    Ok(state.service.list_memories().await?)
+}
+
+/// 写一条记忆：有 id 是编辑，没有 id 是新增。
+#[tauri::command]
+pub async fn save_memory(
+    state: State<'_, AppState>,
+    id: Option<String>,
+    content: String,
+    kind: Option<String>,
+) -> Result<MemoryRecord, ErrorPayload> {
+    Ok(state
+        .service
+        .save_memory(id, content, kind.unwrap_or_else(|| "fact".into()))
+        .await?)
+}
+
+/// 删除一条记忆。
+#[tauri::command]
+pub async fn delete_memory(
+    state: State<'_, AppState>,
+    id: String,
+) -> Result<Vec<MemoryRecord>, ErrorPayload> {
+    let _ = state.service.delete_memory(id).await?;
+    Ok(state.service.list_memories().await?)
+}
+
+/// AI 记录维护开关：关闭后不再提取，也不注入对话；已有记忆保留。
+#[tauri::command]
+pub async fn set_memory_enabled(
+    state: State<'_, AppState>,
+    enabled: bool,
+) -> Result<Config, ErrorPayload> {
+    let mut config = {
+        let slot = state.config.lock().map_err(lock_err)?;
+        slot.clone()
+    };
+    config.app.user_profile.memory_enabled = enabled;
+    config.validate()?;
+    opensay_core::save_config_file(&config).map_err(CoachError::from)?;
+    {
+        let mut slot = state.config.lock().map_err(lock_err)?;
+        *slot = config.clone();
+    }
+    Ok(config)
+}
+
+/// 保存用户显示名（「阿叩」就是用户本人，名字由用户自己维护）。
 ///
 /// 空串合法：表示用内置默认名字。只改这一个字段，与 save_ui_language 同模式：
 /// 不走设置面板的整包保存，避免低频小改动碰倒别人的草稿。

@@ -17,8 +17,10 @@ export type ProviderId =
   | 'custom';
 
 export interface UserProfile {
-  /** 用户显示名；空串表示用内置默认（阿吒）。 */
+  /** 用户显示名；空串表示用内置默认（阿叩）。 */
   name: string;
+  /** AI 记录维护：后台从聊天记录提取「关于你」并注入陪练对话（不进打分）。 */
+  memory_enabled?: boolean;
 }
 
 export interface AppConfig {
@@ -31,7 +33,7 @@ export interface AppConfig {
   voice_locale?: string | null;
   /** 当前选择的对话对象；缺省时后端用默认角色（老师）。 */
   role?: RoleId | null;
-  /** 用户档案：阿吒就是用户本人，名字由用户自己维护；缺省时用默认。 */
+  /** 用户档案：阿叩就是用户本人，名字由用户自己维护；缺省时用默认。 */
   user_profile?: UserProfile;
 }
 

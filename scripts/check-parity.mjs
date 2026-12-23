@@ -164,6 +164,11 @@ const capabilities = [
     bridge: ['saveUserProfile'],
   },
   {
+    label: 'AI 记录维护',
+    tauri: ['backfill_memories', 'list_memories', 'save_memory', 'delete_memory', 'set_memory_enabled'],
+    bridge: ['backfillMemories', 'listMemories', 'saveMemory', 'deleteMemory', 'setMemoryEnabled'],
+  },
+  {
     label: 'TTS',
     tauri: ['tts_speak'],
     bridge: ['speak'],
@@ -239,6 +244,8 @@ const mirroredStructs = [
   ['DimensionScore', coreScoringSrc, tsDesktopSrc],
   ['RoleInfo', coreRolesSrc, tsConfigSrc],
   ['Session', coreSessionSrc, tsDesktopSrc],
+  ['MemoryRecord', coreSessionSrc, tsDesktopSrc],
+  ['BackfillMemoriesReport', coreSessionSrc, tsDesktopSrc],
 ];
 
 const snake = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();

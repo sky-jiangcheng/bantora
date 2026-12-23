@@ -25,6 +25,7 @@ import type {
   ProviderId,
   TtsEngine,
 } from '../types/config';
+import type { MemoryRecord } from '../types/desktop';
 import { errorMessage, system } from './messages';
 import { refreshLan } from './lan';
 import { renderGoal, renderHeader, renderModel, showPracticeView, showSettingsView, setTheme } from './shell';
@@ -340,6 +341,29 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
               </div>
               <div class="card-body">
                 <div class="rubric-list" id="f-rubric"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h4 class="card-title" data-i18n="settings.cardMemory">AI 记住的关于你</h4>
+                  <p class="card-desc" data-i18n="settings.cardMemoryDesc">陪练把对话里有长期价值的事记在这里，接话更懂你；打分不受影响。</p>
+                </div>
+                <div class="field-control">
+                  <label class="switch">
+                    <input type="checkbox" id="f-memory-enabled" />
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                  </label>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="memory-list" id="f-memories"></div>
+                <div class="memory-add">
+                  <input type="text" class="input" id="f-memory-input" data-i18n-placeholder="settings.memoryAddPlaceholder" />
+                  <button type="button" class="btn btn--ghost" id="btn-memory-add" data-i18n="settings.memoryAdd">添加</button>
+                </div>
+                <p class="note" data-i18n="settings.memoryPrivacy">只存本机；提取走你自己配置的模型，随时可关。</p>
               </div>
             </div>
           </section>
@@ -748,6 +772,110 @@ function showSummary(message: string): void {
   box.classList.remove('hidden');
 }
 
+// ----- AI 记住的关于你（用户档案记忆） -----
+
+/** 记忆分类的展示名：与 core 的 KINDS 对齐，未知分类按 fact 处理。 */
+const MEMORY_KIND_KEYS: Record<string, string> = {
+  goal: 'memory.kind.goal',
+  habit: 'memory.kind.habit',
+  interest: 'memory.kind.interest',
+  preference: 'memory.kind.preference',
+  weakness: 'memory.kind.weakness',
+  fact: 'memory.kind.fact',
+};
+
+function memoryKindLabel(kind: string): string {
+  return t(MEMORY_KIND_KEYS[kind] ?? 'memory.kind.fact');
+}
+
+/** 一条记忆的行：分类标签 + 内容 + 编辑/删除。 */
+function memoryRow(m: MemoryRecord): HTMLElement {
+  const row = el('div', 'memory-row');
+  row.dataset.id = m.id;
+
+  const tag = el('span', 'memory-kind', memoryKindLabel(m.kind));
+
+  const content = el('span', 'memory-content', m.content);
+
+  const actions = el('div', 'memory-actions');
+  const edit = el('button', 'memory-btn');
+  edit.type = 'button';
+  edit.dataset.act = 'edit';
+  edit.title = t('memory.edit');
+  edit.append(el('span', undefined, t('memory.edit')));
+  const del = el('button', 'memory-btn memory-btn--danger');
+  del.type = 'button';
+  del.dataset.act = 'delete';
+  del.title = t('memory.delete');
+  del.append(el('span', undefined, t('memory.delete')));
+  actions.append(edit, del);
+
+  row.append(tag, content, actions);
+  return row;
+}
+
+/** 编辑态：整行换成输入框，Enter/失焦保存，Esc 取消（与话题改名同一套交互）。 */
+function startMemoryEdit(row: HTMLElement, m: MemoryRecord): void {
+  if (row.dataset.editing === '1') return;
+  row.dataset.editing = '1';
+  const content = row.querySelector<HTMLElement>('.memory-content');
+  if (!content) return;
+  const input = el('input', 'rename-input') as HTMLInputElement;
+  input.value = m.content;
+  input.maxLength = 120;
+  input.setAttribute('aria-label', t('memory.edit'));
+  content.replaceChildren(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const finish = (save: boolean): void => {
+    if (done) return;
+    done = true;
+    delete row.dataset.editing;
+    const next = input.value.trim();
+    if (!save || next === m.content || !next) {
+      void refreshMemoryCard();
+      return;
+    }
+    void api
+      .saveMemory(m.id, next, m.kind)
+      .then(() => {
+        void refreshMemoryCard();
+        system(t('memory.saved'));
+      })
+      .catch((e: unknown) => system(t('memory.failed', { msg: errorMessage(e) })));
+  };
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      finish(true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+/** 拉取记忆并渲染卡片；设置页没开在练习分区时列表也在，开销可忽略。 */
+export async function refreshMemoryCard(): Promise<void> {
+  const list = byId('f-memories');
+  if (!list) return;
+  const memories = await api.listMemories().catch(() => [] as MemoryRecord[]);
+  const enabled = store.config?.app?.user_profile?.memory_enabled !== false;
+  const box = byId<HTMLInputElement>('f-memory-enabled');
+  if (box) box.checked = enabled;
+  list.classList.toggle('disabled', !enabled);
+  if (memories.length === 0) {
+    const empty = el('div', 'memory-empty', t('memory.empty'));
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...memories.map(memoryRow));
+}
+
 /** 更新「未保存」徽标与保存按钮的可用状态。 */
 function refreshDirty(): void {
   const dirty = fingerprint(readValues()) !== baseline;
@@ -1039,6 +1167,7 @@ export function openSettings(section?: SectionId): void {
   selectSection(section ?? currentSection);
   refreshDirty();
   void refreshLan();
+  void refreshMemoryCard();
   // 不自动聚焦输入框：落在文本框上会让用户以为那里有错误提示。
   byId('settings-panel').focus();
 }
@@ -1161,4 +1290,59 @@ function bindSettingsEvents(): void {
   // 任何输入都算改动
   byId('settings-content').addEventListener('input', () => refreshDirty());
   byId('settings-content').addEventListener('change', () => refreshDirty());
+
+  // AI 记住的关于你：走独立的 save_memory / set_memory_enabled 小命令，
+  // 不进设置面板的整包草稿（fingerprint 不含这些字段，dirty 不会误亮）。
+  byId('f-memory-enabled').addEventListener('change', (e) => {
+    const enabled = (e.target as HTMLInputElement).checked;
+    void api
+      .setMemoryEnabled(enabled)
+      .then((cfg) => {
+        store.config = cfg;
+        // 立即给列表灰/亮反馈，别等下一次拉取。
+        byId('f-memories').classList.toggle('disabled', !enabled);
+        system(t(enabled ? 'memory.on' : 'memory.off'));
+      })
+      .catch((err: unknown) => {
+        system(t('memory.failed', { msg: errorMessage(err) }));
+        byId<HTMLInputElement>('f-memory-enabled').checked = !enabled;
+      });
+  });
+  byId('btn-memory-add').addEventListener('click', () => {
+    const input = byId<HTMLInputElement>('f-memory-input');
+    const text = input.value.trim();
+    if (!text) return;
+    void api
+      .saveMemory(null, text, 'fact')
+      .then(() => {
+        input.value = '';
+        void refreshMemoryCard();
+        system(t('memory.saved'));
+      })
+      .catch((err: unknown) => system(t('memory.failed', { msg: errorMessage(err) })));
+  });
+  byId('f-memories').addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('.memory-btn');
+    const row = btn?.closest<HTMLElement>('.memory-row');
+    const id = row?.dataset.id;
+    if (!btn || !row || !id) return;
+    if (btn.dataset.act === 'delete') {
+      void api
+        .deleteMemory(id)
+        .then(() => {
+          void refreshMemoryCard();
+          system(t('memory.deleted'));
+        })
+        .catch((err: unknown) => system(t('memory.failed', { msg: errorMessage(err) })));
+      return;
+    }
+    if (btn.dataset.act === 'edit') {
+      const content = row.querySelector<HTMLElement>('.memory-content')?.textContent?.trim() ?? '';
+      const kindTag = row.querySelector<HTMLElement>('.memory-kind')?.textContent?.trim() ?? '';
+      // 反查 kind：展示名 → key → 原值
+      const kind =
+        Object.entries(MEMORY_KIND_KEYS).find(([, key]) => t(key) === kindTag)?.[0] ?? 'fact';
+      startMemoryEdit(row, { id, content, kind, updated_at: 0 });
+    }
+  });
 }

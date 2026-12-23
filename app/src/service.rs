@@ -6,20 +6,21 @@
 
 use opensay_core::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
-    coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
-    coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
-    hint_system_prompt, hint_user_message, language_retry_hint, level_assessment_prompt,
-    level_assessment_user_message, parse_boost_reply, parse_coach_turn, parse_level_assessment,
-    parse_report, parse_session_review, parse_translate_reply, parse_word_entry,
-    passage_translation_prompt, passage_translation_user_message, score_system_prompt,
-    score_user_message, session_review_prompt, session_review_user_message,
-    translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
-    translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, writing_translate_system_prompt, BackfillReport, BoostReply,
-    CoachError, CoachTurn, Config, Language, LevelAssessment, MachineSnapshot, ModelEndpoint,
-    ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session, SessionExport,
-    SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds, TranslateReply,
-    TurnRecord, UiLanguage, WordEntry,
+    coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt, memory_block,
+    memory_extract_system_prompt, memory_extract_user_message, coach_turn_user_message,
+    define_word_prompt, define_word_user_message, deviates_from_target, hint_system_prompt,
+    hint_user_message, language_retry_hint, level_assessment_prompt, level_assessment_user_message,
+    parse_boost_reply, parse_coach_turn, parse_level_assessment, parse_memory_drafts, parse_report,
+    parse_session_review, parse_translate_reply, parse_word_entry, passage_translation_prompt,
+    passage_translation_user_message, score_system_prompt, score_user_message,
+    session_review_prompt, session_review_user_message, translate_chat_system_prompt,
+    translate_paired_system_prompt, translate_paired_user_message, translation_prompt,
+    translation_user_message, writing_polish_system_prompt, writing_polish_user_message,
+    writing_translate_system_prompt, BackfillMemoriesReport, BackfillReport, BoostReply,
+    CoachError, CoachTurn, Config, Language, LevelAssessment, MachineSnapshot, MemoryRecord,
+    ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session,
+    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds,
+    TranslateReply, TurnRecord, UiLanguage, WordEntry,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -162,6 +163,95 @@ impl CoachService {
         filter: SessionFilter,
     ) -> Result<Vec<Session>, CoachError> {
         self.coach.search_sessions(query, limit, sort, filter).await
+    }
+
+    // ----- AI 记录维护（用户档案记忆） -----
+
+    /// 批量提取记忆：扫「有原话有接话、还没扫过」的轮次，用对话模型提炼
+    /// 「关于用户」的可复用事实。全程静默：失败只是晚一点再试。
+    ///
+    /// 开关关闭时直接返回空报告——不提取，也不把已有记忆清掉（那是用户手动的决定）。
+    pub async fn backfill_memories(
+        &self,
+        config: &Config,
+        limit: usize,
+    ) -> Result<BackfillMemoriesReport, CoachError> {
+        let mut report = BackfillMemoriesReport::default();
+        if !config.app.user_profile.memory_enabled {
+            return Ok(report);
+        }
+        let limit = limit.clamp(1, 10);
+        let pending = self.coach.list_unscanned_turns(limit + 1).await?;
+        report.remaining = pending.len().saturating_sub(limit);
+        for item in pending.into_iter().take(limit) {
+            let existing = self.coach.list_memories().await.unwrap_or_default();
+            let extracted = self.extract_memories(config, &item.transcript, &existing).await;
+            match extracted {
+                Ok(drafts) => {
+                    for draft in drafts {
+                        if self
+                            .coach
+                            .put_memory(None, draft.content, draft.kind)
+                            .await
+                            .is_ok()
+                        {
+                            report.updated += 1;
+                        }
+                    }
+                    // 提取成功就标记扫过：哪怕一条都没提炼出，也别反复嚼同一轮。
+                    let _ = self.coach.mark_memory_scanned(item.turn_id).await;
+                }
+                Err(_) => report.failed += 1,
+            }
+        }
+        Ok(report)
+    }
+
+    /// 调对话模型提炼记忆草稿。
+    async fn extract_memories(
+        &self,
+        config: &Config,
+        transcript: &str,
+        existing: &[MemoryRecord],
+    ) -> Result<Vec<opensay_core::insight::MemoryDraft>, CoachError> {
+        let endpoint = config.model.chat_endpoint();
+        let api_key = Self::api_key(&endpoint);
+        let system = memory_extract_system_prompt(config.app.ui_language);
+        let user = memory_extract_user_message(transcript, existing);
+        json_with_retry(
+            &self.model,
+            &endpoint,
+            api_key.as_deref(),
+            &system,
+            &user,
+            RetryPolicy::default(),
+            |raw| {
+                parse_memory_drafts(raw).map_err(|e| opensay_model::ModelError::Truncated {
+                    detail: format!("记忆提取结果解析失败：{e}"),
+                    hint_max_tokens: None,
+                })
+            },
+        )
+        .await
+        .map_err(CoachError::from)
+    }
+
+    pub async fn list_memories(&self) -> Result<Vec<MemoryRecord>, CoachError> {
+        self.coach.list_memories().await
+    }
+
+    /// 写一条记忆：有 id 是编辑，没有 id 是新增（手动维护与自动提取共用）。
+    pub async fn save_memory(
+        &self,
+        id: Option<String>,
+        content: String,
+        kind: String,
+    ) -> Result<MemoryRecord, CoachError> {
+        self.coach.put_memory(id, content, kind).await
+    }
+
+    pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {
+        self.coach.delete_memory(id).await
     }
 
     pub async fn set_session_pinned(
@@ -346,12 +436,14 @@ impl CoachService {
         let endpoint = config.model.chat_endpoint();
         let api_key = Self::api_key(&endpoint);
         let rubric = &config.correction.rubric;
+        let memory = self.memory_context(config).await;
         let system = coach_turn_system_prompt(
             rubric,
             Self::persona(config),
             Self::role(config),
             config.app.language,
             config.app.ui_language,
+            memory.as_deref(),
         );
         let user = coach_turn_user_message(topic, answer, recent);
 
@@ -558,8 +650,9 @@ impl CoachService {
         let endpoint = config.model.chat_endpoint();
         let api_key = Self::api_key(&endpoint);
 
+        let memory = self.memory_context(config).await;
         let mut messages = Vec::with_capacity(history.len() + 1);
-        messages.push(ChatMessage::system(Self::chat_system(config, mode)));
+        messages.push(ChatMessage::system(Self::chat_system(config, mode, memory.as_deref())));
         messages.extend(history);
 
         let first = self
@@ -624,7 +717,9 @@ impl CoachService {
     }
 
     /// 对话 system prompt：陪练/自由用「只说目标语言」，翻译用「用户说母语、你说目标语言」。
-    fn chat_system(config: &Config, mode: SessionMode) -> String {
+    ///
+    /// 记忆只进对话链路：翻译是工具性任务，从里面提炼不出也用不上用户档案。
+    fn chat_system(config: &Config, mode: SessionMode, memory: Option<&str>) -> String {
         if mode.needs_translation() {
             translate_chat_system_prompt(
                 Self::persona(config),
@@ -637,8 +732,21 @@ impl CoachService {
                 Self::persona(config),
                 Self::role(config),
                 config.app.language,
+                memory,
             )
         }
+    }
+
+    /// 用户档案记忆注入段：开关关闭或一条记忆都没有时返回 `None`。
+    ///
+    /// 只在对话链路调用（chat / coach_turn / boost）——打分、翻译、查词
+    /// 一律不注入，评分公平性与工具任务的确定性不受档案影响。
+    async fn memory_context(&self, config: &Config) -> Option<String> {
+        if !config.app.user_profile.memory_enabled {
+            return None;
+        }
+        let memories = self.coach.list_memories().await.ok()?;
+        memory_block(&memories)
     }
 
     /// 把一句母语翻成目标语言（翻译模式里贴在用户气泡下的那一行）。
@@ -791,11 +899,13 @@ impl CoachService {
             "开始生成更优表达并续聊"
         );
 
+        let memory = self.memory_context(config).await;
         let mut messages = Vec::with_capacity(history.len() + 2);
         messages.push(ChatMessage::system(boost_paired_system_prompt(
             Self::persona(config),
             Self::role(config),
             config.app.language,
+            memory.as_deref(),
         )));
         messages.extend(history);
         messages.push(ChatMessage::user(boost_paired_user_message(text)));

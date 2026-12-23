@@ -6,11 +6,12 @@
 //! - 时间戳统一用 Unix 毫秒，避免时区问题。
 
 use opensay_core::{
-    Language, MessageRecord, PersistedTurn, PracticeState, RepoError, RoleId, ScoreRecord, Session,
-    SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord, TurnWrite, UiLanguage,
-    Verdict,
+    Language, MemoryRecord, MessageRecord, PendingMemory, PersistedTurn, PracticeState, RepoError,
+    RoleId, ScoreRecord, Session, SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord,
+    TurnWrite, UiLanguage, Verdict,
 };
 use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS sessions (
@@ -59,6 +60,19 @@ CREATE TABLE IF NOT EXISTS scores (
 CREATE INDEX IF NOT EXISTS idx_turns_session ON turns(session_id);
 CREATE INDEX IF NOT EXISTS idx_scores_turn   ON scores(turn_id);
 CREATE INDEX IF NOT EXISTS idx_scores_total  ON scores(total);
+
+CREATE TABLE IF NOT EXISTS user_memories (
+  id         TEXT PRIMARY KEY,
+  content    TEXT NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'fact',
+  updated_at INTEGER NOT NULL
+);
+
+-- 记忆提取进度：一个轮次扫过一次，轮次删除时级联清理。
+CREATE TABLE IF NOT EXISTS memory_scan (
+  turn_id    TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
+  scanned_at INTEGER NOT NULL
+);
 "#;
 
 pub struct SqliteRepo {
@@ -809,6 +823,122 @@ impl SessionRepo for SqliteRepo {
         rows.into_iter().map(RawTurn::into_record).collect()
     }
 
+    fn list_memories(&self) -> Result<Vec<MemoryRecord>, RepoError> {
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT id, content, kind, updated_at
+                 FROM user_memories
+                 ORDER BY updated_at DESC",
+            )
+            .map_err(backend)?;
+        let rows = stmt
+            .query_map([], |row| {
+                Ok(MemoryRecord {
+                    id: row.get(0)?,
+                    content: row.get(1)?,
+                    kind: row.get(2)?,
+                    updated_at: row.get(3)?,
+                })
+            })
+            .map_err(backend)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(backend)?;
+        Ok(rows)
+    }
+
+    fn add_memory(&mut self, content: &str, kind: &str, at: i64) -> Result<MemoryRecord, RepoError> {
+        static SEQ: AtomicU64 = AtomicU64::new(0);
+        let seq = SEQ.fetch_add(1, Ordering::Relaxed);
+        let id = format!("mem_{at}_{seq}");
+        self.conn
+            .execute(
+                "INSERT INTO user_memories (id, content, kind, updated_at) VALUES (?1, ?2, ?3, ?4)",
+                params![&id, content, kind, at],
+            )
+            .map_err(backend)?;
+        Ok(MemoryRecord {
+            id,
+            content: content.to_string(),
+            kind: kind.to_string(),
+            updated_at: at,
+        })
+    }
+
+    fn put_memory(
+        &mut self,
+        id: &str,
+        content: &str,
+        kind: &str,
+        at: i64,
+    ) -> Result<MemoryRecord, RepoError> {
+        self.conn
+            .execute(
+                "INSERT INTO user_memories (id, content, kind, updated_at)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(id) DO UPDATE SET content = ?2, kind = ?3, updated_at = ?4",
+                params![&id, content, kind, at],
+            )
+            .map_err(backend)?;
+        Ok(MemoryRecord {
+            id: id.to_string(),
+            content: content.to_string(),
+            kind: kind.to_string(),
+            updated_at: at,
+        })
+    }
+
+    fn delete_memory(&mut self, id: &str) -> Result<bool, RepoError> {
+        let n = self
+            .conn
+            .execute("DELETE FROM user_memories WHERE id = ?1", params![&id])
+            .map_err(backend)?;
+        Ok(n > 0)
+    }
+
+    fn list_unscanned_turns(&self, limit: usize) -> Result<Vec<PendingMemory>, RepoError> {
+        // 只要“有用户原话 + 对方接话”的轮次；翻译轮（有译文消息）跳过，
+        // 那是工具性任务，提炼不出「关于用户」的口语档案。
+        let mut stmt = self
+            .conn
+            .prepare(
+                "SELECT t.id,
+                        (SELECT m.content FROM messages m WHERE m.turn_id = t.id AND m.role = 'user' ORDER BY m.created_at DESC LIMIT 1)
+                          || '\n' ||
+                        (SELECT m.content FROM messages m WHERE m.turn_id = t.id AND m.role = 'assistant' ORDER BY m.created_at ASC LIMIT 1)
+                 FROM turns t
+                 WHERE NOT EXISTS (SELECT 1 FROM memory_scan s WHERE s.turn_id = t.id)
+                   AND EXISTS (SELECT 1 FROM messages mu WHERE mu.turn_id = t.id AND mu.role = 'user')
+                   AND EXISTS (SELECT 1 FROM messages ma WHERE ma.turn_id = t.id AND ma.role = 'assistant')
+                   AND NOT EXISTS (SELECT 1 FROM messages mt WHERE mt.turn_id = t.id AND mt.role = 'translation')
+                 ORDER BY t.created_at ASC
+                 LIMIT ?1",
+            )
+            .map_err(backend)?;
+        let rows = stmt
+            .query_map(params![limit as i64], |row| {
+                Ok(PendingMemory {
+                    turn_id: row.get(0)?,
+                    transcript: row.get(1)?,
+                })
+            })
+            .map_err(backend)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(backend)?;
+        Ok(rows)
+    }
+
+    fn mark_memory_scanned(&mut self, turn_id: &str, at: i64) -> Result<(), RepoError> {
+        self.conn
+            .execute(
+                "INSERT INTO memory_scan (turn_id, scanned_at) VALUES (?1, ?2)
+                 ON CONFLICT(turn_id) DO NOTHING",
+                params![&turn_id, at],
+            )
+            .map_err(backend)?;
+        Ok(())
+    }
+
     fn list_sessions(
         &self,
         limit: usize,
@@ -919,5 +1049,90 @@ impl SessionRepo for SqliteRepo {
             .map_err(backend)?;
         tx.commit().map_err(backend)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod memory_tests {
+    use super::*;
+    use opensay_core::{SessionFilter, SessionMode, SessionRepo, SessionSort};
+
+    fn repo() -> SqliteRepo {
+        SqliteRepo::open(":memory:").expect("内存库")
+    }
+
+    /// 造一个「用户一句 + 对方接话」的完整轮次，返回轮次 id。
+    fn turn_with_dialogue(repo: &mut SqliteRepo, user: &str, assistant: &str, at: i64) -> String {
+        let session = repo
+            .create_session("picnic", "1.0.0", at, None, SessionMode::Coach, Language::En, UiLanguage::ZhCn)
+            .expect("建会话");
+        let turn = repo.create_turn(&session.id, 1, "weekend?", at).expect("建轮次");
+        repo.append_message(&MessageRecord {
+            id: format!("m1_{at}"),
+            turn_id: turn.id.clone(),
+            role: "user".into(),
+            content: user.into(),
+            created_at: at,
+        })
+        .expect("写用户消息");
+        repo.append_message(&MessageRecord {
+            id: format!("m2_{at}"),
+            turn_id: turn.id.clone(),
+            role: "assistant".into(),
+            content: assistant.into(),
+            created_at: at + 1,
+        })
+        .expect("写接话");
+        turn.id
+    }
+
+    #[test]
+    fn memory_crud_roundtrip() {
+        let mut repo = repo();
+        let added = repo.add_memory("备考雅思口语", "goal", 100).expect("新增");
+        assert_eq!(added.content, "备考雅思口语");
+        assert_eq!(added.kind, "goal");
+
+        let edited = repo.put_memory(&added.id, "想和外籍同事流利聊天", "goal", 200).expect("编辑");
+        assert_eq!(edited.content, "想和外籍同事流利聊天");
+        let list = repo.list_memories().expect("列表");
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].content, "想和外籍同事流利聊天");
+
+        assert!(repo.delete_memory(&added.id).expect("删除"));
+        assert!(!repo.delete_memory(&added.id).expect("重复删返回 false"));
+        assert!(repo.list_memories().expect("列表").is_empty());
+    }
+
+    #[test]
+    fn unscanned_turns_only_once_and_skip_translations() {
+        let mut repo = repo();
+        let turn = turn_with_dialogue(&mut repo, "Last weekend I go to park.", "Nice! What did you see?", 100);
+        // 翻译轮：挂了译文消息，不参与记忆提取。
+        let turn_t = turn_with_dialogue(&mut repo, "今天下雨了", "", 200);
+        repo.append_message(&MessageRecord {
+            id: "mt1".into(),
+            turn_id: turn_t.clone(),
+            role: "translation".into(),
+            content: "It's raining today.".into(),
+            created_at: 201,
+        })
+        .expect("写译文");
+
+        let pending = repo.list_unscanned_turns(10).expect("扫描");
+        assert_eq!(pending.len(), 1, "只扫陪练轮");
+        assert_eq!(pending[0].turn_id, turn);
+        assert!(pending[0].transcript.contains("park"));
+
+        repo.mark_memory_scanned(&pending[0].turn_id, 300).expect("标记");
+        assert!(repo.list_unscanned_turns(10).expect("再扫").is_empty(), "标记后不再出现");
+    }
+
+    #[test]
+    fn sessions_list_still_works() {
+        let mut repo = repo();
+        turn_with_dialogue(&mut repo, "hi", "hello!", 100);
+        let sessions = repo.list_sessions(10, SessionSort::Recent, SessionFilter::All).expect("列表");
+        assert_eq!(sessions.len(), 1);
     }
 }

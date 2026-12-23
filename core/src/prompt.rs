@@ -6,6 +6,7 @@
 use crate::config::{Language, Persona, Rubric, UiLanguage};
 use crate::roles::RoleId;
 use crate::ScoreReport;
+use crate::session::MemoryRecord;
 
 /// 提示词版本。打分口径变化时递增。
 pub const PROMPT_VERSION: &str = "v9";
@@ -132,6 +133,7 @@ pub fn coach_turn_system_prompt(
     role: Option<RoleId>,
     language: Language,
     comment_language: UiLanguage,
+    memory: Option<&str>,
 ) -> String {
     let role = role.unwrap_or_else(crate::roles::default_role);
     let voice = crate::roles::persona_for(language, role);
@@ -159,6 +161,9 @@ pub fn coach_turn_system_prompt(
     let coach = language.label_zh();
     let comment = comment_language.label_zh();
     let (band, bar) = language_bands(language);
+    let memory_block = memory
+        .map(|m| format!("关于学习者的档案：\n{m}\n"))
+        .unwrap_or_default();
 
     format!(
         "你要一次完成两件事：先给学习者的这句{coach}打分，再以你的角色身份用{coach}接话。\n\n\
@@ -174,7 +179,7 @@ pub fn coach_turn_system_prompt(
          2. 分数必须反映真实水平，不要一律给高分；\n\
          3. scores 按上面维度的列出顺序给出整数分数，有几个维度就给几个分数；\n\
          4. comment 只用一句{comment}写最值得改的地方，不要逐维度点评。\n\n\
-         第二件事——接话。以你的角色身份，用{coach}对这一句直接回应：\n\
+{memory_block}         第二件事——接话。以你的角色身份，用{coach}对这一句直接回应：\n\
          - 像正常对话一样往下聊，不要复述分数、不要念维度名、不要提 upgrade；\n\
          - 顺着语境自然提出一个问题，引导学习者继续说下去；\n\
          - 你自己只讲{coach}，绝不说别的语言。\n\n\
@@ -191,6 +196,72 @@ pub fn coach_turn_user_message(prompt: &str, answer: &str, recent: &str) -> Stri
     let recent = recent.trim();
     if !recent.is_empty() {
         message.push_str(&format!("\n\n最近的对话（帮你顺着语境接话）：\n{recent}"));
+    }
+    message
+}
+
+/// 把用户档案记忆拼成注入段：仅供接话参考，打分不受影响。
+///
+/// 没有记忆时返回 `None`，提示词保持原样——空段落只会浪费 token 还稀释指令。
+pub fn memory_block(memories: &[MemoryRecord]) -> Option<String> {
+    let items: Vec<&MemoryRecord> = memories.iter().filter(|m| !m.content.trim().is_empty()).collect();
+    if items.is_empty() {
+        return None;
+    }
+    let list = items
+        .iter()
+        .map(|m| format!("- [{}] {}", m.kind, m.content.trim()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Some(format!(
+        "关于学习者的长期档案（来自以往的对话记录）：\n{list}\n\
+         这份档案**只用于接话**：让你更懂学习者、接话更贴合他的生活与目标。\
+         打分必须完全不受档案影响，仍按同一把标尺只看这一句。接话时不要背诵、\
+         不要复述档案内容，除非对话自然聊到相关话题。"
+    ))
+}
+
+/// AI 记录维护：从一段对话里提炼「关于用户」的可复用事实。
+///
+/// 输出 JSON 数组，每条 `kind` 从枚举里选——分类让注入段更可扫读，
+/// 也让未来的清理策略能按类目处理。
+pub fn memory_extract_system_prompt(native: UiLanguage) -> String {
+    let native = native.label_zh();
+    format!(
+        "你是用户口语档案的记录员。给你一段用户与陪练角色的对话，请提炼「关于用户本人」的、\
+         对以后的陪练有用的可复用事实。\n\n\
+         提什么：\n\
+         - goal：学习目标（备考雅思口语、能和外籍同事聊天……）；\n\
+         - habit：练习习惯（喜欢聊哪些话题、什么时段练）；\n\
+         - interest：兴趣话题（他聊起来眼睛发亮的东西）；\n\
+         - preference：交流偏好（希望老师怎么纠正他、称呼）；\n\
+         - weakness：反复出现的弱点（某类时态、某个音、总是回避某类句型）；\n\
+         - fact：其他有用的背景（职业、常用场景）。\n\n\
+         不提什么：\n\
+         - 对话里一次性的内容（这顿吃了什么、天气怎么样）；\n\
+         - 陪练角色说的话；\n\
+         - 对用户具体某一句的评价（那是打分的事，档案只记长期有用的）。\n\n\
+         要求：\n\
+         - 每条一句话，用{native}写，写「用户是谁/怎么样」，不写「用户说了什么句子」；\n\
+         - 最多提炼 3 条；没有值得记的就返回空数组；\n\
+         - 只输出 JSON 数组，不要 Markdown 代码块、不要解释。\n\
+         输出格式：\n\
+         [{{\"kind\":\"goal|habit|interest|preference|weakness|fact\",\"content\":\"<一句话>\"}}]"
+    )
+}
+
+/// 记忆提取的 user message：待提炼的对话 + 现有档案（避免重复记账）。
+pub fn memory_extract_user_message(transcript: &str, existing: &[MemoryRecord]) -> String {
+    let mut message = format!("对话记录：\n{transcript}");
+    if !existing.is_empty() {
+        let list = existing
+            .iter()
+            .map(|m| format!("- [{}] {}", m.kind, m.content.trim()))
+            .collect::<Vec<_>>()
+            .join("\n");
+        message.push_str(&format!(
+            "\n\n用户档案里已有的记录（已在档案里的不要再重复输出）：\n{list}"
+        ));
     }
     message
 }
@@ -429,6 +500,7 @@ pub fn boost_paired_system_prompt(
     persona: Persona,
     role: Option<RoleId>,
     language: Language,
+    memory: Option<&str>,
 ) -> String {
     let role = role.unwrap_or_else(crate::roles::default_role);
     let voice = crate::roles::persona_for(language, role);
@@ -441,9 +513,12 @@ pub fn boost_paired_system_prompt(
     };
 
     let coach = language.label_zh();
+    let memory_block = memory
+        .map(|m| format!("\n{m}\n"))
+        .unwrap_or_default();
+
     format!(
-        "{voice}\n{strict}\n\
-         你在「助力模式」里陪学习者聊天。每收到学习者的一句话，一次返回两样东西：\n\
+        "{voice}\n{strict}\n{memory_block}         你在「助力模式」里陪学习者聊天。每收到学习者的一句话，一次返回两样东西：\n\
          1. upgrade：把学习者这句话改写成更高级、更地道的{coach}表达——保留原意，用更准确的词汇\
          与更自然的句式，语法必须完全正确，能直接照着用；若原句已经很地道，就给出一个更丰富或更正式的等价说法；\n\
          2. reply：以你的角色身份用{coach}直接接话续聊，自然地回应对方，并可以根据语境提出一个问题，引导对话继续。\n\
@@ -583,7 +658,12 @@ pub fn language_retry_hint(language: Language) -> String {
 ///
 /// 角色的 `persona` 是目标语言，收尾的约束句是英文：拼在一起既定了「谁在说」，
 /// 也定了「只能用什么语言说」。
-pub fn chat_system_prompt(persona: Persona, role: Option<RoleId>, language: Language) -> String {
+pub fn chat_system_prompt(
+    persona: Persona,
+    role: Option<RoleId>,
+    language: Language,
+    memory: Option<&str>,
+) -> String {
     let role = role.unwrap_or_else(crate::roles::default_role);
     let voice = crate::roles::persona_for(language, role);
 
@@ -594,9 +674,14 @@ pub fn chat_system_prompt(persona: Persona, role: Option<RoleId>, language: Lang
         Persona::Strict => "Keep the tone precise; you may point out problems directly.",
     };
 
+    let memory_block = memory
+        .map(|m| format!("\n\n{m}\n"))
+        .unwrap_or_default();
+
     format!(
-        "{voice}\n{strict}\nDo not correct grammar inside the conversation—scoring handles that.\n{}",
-        language_rule(language)
+        "{voice}\n{strict}\nDo not correct grammar inside the conversation—scoring handles that.\n{}{}",
+        language_rule(language),
+        memory_block
     )
 }
 
@@ -750,6 +835,53 @@ pub fn follow_up_question(reply: &str) -> Option<String> {
     None
 }
 
+
+#[cfg(test)]
+mod memory_prompt_tests {
+    use super::*;
+
+    #[test]
+    fn memory_block_empty_is_none() {
+        assert!(memory_block(&[]).is_none());
+        let blank = MemoryRecord {
+            id: "m1".into(),
+            content: "   ".into(),
+            kind: "fact".into(),
+            updated_at: 0,
+        };
+        assert!(memory_block(&[blank]).is_none(), "空白内容不算记忆");
+    }
+
+    #[test]
+    fn memory_block_marks_scoring_boundary() {
+        let m = MemoryRecord {
+            id: "m1".into(),
+            content: "备考雅思口语".into(),
+            kind: "goal".into(),
+            updated_at: 0,
+        };
+        let block = memory_block(&[m]).expect("有记忆");
+        assert!(block.contains("备考雅思口语"));
+        assert!(block.contains("打分必须完全不受档案影响"), "边界约束必须写进提示词");
+    }
+
+    #[test]
+    fn extract_user_message_lists_existing_memories() {
+        let m = MemoryRecord {
+            id: "m1".into(),
+            content: "喜欢聊周末话题".into(),
+            kind: "interest".into(),
+            updated_at: 0,
+        };
+        let msg = memory_extract_user_message("user: hi\nassistant: hello", &[m]);
+        assert!(msg.contains("hi"));
+        assert!(msg.contains("喜欢聊周末话题"));
+        assert!(msg.contains("不要再重复输出"));
+        let empty = memory_extract_user_message("user: hi", &[]);
+        assert!(!empty.contains("已有的记录"), "没有记忆时不带这段");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -856,14 +988,14 @@ mod tests {
     }
 
     fn chat(language: Language, role: Option<RoleId>) -> String {
-        chat_system_prompt(Persona::Encouraging, role, language)
+        chat_system_prompt(Persona::Encouraging, role, language, None)
     }
 
     #[test]
     fn chat_prompt_differs_by_persona() {
         assert_ne!(
-            chat_system_prompt(Persona::Encouraging, None, Language::En),
-            chat_system_prompt(Persona::Strict, None, Language::En)
+            chat_system_prompt(Persona::Encouraging, None, Language::En, None),
+            chat_system_prompt(Persona::Strict, None, Language::En, None)
         );
     }
 
@@ -1056,11 +1188,12 @@ mod tests {
     #[test]
     fn chat_prompt_defaults_to_the_teacher() {
         assert_eq!(
-            chat_system_prompt(Persona::Encouraging, None, Language::En),
+            chat_system_prompt(Persona::Encouraging, None, Language::En, None),
             chat_system_prompt(
                 Persona::Encouraging,
                 Some(crate::roles::default_role()),
-                Language::En
+                Language::En,
+                None
             )
         );
     }

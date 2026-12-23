@@ -27,9 +27,9 @@ import { announce, errorMessage, system } from './messages';
 export const USER_NAME_MAX = 24;
 
 /**
- * 用户显示名：配置里用户自己改的名字优先，空/缺省时用内置默认「阿吒」。
+ * 用户显示名：配置里用户自己改的名字优先，空/缺省时用内置默认「阿叩」。
  *
- * 阿吒是用户本人的形象：这里读到的就是「你是谁」，改名后侧栏、
+ * 阿叩是用户本人的形象：这里读到的就是「你是谁」，改名后侧栏、
  * 设置里的成长卡同步生效（走 refreshProfileBlocks）。
  */
 export function userName(): string {
@@ -330,8 +330,8 @@ export function bindNameEdit(host: HTMLElement): void {
 /**
  * 就地编辑用户显示名。
  *
- * 阿吒是用户本人，名字理应由用户自己维护：点击侧栏名牌变输入框，
- * Enter/失焦提交（空值恢复默认「阿吒」），Esc 还原。保存走独立的
+ * 阿叩是用户本人，名字理应由用户自己维护：点击侧栏名牌变输入框，
+ * Enter/失焦提交（空值恢复默认「阿叩」），Esc 还原。保存走独立的
  * save_user_profile 小命令，不碰设置面板的整包草稿。
  */
 function startNameEdit(block: HTMLElement, name: HTMLElement): void {

@@ -8,10 +8,10 @@
 
 use opensay_core::{
     is_released, state_after_score, CoachError, ExportFormat, Language, MachineSnapshot,
-    MessageRecord, PendingTurn, PracticeAction, PracticeMachine, PracticeState, RoleId,
-    ScoreRecord, ScoreReport, ScoreWrite, Session, SessionExport, SessionFilter, SessionHistory,
-    SessionMode, SessionRepo, SessionSort, SessionSpec, Thresholds, Transition, TurnRecord,
-    TurnSpec, TurnWrite, UiLanguage,
+    MemoryRecord, MessageRecord, PendingMemory, PendingTurn, PracticeAction, PracticeMachine,
+    PracticeState, RoleId, ScoreRecord, ScoreReport, ScoreWrite, Session, SessionExport,
+    SessionFilter, SessionHistory, SessionMode, SessionRepo, SessionSort, SessionSpec, Thresholds,
+    Transition, TurnRecord, TurnSpec, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
@@ -126,6 +126,30 @@ pub enum CoachCommand {
     /// 换陪练对象：当前会话的记录同步跟着换。
     SetRole {
         role: Option<RoleId>,
+        reply: Reply<()>,
+    },
+    /// 全部用户档案记忆（AI 记录维护）。
+    ListMemories {
+        reply: Reply<Vec<MemoryRecord>>,
+    },
+    /// 写一条记忆：有 id 是编辑，没有 id 是新增。
+    PutMemory {
+        id: Option<String>,
+        content: String,
+        kind: String,
+        reply: Reply<MemoryRecord>,
+    },
+    DeleteMemory {
+        id: String,
+        reply: Reply<bool>,
+    },
+    /// 还没被记忆提取扫过的轮次。
+    ListUnscannedTurns {
+        limit: usize,
+        reply: Reply<Vec<PendingMemory>>,
+    },
+    MarkMemoryScanned {
+        turn_id: String,
         reply: Reply<()>,
     },
     Restore {
@@ -274,6 +298,26 @@ impl CoachActor {
             }
             CoachCommand::SetRole { role, reply } => {
                 let _ = reply.send(self.set_role(role));
+            }
+            CoachCommand::ListMemories { reply } => {
+                let _ = reply.send(self.list_memories());
+            }
+            CoachCommand::PutMemory {
+                id,
+                content,
+                kind,
+                reply,
+            } => {
+                let _ = reply.send(self.put_memory(id.as_deref(), &content, &kind));
+            }
+            CoachCommand::DeleteMemory { id, reply } => {
+                let _ = reply.send(self.delete_memory(&id));
+            }
+            CoachCommand::ListUnscannedTurns { limit, reply } => {
+                let _ = reply.send(self.list_unscanned_turns(limit));
+            }
+            CoachCommand::MarkMemoryScanned { turn_id, reply } => {
+                let _ = reply.send(self.mark_memory_scanned(&turn_id));
             }
             CoachCommand::Restore { session_id, reply } => {
                 let _ = reply.send(self.restore(&session_id));
@@ -691,6 +735,44 @@ impl CoachActor {
         Ok(())
     }
 
+    // ----- AI 记录维护（用户档案记忆） -----
+
+    fn list_memories(&self) -> Result<Vec<MemoryRecord>, CoachError> {
+        Ok(self.repo.list_memories()?)
+    }
+
+    /// 写一条记忆：有 id 是编辑，没有 id 是新增。内容与分类都 trim，空内容拒绝。
+    fn put_memory(
+        &mut self,
+        id: Option<&str>,
+        content: &str,
+        kind: &str,
+    ) -> Result<MemoryRecord, CoachError> {
+        let content = content.trim();
+        if content.is_empty() {
+            return Err(CoachError::Internal("记忆内容不能为空".to_string()));
+        }
+        let kind = kind.trim();
+        let kind = if kind.is_empty() { "fact" } else { kind };
+        let now = now_millis();
+        Ok(match id {
+            Some(id) => self.repo.put_memory(id, content, kind, now)?,
+            None => self.repo.add_memory(content, kind, now)?,
+        })
+    }
+
+    fn delete_memory(&mut self, id: &str) -> Result<bool, CoachError> {
+        Ok(self.repo.delete_memory(id)?)
+    }
+
+    fn list_unscanned_turns(&self, limit: usize) -> Result<Vec<PendingMemory>, CoachError> {
+        Ok(self.repo.list_unscanned_turns(limit)?)
+    }
+
+    fn mark_memory_scanned(&mut self, turn_id: &str) -> Result<(), CoachError> {
+        Ok(self.repo.mark_memory_scanned(turn_id, now_millis())?)
+    }
+
     fn rename_session(&mut self, session_id: &str, topic: &str) -> Result<Session, CoachError> {
         let topic = topic.trim();
         if topic.is_empty() {
@@ -1003,6 +1085,39 @@ impl CoachHandle {
 
     pub async fn set_role(&self, role: Option<RoleId>) -> Result<(), CoachError> {
         self.call(|reply| CoachCommand::SetRole { role, reply })
+            .await
+    }
+
+    pub async fn list_memories(&self) -> Result<Vec<MemoryRecord>, CoachError> {
+        self.call(|reply| CoachCommand::ListMemories { reply }).await
+    }
+
+    pub async fn put_memory(
+        &self,
+        id: Option<String>,
+        content: String,
+        kind: String,
+    ) -> Result<MemoryRecord, CoachError> {
+        self.call(|reply| CoachCommand::PutMemory {
+            id,
+            content,
+            kind,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {
+        self.call(|reply| CoachCommand::DeleteMemory { id, reply }).await
+    }
+
+    pub async fn list_unscanned_turns(&self, limit: usize) -> Result<Vec<PendingMemory>, CoachError> {
+        self.call(|reply| CoachCommand::ListUnscannedTurns { limit, reply })
+            .await
+    }
+
+    pub async fn mark_memory_scanned(&self, turn_id: String) -> Result<(), CoachError> {
+        self.call(|reply| CoachCommand::MarkMemoryScanned { turn_id, reply })
             .await
     }
 

@@ -161,6 +161,39 @@ pub fn parse_boost_reply(raw: &str) -> Result<BoostReply, InsightError> {
     })
 }
 
+/// 记忆提取结果里的一条草稿：分类 + 一句话事实。
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemoryDraft {
+    pub kind: String,
+    pub content: String,
+}
+
+/// 解析记忆提取结果：JSON 数组，每条 {kind, content}。
+///
+/// 空数组是合法结果（没有值得记的）；非法条目跳过而不是整体失败——
+/// 提取是后台静默任务，宁缺毋滥。
+pub fn parse_memory_drafts(raw: &str) -> Result<Vec<MemoryDraft>, InsightError> {
+    let value = parse_json(raw)?;
+    let Some(arr) = value.as_array() else {
+        return Err(InsightError::Empty);
+    };
+    const KINDS: [&str; 6] = ["goal", "habit", "interest", "preference", "weakness", "fact"];
+    Ok(arr
+        .iter()
+        .filter_map(|item| {
+            let obj = item.as_object()?;
+            let kind = pick_str(obj, &["kind", "type", "category"])?.trim().to_lowercase();
+            let content = pick_str(obj, &["content", "fact", "memory", "text"])?.trim().to_string();
+            if content.is_empty() || content.chars().count() > 120 {
+                return None;
+            }
+            let kind = if KINDS.contains(&kind.as_str()) { kind } else { "fact".into() };
+            Some(MemoryDraft { kind, content })
+        })
+        .take(5)
+        .collect())
+}
+
 /// 解析翻译模式的一次调用结果。
 pub fn parse_translate_reply(raw: &str) -> Result<TranslateReply, InsightError> {
     let value = parse_json(raw)?;

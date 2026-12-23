@@ -37,6 +37,7 @@ import {
 import { openSettings } from './settings';
 import { renderGoal, renderHeader, updateSendState, showChatView } from './shell';
 import { backfillScores } from './grading';
+import { backfillMemories } from './memory';
 import { ACTIVE_KEY, refreshSessions, renderSessions } from './sessions';
 import { renderTimeline } from './timeline';
 
@@ -458,8 +459,9 @@ export async function runScore(
   renderHeader();
   updateSendState();
 
-  // 对话已经结束，现在才轮到评分。不 await：它的结果只影响成长数据。
+  // 对话已经结束，现在才轮到评分与记忆提取。不 await：它们只影响后台数据。
   void backfillScores();
+  void backfillMemories();
 }
 
 export async function newSession(): Promise<void> {

@@ -19,6 +19,7 @@ import type {
 } from './types/config';
 import type {
   AsrResult,
+  BackfillMemoriesReport,
   BackfillReport,
   BoostReply,
   ChatMessage,
@@ -27,6 +28,7 @@ import type {
   LanStatus,
   LevelAssessment,
   MachineSnapshot,
+  MemoryRecord,
   ProgressOverview,
   ScoreReport,
   Session,
@@ -273,8 +275,23 @@ export const api = {
   saveUiLanguage: (uiLanguage: UiLanguage) =>
     call<Config>('save_ui_language', { uiLanguage }),
 
-  /** 用户显示名：空串表示用内置默认（阿吒）。 */
+  /** 用户显示名：空串表示用内置默认（阿叩）。 */
   saveUserProfile: (name: string) => call<Config>('save_user_profile', { name }),
+
+  // ----- AI 记录维护（用户档案记忆） -----
+
+  /** 批量提取记忆：扫没扫过的对话轮次，后台提炼「关于用户」的档案。 */
+  backfillMemories: (limit?: number) =>
+    call<BackfillMemoriesReport>('backfill_memories', { limit: limit ?? null }),
+  /** 全部记忆，按更新时间倒序。 */
+  listMemories: () => call<MemoryRecord[]>('list_memories', {}),
+  /** 写一条记忆：有 id 是编辑，没有 id 是新增。 */
+  saveMemory: (id: string | null, content: string, kind: string) =>
+    call<MemoryRecord>('save_memory', { id, content, kind }),
+  /** 删除一条记忆，返回删除后的完整列表。 */
+  deleteMemory: (id: string) => call<MemoryRecord[]>('delete_memory', { id }),
+  /** AI 记录维护开关：关闭后不再提取，也不注入对话。 */
+  setMemoryEnabled: (enabled: boolean) => call<Config>('set_memory_enabled', { enabled }),
 
   /** 目标语言：连预设评分维度与音色 locale 一起切。 */
   saveTargetLanguage: (targetLanguage: Language) =>

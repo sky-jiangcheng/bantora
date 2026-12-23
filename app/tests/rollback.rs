@@ -3,9 +3,9 @@
 
 use opensay_app::CoachHandle;
 use opensay_core::{
-    DimensionScore, Language, PersistedTurn, PracticeState, RepoError, RoleId, ScoreRecord,
-    ScoreReport, Session, SessionFilter, SessionRepo, SessionSort, Thresholds, TurnRecord,
-    TurnWrite, UiLanguage,
+    DimensionScore, Language, MemoryRecord, PendingMemory, PersistedTurn, PracticeState, RepoError,
+    RoleId, ScoreRecord, ScoreReport, Session, SessionFilter, SessionRepo, SessionSort,
+    Thresholds, TurnRecord, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -130,6 +130,36 @@ impl SessionRepo for FailingRepo {
 
     fn low_score_turns(&self, _below: u8, _limit: usize) -> Result<Vec<TurnRecord>, RepoError> {
         Ok(vec![])
+    }
+
+    fn list_memories(&self) -> Result<Vec<MemoryRecord>, RepoError> {
+        Ok(vec![])
+    }
+
+    fn add_memory(&mut self, _content: &str, _kind: &str, _at: i64) -> Result<MemoryRecord, RepoError> {
+        Err(RepoError::Backend("always fails".into()))
+    }
+
+    fn put_memory(
+        &mut self,
+        _id: &str,
+        _content: &str,
+        _kind: &str,
+        _at: i64,
+    ) -> Result<MemoryRecord, RepoError> {
+        Err(RepoError::Backend("always fails".into()))
+    }
+
+    fn delete_memory(&mut self, _id: &str) -> Result<bool, RepoError> {
+        Ok(false)
+    }
+
+    fn list_unscanned_turns(&self, _limit: usize) -> Result<Vec<PendingMemory>, RepoError> {
+        Ok(vec![])
+    }
+
+    fn mark_memory_scanned(&mut self, _turn_id: &str, _at: i64) -> Result<(), RepoError> {
+        Ok(())
     }
 
     fn list_sessions(

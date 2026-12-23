@@ -48,12 +48,16 @@
         "user_profile": {
           "type": "object",
           "additionalProperties": false,
-          "description": "用户档案：阿咈就是用户本人，名字由用户自己维护。空串表示用内置默认名字。",
+          "description": "用户档案：阿叩就是用户本人，名字由用户自己维护。空串表示用内置默认名字。",
           "properties": {
             "name": {
               "type": "string",
               "maxLength": 24,
-              "description": "用户显示名；空串表示用内置默认（阿咈）。"
+              "description": "用户显示名；空串表示用内置默认（阿叩）。"
+            },
+            "memory_enabled": {
+              "type": "boolean",
+              "description": "AI 记录维护：后台从聊天记录提取「关于你」并注入陪练对话（不进打分）。缺省为 true。"
             }
           }
         }

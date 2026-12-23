@@ -39,8 +39,9 @@ pub use dictionary::{parse_word_entry, DictionaryError, WordEntry};
 pub use error::{CoachError, ErrorPayload, Retryable};
 pub use export::{export_session, session_json, session_markdown, ExportFormat, SessionExport};
 pub use insight::{
-    parse_boost_reply, parse_level_assessment, parse_session_review, parse_translate_reply,
-    BoostReply, InsightError, LevelAssessment, ReviewIssue, SessionReview, TranslateReply,
+    parse_boost_reply, parse_level_assessment, parse_memory_drafts, parse_session_review,
+    parse_translate_reply, BoostReply, InsightError, LevelAssessment, ReviewIssue, SessionReview,
+    TranslateReply,
 };
 pub use json::extract_json;
 pub use language::{
@@ -50,7 +51,8 @@ pub use prompt::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
     coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
     coach_turn_user_message, define_word_prompt, define_word_user_message, follow_up_question,
-    hint_system_prompt, hint_user_message, language_retry_hint, language_rule,
+    hint_system_prompt, hint_user_message, language_retry_hint, language_rule, memory_block,
+    memory_extract_system_prompt, memory_extract_user_message,
     level_assessment_prompt, level_assessment_user_message, passage_translation_prompt,
     passage_translation_user_message, score_system_prompt, score_user_message,
     session_review_prompt, session_review_user_message, translate_chat_rule,
@@ -69,9 +71,10 @@ pub use scoring::{
     parse_coach_turn, parse_report, CoachTurn, DimensionScore, ScoreReport, ScoringError, Verdict,
 };
 pub use session::{
-    BackfillReport, Id, MessageRecord, MistakeItem, PendingTurn, PersistedTurn, ProgressOverview,
-    ProgressScore, RepoError, ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory,
-    SessionMode, SessionRepo, SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
+    BackfillMemoriesReport, BackfillReport, Id, MemoryRecord, MessageRecord, MistakeItem,
+    PendingMemory, PendingTurn, PersistedTurn, ProgressOverview, ProgressScore, RepoError,
+    ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory, SessionMode, SessionRepo,
+    SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
 };
 pub use state::{
     is_released, state_after_score, MachineSnapshot, PracticeAction, PracticeMachine,

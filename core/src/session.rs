@@ -179,6 +179,40 @@ pub struct BackfillReport {
     pub remaining: usize,
 }
 
+/// 一条用户档案记忆：AI 从聊天记录里提炼的「关于你」的可复用事实。
+///
+/// 数据只存本地 SQLite；注入范围只限陪练对话（接话更懂你），不进打分链路，
+/// 免得“熟悉了就放水”，破坏「未经验证不宣称评分准确」的边界。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MemoryRecord {
+    pub id: Id,
+    /// 一句话事实：学习目标、常犯错误、兴趣话题、称呼偏好……
+    pub content: String,
+    /// 记忆分类：`goal` / `habit` / `interest` / `preference` / `weakness` / `fact`。
+    pub kind: String,
+    /// 最后一次修改时间（手动编辑或重建）。
+    pub updated_at: i64,
+}
+
+/// 一段还没被记忆提取扫过的对话：一个轮次的用户原话 + 对方接话。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PendingMemory {
+    pub turn_id: Id,
+    /// 该轮的对话文本，按 user → assistant 顺序拼好。
+    pub transcript: String,
+}
+
+/// 批量提取记忆的结果。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct BackfillMemoriesReport {
+    /// 本次新写入的记忆条数。
+    pub updated: usize,
+    /// 提取失败、下一轮再试的轮次数。
+    pub failed: usize,
+    /// 受批量上限限制还没轮到的轮次数。
+    pub remaining: usize,
+}
+
 /// 一条对话消息。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MessageRecord {
@@ -409,6 +443,32 @@ pub trait SessionRepo {
 
     /// 错题本：总分低于阈值的轮次，按最近打分倒序。
     fn low_score_turns(&self, below: u8, limit: usize) -> Result<Vec<TurnRecord>, RepoError>;
+
+    // ----- AI 记录维护（用户档案记忆） -----
+
+    /// 全部记忆，按更新时间倒序（新的在前）。
+    fn list_memories(&self) -> Result<Vec<MemoryRecord>, RepoError>;
+
+    /// 新增一条记忆。
+    fn add_memory(&mut self, content: &str, kind: &str, at: i64) -> Result<MemoryRecord, RepoError>;
+
+    /// 按 id 写入记忆：存在则改，不存在则建（手动编辑与自动提取共用）。
+    fn put_memory(
+        &mut self,
+        id: &str,
+        content: &str,
+        kind: &str,
+        at: i64,
+    ) -> Result<MemoryRecord, RepoError>;
+
+    /// 删除一条记忆；返回是否真的删了。
+    fn delete_memory(&mut self, id: &str) -> Result<bool, RepoError>;
+
+    /// 还没被记忆提取扫过的对话轮次，按时间正序（老的先扫）。
+    fn list_unscanned_turns(&self, limit: usize) -> Result<Vec<PendingMemory>, RepoError>;
+
+    /// 标记一个轮次已被提取过；轮次删除时级联清理。
+    fn mark_memory_scanned(&mut self, turn_id: &str, at: i64) -> Result<(), RepoError>;
 
     fn list_sessions(
         &self,

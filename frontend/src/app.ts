@@ -75,6 +75,7 @@ import {
 import { closeReview, refreshReview } from './ui/review';
 import { refreshAssessment } from './ui/assessment';
 import { catchUpScores } from './ui/grading';
+import { catchUpMemories } from './ui/memory';
 import { markAppOpen, markResay, markUseful, markFeedbackShown } from './lib/telemetry';
 import { setFeedbackHooks } from './ui/messages';
 
@@ -577,6 +578,7 @@ async function boot(): Promise<void> {
   // 旧版本（评分卡在对话链路上）留下了一批「有原话、没分数」的轮次，
   // 启动后空闲时补一次，让成长数据对上真实记录。
   catchUpScores();
+  catchUpMemories();
 }
 
 void boot();
