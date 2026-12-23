@@ -299,6 +299,21 @@ export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): voi
   fireFeedbackShown();
 }
 
+/**
+ * 作答后把反馈卡带进视野。
+ *
+ * 接话会 scrollBottom，把挂在用户气泡下的反馈卡顶到消息区上方——
+ * 「重说一遍」按钮跟着消失，用户得往回滚一屏才发现它，
+ * 「点一次就能重说」的承诺就落空了。反馈卡 + 接话通常矮于消息区，
+ * 这里把卡片顶部对齐到可视区顶部，两者就能同屏。
+ */
+export function revealResayCard(block: HTMLElement): void {
+  const box = byId('messages');
+  if (!box) return;
+  const cardTop = block.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  box.scrollTop = Math.max(0, box.scrollTop + cardTop);
+}
+
 /** 埋点钩子：由 telemetry 模块注入，避免 messages.ts 直接依赖本地存储细节。 */
 let resayHook: () => void = () => undefined;
 let usefulHook: (yes: boolean) => void = () => undefined;

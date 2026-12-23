@@ -22,6 +22,7 @@ import {
   fillTyping,
   failUpgrade,
   fillUpgradeForPractice,
+  revealResayCard,
   mountTranslation,
   mountUpgrade,
   showError,
@@ -435,9 +436,16 @@ export async function runScore(
   void api
     .coachHint(topic, text)
     .then(async (hint) => {
-      if (!hint || !hint.trim()) return;
-      addMessage('hint', hint.trim());
-      await api.recordMessage('hint', hint.trim()).catch(() => undefined);
+      if (hint && hint.trim()) {
+        addMessage('hint', hint.trim());
+        await api.recordMessage('hint', hint.trim()).catch(() => undefined);
+      }
+      // 接话、本轮提示、小译提示都会 scrollBottom，把挂在用户气泡下的
+      // 反馈卡顶出视口，「重说一遍」按钮跟着消失。等最后一条消息落定，
+      // 把反馈卡带回视野，让「最值得改的一点 + 可照说表达 + 重说按钮」可见。
+      const cards = byId('messages')?.querySelectorAll<HTMLElement>('.resay-card');
+      const lastCard = cards?.[cards.length - 1];
+      if (lastCard) revealResayCard(lastCard);
     })
     .catch(() => undefined);
 
