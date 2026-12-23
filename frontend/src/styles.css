@@ -10,6 +10,10 @@ body,
 #app {
   height: 100%;
   margin: 0;
+  /* 桌面窗口是固定视口：整页一旦能滚，外壳（含顶栏）就会跟着滚走，
+     下方露出 body 空白、右侧多出一条页面滚动条——正是「滚一下就大片空白」的成因。
+     所有需要滚动的地方都由内部容器负责（messages / panel-split-content / side-scroll 等）。 */
+  overflow: hidden;
 }
 
 body {
