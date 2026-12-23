@@ -92,6 +92,29 @@ pub async fn save_ui_language(
     Ok(config)
 }
 
+/// 保存用户显示名（「阿吒」就是用户本人，名字由用户自己维护）。
+///
+/// 空串合法：表示用内置默认名字。只改这一个字段，与 save_ui_language 同模式：
+/// 不走设置面板的整包保存，避免低频小改动碰倒别人的草稿。
+#[tauri::command]
+pub async fn save_user_profile(
+    state: State<'_, AppState>,
+    name: String,
+) -> Result<Config, ErrorPayload> {
+    let mut config = {
+        let slot = state.config.lock().map_err(lock_err)?;
+        slot.clone()
+    };
+    config.app.user_profile.name = name;
+    config.validate()?;
+    opensay_core::save_config_file(&config).map_err(CoachError::from)?;
+    {
+        let mut slot = state.config.lock().map_err(lock_err)?;
+        *slot = config.clone();
+    }
+    Ok(config)
+}
+
 /// 切目标语言：会话与当前设置不一致时，一键把练习语言对齐到会话的语言。
 ///
 /// 与 `save_ui_language` 分开：目标语言会连带换掉预设 rubric 与音色 locale，

@@ -21,6 +21,21 @@ import {
 } from '../lib/awards';
 import { ROLES, currentRole, refreshRolePickers, roleView } from './roles';
 import { thresholds, store } from '../state/store';
+import { announce, errorMessage, system } from './messages';
+
+/** 用户显示名的长度上限，与 core 的 USER_NAME_MAX 对齐（parity 检查两侧）。 */
+export const USER_NAME_MAX = 24;
+
+/**
+ * 用户显示名：配置里用户自己改的名字优先，空/缺省时用内置默认「阿吒」。
+ *
+ * 阿吒是用户本人的形象：这里读到的就是「你是谁」，改名后侧栏、
+ * 设置里的成长卡同步生效（走 refreshProfileBlocks）。
+ */
+export function userName(): string {
+  const name = store.config?.app?.user_profile?.name?.trim();
+  return name || t('profile.name');
+}
 
 /** 奖牌图标：皇冠是王冠，其余三档是奖牌。 */
 function medalIcon(tier: Exclude<MedalTier, 'none'>): string {
@@ -144,7 +159,7 @@ export function growthPanel(): HTMLElement {
 
   const main = el('div', 'growth-main');
   const head = el('div', 'growth-head');
-  head.append(el('span', 'growth-name', t('profile.name')));
+  head.append(el('span', 'growth-name', userName()));
   head.append(el('span', 'growth-level', t('profile.level', { level: String(awards.level) })));
   if (awards.best > 0) {
     head.append(el('span', 'growth-best', t('profile.best', { score: String(awards.best) })));
@@ -287,7 +302,7 @@ export function profileBlock(): HTMLElement {
   avatar.innerHTML = mascotImg('kou-avatar', 'avatar-user-img');
   const info = el('div', 'profile-info');
   const name = el('div', 'profile-name');
-  name.append(el('span', 'profile-name-text', t('profile.name')));
+  name.append(el('span', 'profile-name-text', userName()));
   name.append(el('span', 'profile-level', t('profile.level', { level: String(currentLevel()) })));
   info.append(name);
   const medals = el('div', 'profile-medals');
@@ -296,6 +311,82 @@ export function profileBlock(): HTMLElement {
   info.append(best);
   block.append(avatar, info);
   return block;
+}
+
+/**
+ * 给侧栏外壳绑上「点名字就地编辑」。外壳静态存在，只需绑一次；
+ * 提示走 aria-label，不占 title（title 是隐私提示的）。
+ */
+export function bindNameEdit(host: HTMLElement): void {
+  if (host.dataset.nameEditBound === '1') return;
+  host.dataset.nameEditBound = '1';
+  host.setAttribute('aria-label', t('profile.editName'));
+  host.addEventListener('click', () => {
+    const name = host.querySelector<HTMLElement>('.profile-name');
+    if (name) startNameEdit(host, name);
+  });
+}
+
+/**
+ * 就地编辑用户显示名。
+ *
+ * 阿吒是用户本人，名字理应由用户自己维护：点击侧栏名牌变输入框，
+ * Enter/失焦提交（空值恢复默认「阿吒」），Esc 还原。保存走独立的
+ * save_user_profile 小命令，不碰设置面板的整包草稿。
+ */
+function startNameEdit(block: HTMLElement, name: HTMLElement): void {
+  if (block.dataset.editing === '1') return;
+  const text = name.querySelector<HTMLElement>('.profile-name-text');
+  if (!text) return;
+  const current = store.config?.app?.user_profile?.name?.trim() ?? '';
+  const input = el('input', 'rename-input');
+  input.value = current;
+  input.maxLength = USER_NAME_MAX;
+  input.setAttribute('aria-label', t('profile.editName'));
+  input.placeholder = t('profile.namePlaceholder');
+  text.replaceChildren(input);
+  input.focus();
+  input.select();
+  block.dataset.editing = '1';
+
+  let done = false;
+  const finish = (save: boolean): void => {
+    if (done) return;
+    done = true;
+    delete block.dataset.editing;
+    const raw = save ? input.value.trim() : current;
+    if (!save || raw === current) {
+      refreshProfileBlocks();
+      return;
+    }
+    void api
+      .saveUserProfile(raw)
+      .then((cfg) => {
+        store.config = cfg;
+        refreshProfileBlocks();
+        announce(
+          raw
+            ? t('profile.nameSaved', { name: raw })
+            : t('profile.nameReset', { name: t('profile.name') }),
+        );
+      })
+      .catch((e: unknown) => {
+        system(t('profile.nameFailed', { msg: errorMessage(e) }));
+        refreshProfileBlocks();
+      });
+  };
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      finish(true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      finish(false);
+    }
+  });
+  input.addEventListener('click', (e) => e.stopPropagation());
+  input.addEventListener('blur', () => finish(true));
 }
 
 /**
@@ -312,6 +403,9 @@ export function refreshProfileBlocks(): void {
   // 侧栏那块是「把 profileBlock 的子节点塞进 #side-profile」，本身没有 .profile-block，
   // 早先只刷 .profile-block，于是英文界面里侧栏永远留着「阿叩」。
   const side = document.querySelector<HTMLElement>('#side-profile');
-  if (side) side.replaceChildren(...Array.from(profileBlock().childNodes));
+  if (side) {
+    side.replaceChildren(...Array.from(profileBlock().childNodes));
+    bindNameEdit(side);
+  }
   renderAwards();
 }

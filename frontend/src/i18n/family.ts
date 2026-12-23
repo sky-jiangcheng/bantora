@@ -41,6 +41,11 @@ export const familyZh: Record<string, string> = {
   'profile.name': '阿叩',
   'profile.level': 'Lv.{level}',
   'profile.best': '最高 {score} 分',
+  'profile.editName': '点击编辑你的名字',
+  'profile.namePlaceholder': '输入你的名字，留空恢复默认',
+  'profile.nameSaved': '已改名为「{name}」',
+  'profile.nameReset': '已恢复默认名字「{name}」',
+  'profile.nameFailed': '改名没保存上：{msg}',
 
   'award.crown': '通关 {count} 次',
   'award.unlock': '再通关 {need} 次解锁 {role}',
@@ -106,6 +111,11 @@ export const familyEn: Record<string, string> = {
   'profile.name': 'Kou',
   'profile.level': 'Lv.{level}',
   'profile.best': 'Best {score}',
+  'profile.editName': 'Click to edit your name',
+  'profile.namePlaceholder': 'Type your name; leave empty for the default',
+  'profile.nameSaved': 'Name updated to "{name}"',
+  'profile.nameReset': 'Name reset to the default "{name}"',
+  'profile.nameFailed': "Couldn't save the name: {msg}",
 
   'award.crown': 'Cleared {count}×',
   'award.unlock': '{need} more clears to unlock {role}',
@@ -167,6 +177,11 @@ export const familyJa: Record<string, string> = {
   'family.settings.note': '画面の登場人物にはそれぞれ役割があります。アイコンより顔で覚えるほうが早いです。',
 
   'profile.name': 'コウ',
+  'profile.editName': '名前をタップして編集',
+  'profile.namePlaceholder': '名前を入力（空でデフォルトに戻す）',
+  'profile.nameSaved': '「{name}」に変更しました',
+  'profile.nameReset': 'デフォルトの「{name}」に戻しました',
+  'profile.nameFailed': '名前を保存できませんでした：{msg}',
   'profile.level': 'Lv.{level}',
   'profile.best': '最高 {score} 点',
 
@@ -230,6 +245,11 @@ export const familyDe: Record<string, string> = {
   'family.settings.note': 'Jede Figur hat eine Aufgabe — Gesichter merkt man sich schneller als Symbole.',
 
   'profile.name': 'Kou',
+  'profile.editName': 'Klicken, um deinen Namen zu bearbeiten',
+  'profile.namePlaceholder': 'Namen eingeben; leer lassen für den Standard',
+  'profile.nameSaved': 'Name geändert zu „{name}“',
+  'profile.nameReset': 'Name auf Standard „{name}“ zurückgesetzt',
+  'profile.nameFailed': 'Name konnte nicht gespeichert werden: {msg}',
   'profile.level': 'Lv.{level}',
   'profile.best': 'Bestes {score}',
 
@@ -293,6 +313,11 @@ export const familyEs: Record<string, string> = {
   'family.settings.note': 'Cada personaje tiene su papel: las caras se recuerdan antes que los iconos.',
 
   'profile.name': 'Kou',
+  'profile.editName': 'Toca para editar tu nombre',
+  'profile.namePlaceholder': 'Escribe tu nombre; déjalo vacío para el predeterminado',
+  'profile.nameSaved': 'Nombre cambiado a «{name}»',
+  'profile.nameReset': 'Nombre restablecido al predeterminado «{name}»',
+  'profile.nameFailed': 'No se pudo guardar el nombre: {msg}',
   'profile.level': 'Lv.{level}',
   'profile.best': 'Mejor {score}',
 

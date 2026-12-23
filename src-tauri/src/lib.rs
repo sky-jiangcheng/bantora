@@ -72,6 +72,7 @@ pub fn run() {
             commands::list_roles,
             commands::set_role,
             commands::save_ui_language,
+            commands::save_user_profile,
             commands::save_target_language,
             commands::list_models,
             commands::probe_endpoint,

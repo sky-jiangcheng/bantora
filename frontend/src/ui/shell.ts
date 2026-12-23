@@ -15,7 +15,7 @@ import { t, languageName, uiLanguageName } from '../i18n';
 import { icon, setIcon } from '../icons';
 import { mascotImg } from '../mascots';
 import type { InputLang, Mode, PracticeTab, Theme, View } from '../lib/types';
-import { profileBlock, renderAwards } from './family';
+import { bindNameEdit, profileBlock, renderAwards } from './family';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
 
 export const THEME_KEY = 'opensay.theme';
@@ -547,6 +547,7 @@ function mountProfile(): void {
   const host = byId('side-profile');
   if (!host) return;
   host.replaceChildren(...Array.from(profileBlock().childNodes));
+  bindNameEdit(host);
   renderAwards();
 }
 

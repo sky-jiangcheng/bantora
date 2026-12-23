@@ -159,6 +159,11 @@ const capabilities = [
     bridge: ['config', 'saveSettings', 'configure'],
   },
   {
+    label: '我的档案',
+    tauri: ['save_user_profile'],
+    bridge: ['saveUserProfile'],
+  },
+  {
     label: 'TTS',
     tauri: ['tts_speak'],
     bridge: ['speak'],

@@ -778,6 +778,33 @@ pub struct Config {
     pub persistence: PersistenceConfig,
 }
 
+/// 用户自己的档案（「阿叩」就是用户本人）。
+///
+/// 一期只有显示名：空串表示用内置默认「阿叩」（i18n 各语言有自己的默认）。
+/// 二期会扩展形象与 AI 记录维护的开关；名字先落位，后续字段跟着加。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UserProfile {
+    /// 用户显示名。trim 后为空时用内置默认，避免出现空白名牌。
+    #[serde(default)]
+    pub name: String,
+}
+
+/// 用户显示名的长度上限。侧栏名牌只有一行，太长会挤断排版。
+pub const USER_NAME_MAX: usize = 24;
+
+impl UserProfile {
+    /// 归一化后的显示名：trim 去空白，空串表示「用默认」。
+    pub fn display_name(&self) -> &str {
+        self.name.trim()
+    }
+
+    /// 与 Default 一致时序列化时省略，老配置文件不因这个字段而变样。
+    pub fn is_default(&self) -> bool {
+        *self == UserProfile::default()
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppConfig {
@@ -797,6 +824,9 @@ pub struct AppConfig {
     /// 老师严谨、同学活泼、鹦鹉天真。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<RoleId>,
+    /// 用户档案：阿叩就是用户本人，名字由用户自己维护。
+    #[serde(default, skip_serializing_if = "UserProfile::is_default")]
+    pub user_profile: UserProfile,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1263,6 +1293,7 @@ impl Default for Config {
                 ui_language: UiLanguage::ZhCn,
                 voice_locale: None,
                 role: None,
+                user_profile: UserProfile::default(),
             },
             model: ModelConfig {
                 source: ModelSource::Local,
@@ -1369,6 +1400,14 @@ impl Config {
         // 2. 应用
         if self.app.name.trim().is_empty() {
             return Err(ConfigError::invalid("app.name", "不能为空"));
+        }
+        // 用户显示名：空合法（= 用默认「阿叩」），非空时限制长度，侧栏一行放得下。
+        let user_name = self.app.user_profile.display_name();
+        if user_name.chars().count() > USER_NAME_MAX {
+            return Err(ConfigError::invalid(
+                "app.user_profile.name",
+                format!("不能超过 {USER_NAME_MAX} 个字符"),
+            ));
         }
 
         // 3. 模型：解析出打分与对话两个端点后统一校验
@@ -1937,6 +1976,37 @@ mod tests {
     fn rejects_unknown_fields() {
         let json = r#"{"version":"1.0.0","app":{"name":"x","persona":"encouraging","language":"en"},"model":{"source":"local","base_url":"http://a","model_id":"m"},"tts":{"engine":"browser","enabled":true},"correction":{"rubric":{"dimensions":[{"name":"语法","weight":1.0}]},"thresholds":{"confirm_score":85,"auto_pass_score":90,"max_attempts":3}},"persistence":{"db_path":"~/x.db"},"unexpected":1}"#;
         assert!(Config::from_json(json).is_err());
+    }
+
+    #[test]
+    fn user_profile_defaults_for_legacy_configs() {
+        // 旧版 config.json 没有 user_profile 字段：反序列化后应得到默认值（空名字 = 显示默认「阿叩」）。
+        let json = r#"{"version":"1.0.0","app":{"name":"x","persona":"encouraging","language":"en"},"model":{"source":"local","base_url":"http://a","model_id":"m"},"tts":{"engine":"browser","enabled":true},"correction":{"rubric":{"dimensions":[{"name":"语法","weight":1.0}]},"thresholds":{"confirm_score":85,"auto_pass_score":90,"max_attempts":3}},"persistence":{"db_path":"~/x.db"}}"#;
+        let cfg = Config::from_json(json).expect("legacy config 应能反序列化");
+        assert_eq!(cfg.app.user_profile, UserProfile::default());
+        assert_eq!(cfg.app.user_profile.display_name(), "");
+        // 校验通过（空名字合法）。
+        cfg.validate().expect("默认 user_profile 应合法");
+    }
+
+    #[test]
+    fn user_profile_name_roundtrip_and_limit() {
+        let mut cfg = sample();
+        cfg.app.user_profile.name = "  小江  ".to_string();
+        assert_eq!(cfg.app.user_profile.display_name(), "小江");
+        cfg.validate().expect("正常名字应合法");
+
+        // 超长名字拒绝：边界是 USER_NAME_MAX 个字符。
+        let mut too_long = sample();
+        too_long.app.user_profile.name = "甲".repeat(USER_NAME_MAX + 1);
+        assert!(too_long.validate().is_err());
+        let mut at_limit = sample();
+        at_limit.app.user_profile.name = "甲".repeat(USER_NAME_MAX);
+        assert!(at_limit.validate().is_ok());
+
+        // 默认名字序列化时省略：老配置不因新字段变样。
+        let raw = serde_json::to_string(&sample().app).unwrap();
+        assert!(!raw.contains("user_profile"));
     }
 
     #[test]

@@ -16,6 +16,11 @@ export type ProviderId =
   | 'dashscope'
   | 'custom';
 
+export interface UserProfile {
+  /** 用户显示名；空串表示用内置默认（阿吒）。 */
+  name: string;
+}
+
 export interface AppConfig {
   name: string;
   persona: Persona;
@@ -26,6 +31,8 @@ export interface AppConfig {
   voice_locale?: string | null;
   /** 当前选择的对话对象；缺省时后端用默认角色（老师）。 */
   role?: RoleId | null;
+  /** 用户档案：阿吒就是用户本人，名字由用户自己维护；缺省时用默认。 */
+  user_profile?: UserProfile;
 }
 
 /** 对话模型覆盖：只写需要改的字段，其余继承顶层 model。 */

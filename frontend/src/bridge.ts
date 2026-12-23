@@ -273,6 +273,9 @@ export const api = {
   saveUiLanguage: (uiLanguage: UiLanguage) =>
     call<Config>('save_ui_language', { uiLanguage }),
 
+  /** 用户显示名：空串表示用内置默认（阿吒）。 */
+  saveUserProfile: (name: string) => call<Config>('save_user_profile', { name }),
+
   /** 目标语言：连预设评分维度与音色 locale 一起切。 */
   saveTargetLanguage: (targetLanguage: Language) =>
     call<Config>('save_target_language', { targetLanguage }),
