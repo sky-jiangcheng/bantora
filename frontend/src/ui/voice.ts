@@ -107,6 +107,22 @@ function startBrowserMic(): void {
   });
 }
 
+/**
+ * getUserMedia 的原生错误名对用户没有意义（"NotAllowedError: Permission denied"），
+ * 先归到我们自己的可理解文案，再作为 mic.recordFailed 的 {msg} 附上。
+ * 与 browser.ts 的 errorText 同一套 i18n key，两条识别路径口径一致。
+ */
+function recordErrorText(e: unknown): string {
+  const name = e instanceof DOMException ? e.name : (e as { name?: string } | null)?.name;
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return t('asr.permissionDenied');
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+    return t('asr.noMic');
+  }
+  return errorMessage(e);
+}
+
 async function startHttpMic(): Promise<void> {
   setMicState('starting');
   try {
@@ -115,7 +131,7 @@ async function startHttpMic(): Promise<void> {
     announce(t('mic.recording'));
   } catch (e) {
     setMicState('idle');
-    system(t('mic.recordFailed', { msg: errorMessage(e) }));
+    system(t('mic.recordFailed', { msg: recordErrorText(e) }));
   }
 }
 
