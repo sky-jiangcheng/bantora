@@ -847,7 +847,12 @@ impl SessionRepo for SqliteRepo {
         Ok(rows)
     }
 
-    fn add_memory(&mut self, content: &str, kind: &str, at: i64) -> Result<MemoryRecord, RepoError> {
+    fn add_memory(
+        &mut self,
+        content: &str,
+        kind: &str,
+        at: i64,
+    ) -> Result<MemoryRecord, RepoError> {
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let seq = SEQ.fetch_add(1, Ordering::Relaxed);
         let id = format!("mem_{at}_{seq}");
@@ -1064,9 +1069,19 @@ mod memory_tests {
     /// 造一个「用户一句 + 对方接话」的完整轮次，返回轮次 id。
     fn turn_with_dialogue(repo: &mut SqliteRepo, user: &str, assistant: &str, at: i64) -> String {
         let session = repo
-            .create_session("picnic", "1.0.0", at, None, SessionMode::Coach, Language::En, UiLanguage::ZhCn)
+            .create_session(
+                "picnic",
+                "1.0.0",
+                at,
+                None,
+                SessionMode::Coach,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
             .expect("建会话");
-        let turn = repo.create_turn(&session.id, 1, "weekend?", at).expect("建轮次");
+        let turn = repo
+            .create_turn(&session.id, 1, "weekend?", at)
+            .expect("建轮次");
         repo.append_message(&MessageRecord {
             id: format!("m1_{at}"),
             turn_id: turn.id.clone(),
@@ -1093,7 +1108,9 @@ mod memory_tests {
         assert_eq!(added.content, "备考雅思口语");
         assert_eq!(added.kind, "goal");
 
-        let edited = repo.put_memory(&added.id, "想和外籍同事流利聊天", "goal", 200).expect("编辑");
+        let edited = repo
+            .put_memory(&added.id, "想和外籍同事流利聊天", "goal", 200)
+            .expect("编辑");
         assert_eq!(edited.content, "想和外籍同事流利聊天");
         let list = repo.list_memories().expect("列表");
         assert_eq!(list.len(), 1);
@@ -1107,7 +1124,12 @@ mod memory_tests {
     #[test]
     fn unscanned_turns_only_once_and_skip_translations() {
         let mut repo = repo();
-        let turn = turn_with_dialogue(&mut repo, "Last weekend I go to park.", "Nice! What did you see?", 100);
+        let turn = turn_with_dialogue(
+            &mut repo,
+            "Last weekend I go to park.",
+            "Nice! What did you see?",
+            100,
+        );
         // 翻译轮：挂了译文消息，不参与记忆提取。
         let turn_t = turn_with_dialogue(&mut repo, "今天下雨了", "", 200);
         repo.append_message(&MessageRecord {
@@ -1124,15 +1146,21 @@ mod memory_tests {
         assert_eq!(pending[0].turn_id, turn);
         assert!(pending[0].transcript.contains("park"));
 
-        repo.mark_memory_scanned(&pending[0].turn_id, 300).expect("标记");
-        assert!(repo.list_unscanned_turns(10).expect("再扫").is_empty(), "标记后不再出现");
+        repo.mark_memory_scanned(&pending[0].turn_id, 300)
+            .expect("标记");
+        assert!(
+            repo.list_unscanned_turns(10).expect("再扫").is_empty(),
+            "标记后不再出现"
+        );
     }
 
     #[test]
     fn sessions_list_still_works() {
         let mut repo = repo();
         turn_with_dialogue(&mut repo, "hi", "hello!", 100);
-        let sessions = repo.list_sessions(10, SessionSort::Recent, SessionFilter::All).expect("列表");
+        let sessions = repo
+            .list_sessions(10, SessionSort::Recent, SessionFilter::All)
+            .expect("列表");
         assert_eq!(sessions.len(), 1);
     }
 }

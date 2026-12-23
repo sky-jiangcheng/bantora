@@ -6,21 +6,21 @@
 
 use opensay_core::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
-    coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt, memory_block,
-    memory_extract_system_prompt, memory_extract_user_message, coach_turn_user_message,
-    define_word_prompt, define_word_user_message, deviates_from_target, hint_system_prompt,
-    hint_user_message, language_retry_hint, level_assessment_prompt, level_assessment_user_message,
-    parse_boost_reply, parse_coach_turn, parse_level_assessment, parse_memory_drafts, parse_report,
-    parse_session_review, parse_translate_reply, parse_word_entry, passage_translation_prompt,
-    passage_translation_user_message, score_system_prompt, score_user_message,
-    session_review_prompt, session_review_user_message, translate_chat_system_prompt,
-    translate_paired_system_prompt, translate_paired_user_message, translation_prompt,
-    translation_user_message, writing_polish_system_prompt, writing_polish_user_message,
-    writing_translate_system_prompt, BackfillMemoriesReport, BackfillReport, BoostReply,
-    CoachError, CoachTurn, Config, Language, LevelAssessment, MachineSnapshot, MemoryRecord,
-    ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session,
-    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds,
-    TranslateReply, TurnRecord, UiLanguage, WordEntry,
+    coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
+    coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
+    hint_system_prompt, hint_user_message, language_retry_hint, level_assessment_prompt,
+    level_assessment_user_message, memory_block, memory_extract_system_prompt,
+    memory_extract_user_message, parse_boost_reply, parse_coach_turn, parse_level_assessment,
+    parse_memory_drafts, parse_report, parse_session_review, parse_translate_reply,
+    parse_word_entry, passage_translation_prompt, passage_translation_user_message,
+    score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
+    translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
+    translation_prompt, translation_user_message, writing_polish_system_prompt,
+    writing_polish_user_message, writing_translate_system_prompt, BackfillMemoriesReport,
+    BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language, LevelAssessment,
+    MachineSnapshot, MemoryRecord, ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord,
+    ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
+    SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -185,7 +185,9 @@ impl CoachService {
         report.remaining = pending.len().saturating_sub(limit);
         for item in pending.into_iter().take(limit) {
             let existing = self.coach.list_memories().await.unwrap_or_default();
-            let extracted = self.extract_memories(config, &item.transcript, &existing).await;
+            let extracted = self
+                .extract_memories(config, &item.transcript, &existing)
+                .await;
             match extracted {
                 Ok(drafts) => {
                     for draft in drafts {
@@ -652,7 +654,11 @@ impl CoachService {
 
         let memory = self.memory_context(config).await;
         let mut messages = Vec::with_capacity(history.len() + 1);
-        messages.push(ChatMessage::system(Self::chat_system(config, mode, memory.as_deref())));
+        messages.push(ChatMessage::system(Self::chat_system(
+            config,
+            mode,
+            memory.as_deref(),
+        )));
         messages.extend(history);
 
         let first = self

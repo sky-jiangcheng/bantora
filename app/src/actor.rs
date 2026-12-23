@@ -1089,7 +1089,8 @@ impl CoachHandle {
     }
 
     pub async fn list_memories(&self) -> Result<Vec<MemoryRecord>, CoachError> {
-        self.call(|reply| CoachCommand::ListMemories { reply }).await
+        self.call(|reply| CoachCommand::ListMemories { reply })
+            .await
     }
 
     pub async fn put_memory(
@@ -1108,10 +1109,14 @@ impl CoachHandle {
     }
 
     pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {
-        self.call(|reply| CoachCommand::DeleteMemory { id, reply }).await
+        self.call(|reply| CoachCommand::DeleteMemory { id, reply })
+            .await
     }
 
-    pub async fn list_unscanned_turns(&self, limit: usize) -> Result<Vec<PendingMemory>, CoachError> {
+    pub async fn list_unscanned_turns(
+        &self,
+        limit: usize,
+    ) -> Result<Vec<PendingMemory>, CoachError> {
         self.call(|reply| CoachCommand::ListUnscannedTurns { limit, reply })
             .await
     }

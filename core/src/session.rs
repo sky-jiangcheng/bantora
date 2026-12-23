@@ -450,7 +450,8 @@ pub trait SessionRepo {
     fn list_memories(&self) -> Result<Vec<MemoryRecord>, RepoError>;
 
     /// 新增一条记忆。
-    fn add_memory(&mut self, content: &str, kind: &str, at: i64) -> Result<MemoryRecord, RepoError>;
+    fn add_memory(&mut self, content: &str, kind: &str, at: i64)
+        -> Result<MemoryRecord, RepoError>;
 
     /// 按 id 写入记忆：存在则改，不存在则建（手动编辑与自动提取共用）。
     fn put_memory(

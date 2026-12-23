@@ -4,8 +4,8 @@
 use opensay_app::CoachHandle;
 use opensay_core::{
     DimensionScore, Language, MemoryRecord, PendingMemory, PersistedTurn, PracticeState, RepoError,
-    RoleId, ScoreRecord, ScoreReport, Session, SessionFilter, SessionRepo, SessionSort,
-    Thresholds, TurnRecord, TurnWrite, UiLanguage,
+    RoleId, ScoreRecord, ScoreReport, Session, SessionFilter, SessionRepo, SessionSort, Thresholds,
+    TurnRecord, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -136,7 +136,12 @@ impl SessionRepo for FailingRepo {
         Ok(vec![])
     }
 
-    fn add_memory(&mut self, _content: &str, _kind: &str, _at: i64) -> Result<MemoryRecord, RepoError> {
+    fn add_memory(
+        &mut self,
+        _content: &str,
+        _kind: &str,
+        _at: i64,
+    ) -> Result<MemoryRecord, RepoError> {
         Err(RepoError::Backend("always fails".into()))
     }
 

@@ -177,17 +177,32 @@ pub fn parse_memory_drafts(raw: &str) -> Result<Vec<MemoryDraft>, InsightError> 
     let Some(arr) = value.as_array() else {
         return Err(InsightError::Empty);
     };
-    const KINDS: [&str; 6] = ["goal", "habit", "interest", "preference", "weakness", "fact"];
+    const KINDS: [&str; 6] = [
+        "goal",
+        "habit",
+        "interest",
+        "preference",
+        "weakness",
+        "fact",
+    ];
     Ok(arr
         .iter()
         .filter_map(|item| {
             let obj = item.as_object()?;
-            let kind = pick_str(obj, &["kind", "type", "category"])?.trim().to_lowercase();
-            let content = pick_str(obj, &["content", "fact", "memory", "text"])?.trim().to_string();
+            let kind = pick_str(obj, &["kind", "type", "category"])?
+                .trim()
+                .to_lowercase();
+            let content = pick_str(obj, &["content", "fact", "memory", "text"])?
+                .trim()
+                .to_string();
             if content.is_empty() || content.chars().count() > 120 {
                 return None;
             }
-            let kind = if KINDS.contains(&kind.as_str()) { kind } else { "fact".into() };
+            let kind = if KINDS.contains(&kind.as_str()) {
+                kind
+            } else {
+                "fact".into()
+            };
             Some(MemoryDraft { kind, content })
         })
         .take(5)

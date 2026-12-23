@@ -5,8 +5,8 @@
 
 use crate::config::{Language, Persona, Rubric, UiLanguage};
 use crate::roles::RoleId;
-use crate::ScoreReport;
 use crate::session::MemoryRecord;
+use crate::ScoreReport;
 
 /// 提示词版本。打分口径变化时递增。
 pub const PROMPT_VERSION: &str = "v9";
@@ -204,7 +204,10 @@ pub fn coach_turn_user_message(prompt: &str, answer: &str, recent: &str) -> Stri
 ///
 /// 没有记忆时返回 `None`，提示词保持原样——空段落只会浪费 token 还稀释指令。
 pub fn memory_block(memories: &[MemoryRecord]) -> Option<String> {
-    let items: Vec<&MemoryRecord> = memories.iter().filter(|m| !m.content.trim().is_empty()).collect();
+    let items: Vec<&MemoryRecord> = memories
+        .iter()
+        .filter(|m| !m.content.trim().is_empty())
+        .collect();
     if items.is_empty() {
         return None;
     }
@@ -513,9 +516,7 @@ pub fn boost_paired_system_prompt(
     };
 
     let coach = language.label_zh();
-    let memory_block = memory
-        .map(|m| format!("\n{m}\n"))
-        .unwrap_or_default();
+    let memory_block = memory.map(|m| format!("\n{m}\n")).unwrap_or_default();
 
     format!(
         "{voice}\n{strict}\n{memory_block}         你在「助力模式」里陪学习者聊天。每收到学习者的一句话，一次返回两样东西：\n\
@@ -674,9 +675,7 @@ pub fn chat_system_prompt(
         Persona::Strict => "Keep the tone precise; you may point out problems directly.",
     };
 
-    let memory_block = memory
-        .map(|m| format!("\n\n{m}\n"))
-        .unwrap_or_default();
+    let memory_block = memory.map(|m| format!("\n\n{m}\n")).unwrap_or_default();
 
     format!(
         "{voice}\n{strict}\nDo not correct grammar inside the conversation—scoring handles that.\n{}{}",
@@ -835,7 +834,6 @@ pub fn follow_up_question(reply: &str) -> Option<String> {
     None
 }
 
-
 #[cfg(test)]
 mod memory_prompt_tests {
     use super::*;
@@ -862,7 +860,10 @@ mod memory_prompt_tests {
         };
         let block = memory_block(&[m]).expect("有记忆");
         assert!(block.contains("备考雅思口语"));
-        assert!(block.contains("打分必须完全不受档案影响"), "边界约束必须写进提示词");
+        assert!(
+            block.contains("打分必须完全不受档案影响"),
+            "边界约束必须写进提示词"
+        );
     }
 
     #[test]
