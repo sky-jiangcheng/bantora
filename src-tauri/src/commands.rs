@@ -6,12 +6,11 @@ use opensay_app::{CoachService, StreamEvent};
 use opensay_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
     BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
-    Config, ErrorPayload,
-    Language, LevelAssessment, MachineSnapshot, MemoryRecord, Persona, ProgressOverview,
-    ProviderConfigRequest,
-    ProviderId, ProviderInfo, RoleId, RoleInfo, ScoreReport, Session, SessionExport, SessionFilter,
-    SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
-    TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
+    Config, ErrorPayload, Language, LevelAssessment, MachineSnapshot, MemoryRecord, Persona,
+    ProgressOverview, ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo,
+    ScoreReport, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview,
+    SessionSort, Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord,
+    UiLanguage, WordEntry,
 };
 use opensay_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
@@ -110,9 +109,7 @@ pub async fn backfill_memories(
 
 /// 全部记忆，按更新时间倒序。
 #[tauri::command]
-pub async fn list_memories(
-    state: State<'_, AppState>,
-) -> Result<Vec<MemoryRecord>, ErrorPayload> {
+pub async fn list_memories(state: State<'_, AppState>) -> Result<Vec<MemoryRecord>, ErrorPayload> {
     Ok(state.service.list_memories().await?)
 }
 
