@@ -18,6 +18,7 @@ import type {
   UiLanguage,
 } from './types/config';
 import type {
+  ArticleScoreRecord,
   AsrResult,
   BackfillMemoriesReport,
   BackfillReport,
@@ -175,8 +176,13 @@ export const api = {
   analyzeSession: (sessionId: string) =>
     call<SessionReview>('analyze_session', { sessionId }),
 
-  /** 评估当前水平，并给出该跟谁练、练什么的建议。 */
-  assessLevel: () => call<LevelAssessment>('assess_level'),
+  /**
+   * 评估当前水平，并给出该跟谁练、练什么的建议。
+   *
+   * `previous` 是上一次的等级：作为锚点交给模型，避免同一批素材重算就换档。
+   */
+  assessLevel: (previous?: string | null) =>
+    call<LevelAssessment>('assess_level', { previous: previous ?? null }),
 
   /** 查词：问一次模型，返回一条词典条目。 */
   defineWord: (word: string) => call<WordEntry>('define_word', { word }),
@@ -220,6 +226,16 @@ export const api = {
     call<BoostReply>('boost_chat', { history, text, mode: mode ?? null }),
   polishParagraph: (topic: string, draft: string, previous: string[], translate?: boolean) =>
     call<string>('polish_paragraph', { topic, draft, previous, translate: translate ?? false }),
+  /** 批改整篇文章：按作文 rubric 打分并落库，返回带「第几次」的记录。 */
+  scoreArticle: (sessionId: string, topic: string, paragraphs: string[]) =>
+    call<ArticleScoreRecord>('score_article', {
+      sessionId,
+      topic,
+      paragraphs,
+    }),
+  /** 某一篇（会话）的整篇批改历史，按时间升序。 */
+  articleScores: (sessionId: string) =>
+    call<ArticleScoreRecord[]>('article_scores', { sessionId }),
   nextTurn: (prompt?: string) => call<MachineSnapshot>('next_turn', { prompt: prompt ?? null }),
   reset: () => call<MachineSnapshot>('reset_practice'),
 

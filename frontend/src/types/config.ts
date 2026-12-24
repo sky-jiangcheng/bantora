@@ -107,6 +107,8 @@ export interface Thresholds {
 export interface CorrectionConfig {
   persona?: Persona;
   rubric: Rubric;
+  /** 整篇作文的评分维度（结构 / 内容与论点 / 衔接 / 语言），与逐句 rubric 分开。 */
+  writing_rubric?: Rubric;
   thresholds: Thresholds;
 }
 

@@ -875,3 +875,101 @@ async fn filter_combines_with_search_and_sort() {
     assert_eq!(limited.len(), 1);
     assert_eq!(limited[0].topic, "low alpha");
 }
+
+/// 作文分数：每批一次 `attempt` 自己往上排，与逐句分数分表，谁也扫不到谁。
+#[tokio::test]
+async fn article_scores_get_their_own_attempt_counter() {
+    let coach = handle();
+    let session = coach
+        .start_session(
+            "why I run".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Writing,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+
+    for total in [70u8, 79u8] {
+        let record = coach
+            .save_article_score(
+                session.id.clone(),
+                report(total),
+                3,
+                420,
+                "score-model".to_string(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(record.session_id, session.id);
+        assert_eq!(record.total, total);
+    }
+
+    let scores = coach.article_scores(session.id.clone()).await.unwrap();
+    let attempts: Vec<u32> = scores.iter().map(|s| s.attempt).collect();
+    assert_eq!(attempts, vec![1, 2], "次数由库里已有条数推出来，前端不参与");
+    assert_eq!(scores[1].total, 79);
+
+    // 逐句分数表里不能出现作文分：一篇不该被当成一句扫进补分链路。
+    let history = coach.session_history(session.id.clone()).await.unwrap();
+    assert!(history.scores.is_empty());
+}
+
+/// 洞察的数据源：一篇与一句各走一条链路，不会在同一份平均分里相遇。
+#[tokio::test]
+async fn progress_overview_keeps_articles_on_their_own_track() {
+    let coach = handle();
+    let service =
+        opensay_app::CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
+
+    let writing = coach
+        .start_session(
+            "why I run".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Writing,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    for (total, chars) in [(72u8, 400u32), (80u8, 460u32)] {
+        coach
+            .save_article_score(
+                writing.id.clone(),
+                report(total),
+                3,
+                chars,
+                "score-model".into(),
+            )
+            .await
+            .unwrap();
+    }
+
+    coach
+        .start_session(
+            "hometown".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    coach.submit().await.unwrap();
+    coach.apply_score(report(90), meta()).await.unwrap();
+
+    let overview = service.progress_overview(50).await.unwrap();
+    assert_eq!(overview.articles.len(), 2, "两次批改就是两条篇级记录");
+    assert_eq!(overview.scores.len(), 1, "口语那条不受作文分影响");
+    assert_eq!(overview.scores[0].total, 90);
+
+    let latest = overview.articles.last().unwrap();
+    assert_eq!(latest.topic, "why I run");
+    assert_eq!(latest.attempt, 2);
+    assert_eq!(latest.total, 80);
+    assert_eq!(latest.chars, 460, "字数跟记录一起走，进步曲线要看长度");
+}

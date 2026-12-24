@@ -26,6 +26,27 @@ export interface ScoreReport {
   alternatives?: string[];
 }
 
+/**
+ * 一次整篇批改的落库记录。
+ *
+ * 与 {@link ScoreReport} 分开：那是一句话的当场结果，这是一篇的存档，
+ * 多带「第几次批改」与当时的段数 / 字数，重启后靠它把批改栏摆回来。
+ */
+export interface ArticleScoreRecord {
+  id: string;
+  session_id: string;
+  /** 这篇的第几次批改，从 1 开始，由库里已有条数决定。 */
+  attempt: number;
+  total: number;
+  dimensions: DimensionScore[];
+  /** 逐段点评与「最值得改的一点」，原文照存。 */
+  comments: string[];
+  paragraphs: number;
+  chars: number;
+  model_id: string;
+  created_at: number;
+}
+
 /** 陪练模式一次交互的返回：打分 + 对方角色接话。 */
 export interface CoachTurn {
   report: ScoreReport;
@@ -201,11 +222,31 @@ export interface ProgressScore {
   alternatives: string[];
 }
 
-/** 跨会话的长期进步数据；scores 按时间升序。 */
+/**
+ * 进步视图里的一次整篇批改。
+ *
+ * 与 {@link ProgressScore} 并列而不是混进同一个数组：两套 rubric 混在一起，
+ * 平均分既不是口语水平也不是写作水平。
+ */
+export interface ArticleProgress {
+  /** 批改时间（Unix 毫秒）。 */
+  at: number;
+  topic: string;
+  session_id: string;
+  attempt: number;
+  total: number;
+  dimensions: DimensionScore[];
+  /** 那次批改时的段数与字数。 */
+  paragraphs: number;
+  chars: number;
+}
+
+/** 跨会话的长期进步数据；scores 与 articles 都按时间升序。 */
 export interface ProgressOverview {
   sessions: number;
   turns: number;
   scores: ProgressScore[];
+  articles: ArticleProgress[];
 }
 
 export interface SessionHistory {
@@ -283,6 +324,10 @@ export interface LevelAssessment {
   /** 推荐的对话角色；后端只给产品里真实存在的角色。 */
   recommended_role?: RoleId | null;
   recommended_topics: string[];
+  /** 这次评估实际读到的单句条数（后端统计，不是模型报的）。 */
+  sampled_sentences?: number;
+  /** 这次评估实际读到的整篇作文篇数（同上）。 */
+  sampled_articles?: number;
 }
 
 export interface ChatMessage {

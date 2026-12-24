@@ -3,9 +3,9 @@
 
 use opensay_app::CoachHandle;
 use opensay_core::{
-    DimensionScore, Language, MemoryRecord, PendingMemory, PersistedTurn, PracticeState, RepoError,
-    RoleId, ScoreRecord, ScoreReport, Session, SessionFilter, SessionRepo, SessionSort, Thresholds,
-    TurnRecord, TurnWrite, UiLanguage,
+    ArticleScoreRecord, DimensionScore, Language, MemoryRecord, PendingMemory, PersistedTurn,
+    PracticeState, RepoError, RoleId, ScoreRecord, ScoreReport, Session, SessionFilter,
+    SessionRepo, SessionSort, Thresholds, TurnRecord, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -82,6 +82,14 @@ impl SessionRepo for FailingRepo {
 
     fn append_score(&mut self, _score: &ScoreRecord) -> Result<(), RepoError> {
         Ok(())
+    }
+
+    fn append_article_score(&mut self, _score: &ArticleScoreRecord) -> Result<(), RepoError> {
+        Ok(())
+    }
+
+    fn list_article_scores(&self, _session_id: &str) -> Result<Vec<ArticleScoreRecord>, RepoError> {
+        Ok(Vec::new())
     }
 
     fn append_message(&mut self, _message: &opensay_core::MessageRecord) -> Result<(), RepoError> {

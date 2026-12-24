@@ -194,6 +194,11 @@ const DIM_KEYS: Record<string, string> = {
   用词与语域: 'dim.register',
   动词变位与式: 'dim.esConjugation',
   'ser/estar 与介词': 'dim.esSerEstar',
+  // 作文 rubric 的四个维度（整篇批改专用）。
+  结构: 'dim.structure',
+  内容与论点: 'dim.content',
+  衔接: 'dim.cohesion',
+  语言: 'dim.language',
 };
 
 /** 后端维度名仍是中文；已知名称按当前语言展示，自定义维度保持原样。 */

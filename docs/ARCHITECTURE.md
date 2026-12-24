@@ -36,7 +36,7 @@ opensay-app: CoachService + CoachActor (mpsc serialization)
 |---|---|---|
 | `core/` | Config contract, score parsing, state machine, ASR / TTS ports, export | GUI, network, persistence details |
 | `model/` | OpenAI-compatible client, SSE, retry, TTS / ASR engines | Business verdicts |
-| `store/` | SQLite repository: sessions / turns / messages / scores | State advancement |
+| `store/` | SQLite repository: sessions / turns / messages / scores / article_scores | State advancement |
 | `app/` | `CoachService` orchestration, `CoachActor` exclusive state, persistence rollback | UI copy, command parsing |
 | `src-tauri/` | Command forwarding, event push, read-only LAN service | Business rules |
 | `frontend/` | Rendering, input, command invocation, type mirror | Deciding business state |
@@ -223,7 +223,26 @@ CREATE TABLE scores (
   model_id      TEXT NOT NULL,
   created_at    INTEGER NOT NULL
 );
+
+-- 整篇批改：一篇（= 一个写作会话）一行，与「一句一行」的 scores 分表。
+CREATE TABLE article_scores (
+  id              TEXT PRIMARY KEY,
+  session_id      TEXT NOT NULL REFERENCES sessions(id),
+  attempt         INTEGER NOT NULL,
+  total           INTEGER NOT NULL,
+  dimensions_json TEXT NOT NULL,
+  comments_json   TEXT NOT NULL DEFAULT '[]',
+  paragraphs      INTEGER NOT NULL DEFAULT 0,
+  chars           INTEGER NOT NULL DEFAULT 0,
+  model_id        TEXT NOT NULL,
+  created_at      INTEGER NOT NULL
+);
 ```
+
+`article_scores` 不与 `scores` 合并的原因：`scores` 的主语是**轮次**（一句话），
+文章的主语是**会话**（一篇）。合并会让「一段」和「一篇」变成同一种记录，
+洞察里算平均分时两种标尺被平均到一起。篇级记录里也不存 verdict——
+达标线随配置变动，判定一律在渲染时按当前阈值现算。
 
 ### 5.2 Design Principles
 

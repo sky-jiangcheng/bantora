@@ -1090,7 +1090,7 @@
 }
 
 .assessment-level {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1102,6 +1102,8 @@
 
 .assessment-chevron {
   flex-shrink: 0;
+  /* 等级与区间靠左成一组，箭头推到最右：区间跟着等级走，别被拉成两极。 */
+  margin-left: auto;
   display: grid;
   place-items: center;
   color: var(--text-faint);
@@ -1133,10 +1135,29 @@
   border-top: 1px dashed var(--line-emphasis);
 }
 
+/* 等级后面的区间：跟着等级走，不再单独占一行。
+   只写一个「CET-4」太像一个标签，加上分数区间才算「一个档」。 */
 .assessment-range {
+  flex-shrink: 0;
   font-size: var(--fs-xs);
   color: var(--accent);
   font-family: var(--mono);
+}
+
+/* 常驻的一行：多久之前评的 + 读了什么。
+   折叠只收细节，不收这行——「这张卡是什么时候的」不能藏在折叠里。 */
+.assessment-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.assessment-meta-dot {
+  opacity: 0.55;
 }
 
 .assessment-evidence {
@@ -1144,6 +1165,49 @@
   font-size: var(--fs-sm);
   line-height: 1.55;
   color: var(--text-dim);
+}
+
+/* 素材构成：和「多久之前」同一行，回答「凭什么这么判我」。 */
+.assessment-samples {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 两个次要动作并排：只换角色 / 只填话题。主路径（按这个练）在下方独占一行。 */
+.assessment-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.assessment-actions .act-btn {
+  flex: 1;
+  justify-content: center;
+  height: 26px;
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-md);
+  color: var(--text-dim);
+}
+
+.assessment-actions .act-btn:hover:not(:disabled) {
+  border-color: var(--line-emphasis);
+  color: var(--text);
+}
+
+.assessment-actions .act-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 最近的分数：把卡片与「智能评分 / 长期进步」的数字对上。
+   和依据同字号但更淡——它是证据的注脚，不是结论。 */
+.assessment-anchors {
+  margin-top: 4px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .assessment-points {

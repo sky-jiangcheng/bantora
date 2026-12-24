@@ -35,6 +35,7 @@ import {
   setToolsOpen,
   updateSendState,
 } from './ui/shell';
+import { reviewArticle } from './ui/article';
 import { errorMessage, refreshWritingActions, showWelcome, system, TEMPLATES } from './ui/messages';
 import { renderTimeline } from './ui/timeline';
 import {
@@ -45,7 +46,7 @@ import {
   renderSessions,
   SORT_KEY,
 } from './ui/sessions';
-import { newSession, send } from './ui/coach';
+import { newSession, send, startWritingSession } from './ui/coach';
 import {
   mountInsights,
   openInsights,
@@ -75,6 +76,7 @@ import {
 import { closeReview, refreshReview } from './ui/review';
 import { refreshAssessment } from './ui/assessment';
 import { catchUpScores } from './ui/grading';
+import { refreshGradePanel } from './ui/review-panel';
 import { catchUpMemories } from './ui/memory';
 import { markAppOpen, markResay, markUseful, markFeedbackShown } from './lib/telemetry';
 import { setFeedbackHooks } from './ui/messages';
@@ -102,6 +104,8 @@ function switchView(next: View): void {
 async function switchMode(next: Mode): Promise<void> {
   if (next === store.mode || store.busy) return;
   applyMode(next);
+  // 批改栏的内容按模式分家：对话看逐句分，写作看整篇分。换模式就换一栏。
+  void refreshGradePanel();
   try {
     const sessions = await api.listSessions(1, 'recent', next);
     const target = sessions[0];
@@ -223,6 +227,8 @@ function bindShellEvents(): void {
     setToolsOpen(!byId('composer-extra').classList.contains('open'));
   });
   byId('btn-templates').addEventListener('click', showTemplates);
+  // 作文批改：整篇打分，与逐句评分是两条链路。
+  byId('btn-article').addEventListener('click', () => void reviewArticle());
   byId('btn-mic').addEventListener('click', () => void toggleMic());
   byId('btn-lan-start').addEventListener('click', () => void toggleLan(true));
   byId('btn-lan-stop').addEventListener('click', () => void toggleLan(false));
@@ -418,6 +424,9 @@ async function boot(): Promise<void> {
   byId('btn-speak').setAttribute('aria-pressed', String(store.autoSpeak));
   applyMode('coach');
   applyInputLang(loadInputLang());
+  // 批改栏先画出来：还没有会话时它是「先说一句」的空态。
+  // 不等数据——空态不需要任何请求。
+  void refreshGradePanel();
 
   bindEvents();
   // 设置页切换界面语言时由设置模块派发事件，这里统一处理重绘。
@@ -457,6 +466,17 @@ async function boot(): Promise<void> {
     } else {
       system(reason);
     }
+  });
+  // 评估卡的「按这个练」：切到写作模式，按推荐话题开一篇新文章。
+  // 模式切换牵涉会话恢复、批改栏、输入区，只在这里做一份，评估卡只管发意图。
+  document.addEventListener('opensay:practice-writing', (event) => {
+    const topic = (event as CustomEvent<{ topic?: string }>).detail?.topic?.trim();
+    if (!topic) return;
+    void (async () => {
+      switchView('practice');
+      if (store.mode !== 'writing') await switchMode('writing');
+      await startWritingSession('', topic);
+    })();
   });
   // 轨迹页的「看全局」：切到洞察视图并落在长期进步模块。
   // 轨迹讲的是这一段会话，洞察讲的是全部——两者各说各的，但要能一键互通。
@@ -570,11 +590,12 @@ async function boot(): Promise<void> {
   renderHeader();
   renderGoal();
   updateSendState();
+  void refreshGradePanel();
   byId<HTMLTextAreaElement>('input').focus();
 
-  // 侧栏的智能评估：启动就评估一次。还没练过时后端会直接拒绝，
-  // 那是正常状态，安静收起来，别在侧栏摆一条报错。
-  void refreshAssessment(false, true);
+  // 智能评估：启动时看一眼缓存与素材指纹，只在练习记录变了（或没缓存）时才真打模型。
+  // 还没练过时后端会直接拒绝，那是正常状态，安静收起来，别摆一条报错。
+  void refreshAssessment({ silent: true });
   // 旧版本（评分卡在对话链路上）留下了一批「有原话、没分数」的轮次，
   // 启动后空闲时补一次，让成长数据对上真实记录。
   catchUpScores();

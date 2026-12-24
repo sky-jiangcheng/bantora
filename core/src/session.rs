@@ -261,12 +261,36 @@ pub struct ProgressScore {
     pub alternatives: Vec<String>,
 }
 
-/// 跨会话的长期进步数据。`scores` 按时间升序。
+/// 进步视图里的一次整篇批改：只带展示需要的字段。
+///
+/// 与 [`ProgressScore`] 分开摆，而不是把两者塞进一个列表：一句话与一篇文章
+/// 用的是两套 rubric，混在一个数组里，平均分算出来既不是口语水平也不是写作水平。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArticleProgress {
+    /// 批改时间（Unix 毫秒）。
+    pub at: i64,
+    /// 这篇的话题：洞察里按记录展示时要知道「写的是什么」。
+    pub topic: String,
+    /// 这篇属于哪个会话；同一篇批过多次时靠它归并。
+    pub session_id: String,
+    /// 这篇的第几次批改。
+    pub attempt: u32,
+    pub total: u8,
+    pub dimensions: Vec<DimensionScore>,
+    /// 那次批改时这篇的段数与字数：长度增长比分数更能说明「写得动了」。
+    pub paragraphs: u32,
+    pub chars: u32,
+}
+
+/// 跨会话的长期进步数据。`scores` 与 `articles` 都按时间升序。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProgressOverview {
     pub sessions: usize,
     pub turns: usize,
     pub scores: Vec<ProgressScore>,
+    /// 整篇批改记录；老调用方不认识这个字段也照常工作。
+    #[serde(default)]
+    pub articles: Vec<ArticleProgress>,
 }
 
 /// 一次打分。**不可变**：只追加，不覆盖。
@@ -296,6 +320,34 @@ pub struct MistakeItem {
     pub turn: TurnRecord,
     pub score: Option<ScoreRecord>,
     pub topic: String,
+}
+
+/// 一次整篇批改的打分。**不可变**：只追加，不覆盖。
+///
+/// 为什么单开一张表而不是塞进 `scores`：`scores` 一行对应**一个轮次**，
+/// 也就是一句话；文章是**一个会话**里的若干段合起来的一篇。
+/// 硬塞进 `scores` 会让「一段」和「一篇」变成同一种记录，
+/// 洞察里算平均分时两种标尺会被混着平均。
+///
+/// 也不存判定（达标 / 需修改）：达标线随配置变动，
+/// 历史记录不能靠分数反推当时的判定，所以判定一律在渲染时按当前阈值现算。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArticleScoreRecord {
+    pub id: Id,
+    pub session_id: String,
+    /// 这篇的第几次批改，从 1 开始。
+    pub attempt: u32,
+    pub total: u8,
+    pub dimensions: Vec<DimensionScore>,
+    /// 逐段点评与「最值得改的一点」，存原文，渲染时再决定去掉哪层前缀。
+    #[serde(default)]
+    pub comments: Vec<String>,
+    /// 这篇当时有几段。
+    pub paragraphs: u32,
+    /// 这篇当时多少字（字符数）：进步曲线看长度比看分数更诚实。
+    pub chars: u32,
+    pub model_id: String,
+    pub created_at: i64,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -415,6 +467,12 @@ pub trait SessionRepo {
     ) -> Result<(), RepoError>;
 
     fn append_score(&mut self, score: &ScoreRecord) -> Result<(), RepoError>;
+
+    /// 追加一次整篇批改的打分；与逐句打分分表存，两种标尺不混。
+    fn append_article_score(&mut self, score: &ArticleScoreRecord) -> Result<(), RepoError>;
+
+    /// 某个会话（= 某一篇）的全部整篇批改，按时间升序。
+    fn list_article_scores(&self, session_id: &str) -> Result<Vec<ArticleScoreRecord>, RepoError>;
 
     fn append_message(&mut self, message: &MessageRecord) -> Result<(), RepoError>;
 

@@ -7,11 +7,11 @@
 //! - 仓储与状态机在同一个所有者里，不可能出现两者不一致。
 
 use opensay_core::{
-    is_released, state_after_score, CoachError, ExportFormat, Language, MachineSnapshot,
-    MemoryRecord, MessageRecord, PendingMemory, PendingTurn, PracticeAction, PracticeMachine,
-    PracticeState, RoleId, ScoreRecord, ScoreReport, ScoreWrite, Session, SessionExport,
-    SessionFilter, SessionHistory, SessionMode, SessionRepo, SessionSort, SessionSpec, Thresholds,
-    Transition, TurnRecord, TurnSpec, TurnWrite, UiLanguage,
+    is_released, state_after_score, ArticleScoreRecord, CoachError, ExportFormat, Language,
+    MachineSnapshot, MemoryRecord, MessageRecord, PendingMemory, PendingTurn, PracticeAction,
+    PracticeMachine, PracticeState, RoleId, ScoreRecord, ScoreReport, ScoreWrite, Session,
+    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionRepo, SessionSort,
+    SessionSpec, Thresholds, Transition, TurnRecord, TurnSpec, TurnWrite, UiLanguage,
 };
 use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::{mpsc, oneshot};
@@ -78,6 +78,20 @@ pub enum CoachCommand {
     SaveHistoricalScore {
         score: ScoreRecord,
         reply: Reply<()>,
+    },
+    /// 写入一次整篇批改的分数。同样只追加、不推动状态机——文章不在轮次状态机里。
+    SaveArticleScore {
+        session_id: String,
+        report: ScoreReport,
+        paragraphs: u32,
+        chars: u32,
+        model_id: String,
+        reply: Reply<ArticleScoreRecord>,
+    },
+    /// 某一篇（会话）的全部整批分数，按时间升序。
+    ArticleScores {
+        session_id: String,
+        reply: Reply<Vec<ArticleScoreRecord>>,
     },
     CancelSubmit {
         reply: Reply<MachineSnapshot>,
@@ -242,6 +256,25 @@ impl CoachActor {
             }
             CoachCommand::SaveHistoricalScore { score, reply } => {
                 let _ = reply.send(self.save_historical_score(score));
+            }
+            CoachCommand::SaveArticleScore {
+                session_id,
+                report,
+                paragraphs,
+                chars,
+                model_id,
+                reply,
+            } => {
+                let _ = reply.send(self.save_article_score(
+                    &session_id,
+                    report,
+                    paragraphs,
+                    chars,
+                    model_id,
+                ));
+            }
+            CoachCommand::ArticleScores { session_id, reply } => {
+                let _ = reply.send(self.article_scores(&session_id));
             }
             CoachCommand::CancelSubmit { reply } => {
                 let _ = reply.send(self.cancel_submit());
@@ -450,6 +483,12 @@ impl CoachActor {
             if session.mode.needs_translation() {
                 continue;
             }
+            // 写作会话由「整篇批改」（`score_article`，作文 rubric）负责，
+            // 不走这条逐句补分：拿口语标尺评作文段落，会把句子都对、
+            // 整篇却没有推进的文章评成高分，口径整个错位。
+            if session.mode == SessionMode::Writing {
+                continue;
+            }
             let messages = self.repo.list_messages(&session.id)?;
             for turn in self.repo.list_turns(&session.id)? {
                 if pending.len() >= limit {
@@ -497,6 +536,41 @@ impl CoachActor {
     fn save_historical_score(&mut self, score: ScoreRecord) -> Result<(), CoachError> {
         self.repo.append_score(&score)?;
         Ok(())
+    }
+
+    /// 追加一次整篇批改的分数：篇级记录挂在会话上，与逐句的 `scores` 分表。
+    ///
+    /// `attempt` 由库里已有的条数推出来，而不是由前端数——
+    /// 重启、重进会话之后前端那份计数是零，交给它算会写出重复的「第 1 次」。
+    fn save_article_score(
+        &mut self,
+        session_id: &str,
+        report: ScoreReport,
+        paragraphs: u32,
+        chars: u32,
+        model_id: String,
+    ) -> Result<ArticleScoreRecord, CoachError> {
+        let existing = self.repo.list_article_scores(session_id)?;
+        let attempt = existing.last().map(|s| s.attempt).unwrap_or(0) + 1;
+        let now = now_millis();
+        let record = ArticleScoreRecord {
+            id: format!("art_{}_{}_{}", session_id, now, record_seq()),
+            session_id: session_id.to_string(),
+            attempt,
+            total: report.total,
+            dimensions: report.dimensions,
+            comments: report.comments,
+            paragraphs,
+            chars,
+            model_id,
+            created_at: now,
+        };
+        self.repo.append_article_score(&record)?;
+        Ok(record)
+    }
+
+    fn article_scores(&self, session_id: &str) -> Result<Vec<ArticleScoreRecord>, CoachError> {
+        Ok(self.repo.list_article_scores(session_id)?)
     }
 
     fn record_message(&mut self, role: &str, content: &str) -> Result<(), CoachError> {
@@ -1006,6 +1080,35 @@ impl CoachHandle {
             .await
     }
 
+    /// 追加一次整篇批改的分数，返回落库后的记录（带第几次、时间戳）。
+    pub async fn save_article_score(
+        &self,
+        session_id: String,
+        report: ScoreReport,
+        paragraphs: u32,
+        chars: u32,
+        model_id: String,
+    ) -> Result<ArticleScoreRecord, CoachError> {
+        self.call(|reply| CoachCommand::SaveArticleScore {
+            session_id,
+            report,
+            paragraphs,
+            chars,
+            model_id,
+            reply,
+        })
+        .await
+    }
+
+    /// 某一篇（会话）的全部整批分数。
+    pub async fn article_scores(
+        &self,
+        session_id: String,
+    ) -> Result<Vec<ArticleScoreRecord>, CoachError> {
+        self.call(|reply| CoachCommand::ArticleScores { session_id, reply })
+            .await
+    }
+
     pub async fn cancel_submit(&self) -> Result<MachineSnapshot, CoachError> {
         self.call(|reply| CoachCommand::CancelSubmit { reply })
             .await
@@ -1229,7 +1332,69 @@ impl CoachHandle {
 #[cfg(test)]
 mod tests {
     use super::turn_has_translation;
-    use opensay_core::MessageRecord;
+    use super::CoachHandle;
+    use opensay_core::{Language, MessageRecord, SessionMode, Thresholds, UiLanguage};
+
+    /// 写作会话的段落不能被「逐句补分」扫到。
+    ///
+    /// 这段会话的每条消息都是一整段作文，拿口语标尺（语法 / 用词 / 句式）去评它，
+    /// 会把「句子都对、整篇没有推进」的文章评成高分。写作走 `score_article`。
+    #[tokio::test]
+    async fn writing_sessions_are_not_picked_up_by_sentence_backfill() {
+        let repo = opensay_store::SqliteRepo::open(":memory:").expect("内存库");
+        let coach = CoachHandle::spawn(Box::new(repo), Thresholds::default());
+
+        coach
+            .start_session(
+                "My essay".into(),
+                "1.0.0".into(),
+                None,
+                SessionMode::Writing,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .expect("建写作会话");
+        coach
+            .record_message("user".into(), "Online classes saved the semester.".into())
+            .await
+            .expect("记一段正文");
+
+        // 换一段陪练会话：写作会话的那一轮因此不再是「正在进行的轮次」，
+        // 如果模式判断漏了，它就会出现在待补分列表里。
+        coach
+            .start_session(
+                "Small talk".into(),
+                "1.0.0".into(),
+                None,
+                SessionMode::Coach,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .expect("建陪练会话");
+        coach
+            .record_message("user".into(), "I went to the park yesterday.".into())
+            .await
+            .expect("记一句陪练");
+
+        // 再开一段空会话，把「正在进行的轮次」让出去：待补分列表只收已经结束的轮次。
+        coach
+            .start_session(
+                "Fresh start".into(),
+                "1.0.0".into(),
+                None,
+                SessionMode::Coach,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .expect("建空会话");
+
+        let pending = coach.list_pending_scoring(10).await.expect("取待补分");
+        assert_eq!(pending.len(), 1, "只有陪练那一轮该被补分：{pending:?}");
+        assert_eq!(pending[0].mode, SessionMode::Coach);
+    }
 
     fn msg(turn: &str, role: &str) -> MessageRecord {
         MessageRecord {

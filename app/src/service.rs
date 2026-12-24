@@ -16,7 +16,8 @@ use opensay_core::{
     score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, writing_translate_system_prompt, BackfillMemoriesReport,
+    writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
+    writing_translate_system_prompt, ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport,
     BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language, LevelAssessment,
     MachineSnapshot, MemoryRecord, ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord,
     ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
@@ -311,6 +312,7 @@ impl CoachService {
             sessions: sessions.len(),
             turns: 0,
             scores: Vec::new(),
+            articles: Vec::new(),
         };
         for session in &sessions {
             let history = self.coach.session_history(session.id.clone()).await?;
@@ -336,8 +338,26 @@ impl CoachService {
                     upgrade: score.upgrade,
                     alternatives: score.alternatives,
                 }));
+            // 篇级记录单独一条链路：混进 `scores` 会让「一篇」和「一句」在平均分里相遇。
+            overview.articles.extend(
+                self.coach
+                    .article_scores(session.id.clone())
+                    .await?
+                    .into_iter()
+                    .map(|article| ArticleProgress {
+                        at: article.created_at,
+                        topic: session.topic.clone(),
+                        session_id: article.session_id,
+                        attempt: article.attempt,
+                        total: article.total,
+                        dimensions: article.dimensions,
+                        paragraphs: article.paragraphs,
+                        chars: article.chars,
+                    }),
+            );
         }
         overview.scores.sort_by_key(|score| score.at);
+        overview.articles.sort_by_key(|article| article.at);
         Ok(overview)
     }
 
@@ -938,6 +958,87 @@ impl CoachService {
         })
     }
 
+    /// 批改整篇文章：按作文 rubric 打分并**落库**，返回带次数的记录。
+    ///
+    /// 与逐句评分的三个差别：
+    /// 1. 用的是 `config.correction.writing_rubric`（结构 / 内容与论点 / 衔接 / 语言），
+    ///    不是逐句那套语法 / 用词 / 句式；拿句子标尺评文章，句子全对的文章会虚高；
+    /// 2. 输入是全部段落而不是一句话，所以上下文只受 token 预算限制，不分段裁剪；
+    /// 3. 分数存在 `article_scores`（一篇一行），不进 `scores`（一句一行），
+    ///    也不推动轮次状态机：文章不在「一轮一轮」的状态机里。
+    pub async fn score_article(
+        &self,
+        config: &Config,
+        session_id: &str,
+        topic: &str,
+        paragraphs: &[String],
+    ) -> Result<ArticleScoreRecord, CoachError> {
+        let body: Vec<String> = paragraphs
+            .iter()
+            .map(|p| p.trim().to_string())
+            .filter(|p| !p.is_empty())
+            .collect();
+        if body.is_empty() {
+            return Err(CoachError::Internal(
+                "The article is empty: nothing to review.".to_string(),
+            ));
+        }
+        let endpoint = config.model.scoring_endpoint();
+        let api_key = Self::api_key(&endpoint);
+        let rubric = &config.correction.writing_rubric;
+        let system = writing_score_system_prompt(
+            rubric,
+            Self::persona(config),
+            config.app.language,
+            config.app.ui_language,
+        );
+        let user = writing_score_user_message(topic, &body);
+
+        tracing::info!(
+            paragraphs = body.len(),
+            model = %endpoint.model_id,
+            "开始批改整篇文章"
+        );
+
+        let report = score_with_retry(
+            &self.model,
+            &endpoint,
+            api_key.as_deref(),
+            &system,
+            &user,
+            rubric,
+            RetryPolicy::default(),
+        )
+        .await
+        .map_err(|e| {
+            tracing::warn!(error = %e, retryable = e.is_retryable(), "批改文章失败");
+            CoachError::from(e)
+        })?;
+
+        // 落库放在模型成功之后：批改失败不留半条记录，用户重批就是干净的下一次。
+        let chars: u32 = body.iter().map(|p| p.chars().count() as u32).sum();
+        let paragraphs = body.len() as u32;
+        self.coach
+            .save_article_score(
+                session_id.to_string(),
+                report,
+                paragraphs,
+                chars,
+                endpoint.model_id.clone(),
+            )
+            .await
+    }
+
+    /// 某一篇（会话）的整篇批改历史，按时间升序。
+    ///
+    /// 重启或重进会话时，批改栏靠它把上次的分数与「第几次」重新摆回来。
+    pub async fn article_scores(
+        &self,
+        session_id: &str,
+    ) -> Result<Vec<ArticleScoreRecord>, CoachError> {
+        self.coach.article_scores(session_id.to_string()).await
+    }
+
     /// 处理一段文章草稿：`translate` 为 true 时把母语草稿译成目标语言，
     /// 否则把目标语言草稿润色为地道段落。两者共用话题 + 已有段落的上下文。
     pub async fn polish_paragraph(
@@ -1096,7 +1197,13 @@ impl CoachService {
     /// 评估当前水平，并给出该跟谁练、练什么的建议。
     ///
     /// 素材来自最近的真实练习记录：模型没见过的句子不算数。
-    pub async fn assess_level(&self, config: &Config) -> Result<LevelAssessment, CoachError> {
+    /// `previous` 是上一次的等级判定，作为锚点传给模型：同一批素材重算一次就换档，
+    /// 用户只会觉得这张卡不可信，所以「没有明显新证据就别改口」。
+    pub async fn assess_level(
+        &self,
+        config: &Config,
+        previous: Option<String>,
+    ) -> Result<LevelAssessment, CoachError> {
         let samples = self.collect_level_samples(12).await?;
         if samples.is_empty() {
             return Err(CoachError::Internal(
@@ -1106,14 +1213,18 @@ impl CoachService {
 
         let endpoint = Self::insight_endpoint(config);
         let api_key = Self::api_key(&endpoint);
-        tracing::info!(samples = samples.len(), "开始评估水平");
+        tracing::info!(
+            sentences = samples.sentences,
+            articles = samples.articles,
+            "开始评估水平"
+        );
 
-        let assessment = json_with_retry(
+        let mut assessment = json_with_retry(
             &self.model,
             &endpoint,
             api_key.as_deref(),
             &level_assessment_prompt(config.app.language, config.app.ui_language),
-            &level_assessment_user_message(&samples),
+            &level_assessment_user_message(&samples.text, previous.as_deref()),
             RetryPolicy::default(),
             |text| {
                 parse_level_assessment(text).map_err(|e| opensay_model::ModelError::Truncated {
@@ -1127,13 +1238,31 @@ impl CoachService {
             tracing::warn!(error = %e, "水平评估失败");
             CoachError::from(e)
         })?;
+        // 「这次读了什么」是后端的事实，不是模型的自我陈述：解析完再回填，
+        // 免得模型自己编一句「我看了 12 条记录」写进卡片。
+        assessment.sampled_sentences = samples.sentences;
+        assessment.sampled_articles = samples.articles;
         Ok(assessment)
     }
 
-    /// 收集最近的表达与分数，作为水平评估的素材。
+    /// 收集最近的练习素材：单句一条一行，整篇作文一篇一块。
     ///
-    /// 只取用户说的话与那一轮的总分：老师的回复对「用户什么水平」没有信息量。
-    async fn collect_level_samples(&self, limit_sessions: usize) -> Result<String, CoachError> {
+    /// 两种体裁必须分开摆。混成一串「我：…」时，模型会把一篇作文的几段当成
+    /// 互不相干的短句，于是「能撑起三段、写了六百字」这件事在评估里彻底消失——
+    /// 而这正是打字练习最该被看见的能力。
+    ///
+    /// 作文正文优先用**学习者自己的原稿**（`user` 消息）：成稿是模型润色过的，
+    /// 拿它判水平等于替学习者加分。原稿不是目标语言时（母语草稿 + 翻译模式），
+    /// 退回成稿并显式标注，宁可让模型知道「这篇不算独立产出」。
+    async fn collect_level_samples(
+        &self,
+        limit_sessions: usize,
+    ) -> Result<LevelSamples, CoachError> {
+        /// 作文正文长，最多采几篇：再多会把单句素材挤出上下文。
+        const MAX_ARTICLES: usize = 3;
+        /// 单篇截断长度：够看结构与用词，又不至于一篇吃掉整段上下文。
+        const MAX_ARTICLE_CHARS: usize = 1200;
+
         let sessions = self
             .coach
             .list_sessions(
@@ -1143,12 +1272,73 @@ impl CoachService {
             )
             .await?;
         let mut blocks: Vec<String> = Vec::new();
+        let mut sentences = 0usize;
+        let mut articles = 0usize;
 
         for session in sessions {
             let history = self.session_history(session.id.clone()).await?;
             if history.messages.is_empty() {
                 continue;
             }
+
+            if session.mode == SessionMode::Writing {
+                if articles >= MAX_ARTICLES {
+                    continue;
+                }
+                let mut paragraphs: Vec<String> = history
+                    .messages
+                    .iter()
+                    .filter(|message| message.role == "user")
+                    .map(|message| message.content.trim().to_string())
+                    .filter(|text| !text.is_empty())
+                    .collect();
+                // 母语草稿：直接拿去做等级判断会得出「这人目标语言很差」，
+                // 而那段文字压根不是目标语言，所以换成成稿并注明出处。
+                let mut translated = false;
+                if paragraphs
+                    .iter()
+                    .any(|text| deviates_from_target(session.target_language, text))
+                {
+                    paragraphs = history
+                        .messages
+                        .iter()
+                        .filter(|message| message.role == "polished")
+                        .map(|message| message.content.trim().to_string())
+                        .filter(|text| !text.is_empty())
+                        .collect();
+                    translated = true;
+                }
+                let body = paragraphs.join("\n\n");
+                if body.is_empty() {
+                    continue;
+                }
+                let chars = body.chars().count();
+                let body = clip_chars(&body, MAX_ARTICLE_CHARS);
+                let mut head = clip_chars(&body, 24);
+                if body.chars().count() > 24 {
+                    head.push('…');
+                }
+                let mut meta = format!("共 {} 段 / {} 字", paragraphs.len(), chars);
+                if translated {
+                    meta.push_str("；由母语草稿译成，不代表独立产出");
+                }
+                if let Some(record) = self.article_scores(&session.id).await?.last() {
+                    meta.push_str(&format!(
+                        "；最近一次批改 {} 分（{}）",
+                        record.total,
+                        record
+                            .dimensions
+                            .iter()
+                            .map(|dimension| format!("{} {}", dimension.name, dimension.score))
+                            .collect::<Vec<_>>()
+                            .join(" / ")
+                    ));
+                }
+                blocks.push(format!("【作文】{head}\n（{meta}）\n{body}"));
+                articles += 1;
+                continue;
+            }
+
             let mut lines: Vec<String> = Vec::new();
             for message in &history.messages {
                 if message.role != "user" {
@@ -1172,10 +1362,36 @@ impl CoachService {
             if lines.is_empty() {
                 continue;
             }
+            sentences += lines.len();
             blocks.push(format!("【会话：{}】\n{}", session.topic, lines.join("\n")));
         }
-        Ok(blocks.join("\n\n"))
+        Ok(LevelSamples {
+            text: blocks.join("\n\n"),
+            sentences,
+            articles,
+        })
     }
+}
+
+/// 水平评估的素材：送进模型的文本，以及里面各有多少单句、多少篇作文。
+///
+/// 计数与文本一起返回，是为了让界面能说「这次读了 9 句、2 篇」——
+/// 由后端统计，而不是让模型自己报一个数。
+struct LevelSamples {
+    text: String,
+    sentences: usize,
+    articles: usize,
+}
+
+impl LevelSamples {
+    fn is_empty(&self) -> bool {
+        self.text.trim().is_empty()
+    }
+}
+
+/// 按字符（不是字节）截断：中文与日文按字算，截在字节中间会出乱码。
+fn clip_chars(text: &str, max: usize) -> String {
+    text.chars().take(max).collect()
 }
 
 /// 收拾整段译文：去掉代码块栅栏与整体包裹的引号，段落换行原样保留。
@@ -1298,7 +1514,164 @@ fn build_transcript(history: &SessionHistory) -> String {
 #[cfg(test)]
 mod tests {
     use super::{normalize_translation, CoachService};
-    use opensay_core::SessionMode;
+    use opensay_core::{
+        DimensionScore, Language, ScoreReport, SessionMode, Thresholds, UiLanguage,
+    };
+
+    fn report(total: u8) -> ScoreReport {
+        ScoreReport {
+            dimensions: vec![DimensionScore {
+                name: "结构".to_string(),
+                score: total,
+                weight: 0.25,
+                comment: None,
+            }],
+            total,
+            comments: vec![],
+            ..Default::default()
+        }
+    }
+
+    fn service() -> (crate::CoachHandle, CoachService) {
+        let repo = opensay_store::SqliteRepo::open(":memory:").expect("内存库");
+        let coach = crate::CoachHandle::spawn(Box::new(repo), Thresholds::default());
+        let service = CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
+        (coach, service)
+    }
+
+    /// 评估素材：一篇作文是一块，不是几段互不相干的短句；正文用学习者原稿。
+    #[tokio::test]
+    async fn level_samples_keep_an_article_whole_and_use_the_learners_draft() {
+        let (coach, service) = service();
+        let writing = coach
+            .start_session(
+                "why I run".to_string(),
+                "1.0.0".to_string(),
+                None,
+                SessionMode::Writing,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .unwrap();
+        for (draft, polished) in [
+            (
+                "I like running because it is healthy.",
+                "Running keeps me healthy, and I never regret a morning run.",
+            ),
+            (
+                "But sometimes I am lazy.",
+                "Still, laziness creeps in on rainy days.",
+            ),
+        ] {
+            coach
+                .record_message("user".to_string(), draft.to_string())
+                .await
+                .unwrap();
+            coach
+                .record_message("polished".to_string(), polished.to_string())
+                .await
+                .unwrap();
+        }
+        coach
+            .save_article_score(writing.id.clone(), report(79), 2, 300, "m".into())
+            .await
+            .unwrap();
+
+        let samples = service.collect_level_samples(12).await.unwrap();
+        assert_eq!(samples.articles, 1, "一篇作文算一篇");
+        assert_eq!(samples.sentences, 0, "作文的段落不能被当成单句");
+        assert!(samples.text.contains("【作文】"));
+        assert!(
+            samples
+                .text
+                .contains("I like running because it is healthy."),
+            "正文用学习者原稿"
+        );
+        assert!(
+            !samples.text.contains("never regret a morning run"),
+            "模型润色的成稿不能冒充学习者的产出"
+        );
+        assert!(samples.text.contains("共 2 段"));
+        assert!(samples.text.contains("最近一次批改 79 分"));
+    }
+
+    /// 母语草稿 + 翻译模式：宁可退回成稿并标注，也不把译文当独立产出。
+    #[tokio::test]
+    async fn native_drafts_fall_back_to_the_polished_text_with_a_note() {
+        let (coach, service) = service();
+        let writing = coach
+            .start_session(
+                "why I run".to_string(),
+                "1.0.0".to_string(),
+                None,
+                SessionMode::Writing,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .unwrap();
+        coach
+            .record_message("user".to_string(), "我喜欢跑步，因为对身体好。".to_string())
+            .await
+            .unwrap();
+        coach
+            .record_message(
+                "polished".to_string(),
+                "I like running because it keeps me healthy.".to_string(),
+            )
+            .await
+            .unwrap();
+        let _ = writing;
+
+        let samples = service.collect_level_samples(12).await.unwrap();
+        assert_eq!(samples.articles, 1);
+        assert!(samples.text.contains("由母语草稿译成，不代表独立产出"));
+        assert!(
+            !samples.text.contains("我喜欢跑步"),
+            "母语原文不能混进目标语言的评估素材"
+        );
+    }
+
+    /// 单句会话照旧计数：评估素材两种体裁都要有。
+    #[tokio::test]
+    async fn sentence_sessions_are_counted_per_turn() {
+        let (coach, service) = service();
+        coach
+            .start_session(
+                "hometown".to_string(),
+                "1.0.0".to_string(),
+                None,
+                SessionMode::Coach,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .await
+            .unwrap();
+        coach.submit().await.unwrap();
+        coach
+            .apply_score(
+                report(88),
+                crate::PersistMeta {
+                    topic: "hometown".to_string(),
+                    answer: "My hometown is small.".to_string(),
+                    model_id: "m".to_string(),
+                    config_version: "1.0.0".to_string(),
+                    role: None,
+                    mode: SessionMode::Coach,
+                    target_language: Language::En,
+                    ui_language: UiLanguage::ZhCn,
+                },
+            )
+            .await
+            .unwrap();
+
+        let samples = service.collect_level_samples(12).await.unwrap();
+        assert_eq!(samples.articles, 0);
+        assert_eq!(samples.sentences, 1);
+        assert!(samples.text.contains("我：My hometown is small."));
+        assert!(samples.text.contains("该轮得分 88"));
+    }
 
     #[test]
     fn plain_translation_is_kept_as_is() {

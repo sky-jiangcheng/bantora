@@ -1,7 +1,7 @@
 /** 长期进步的聚合逻辑：纯函数，不碰 DOM，便于单测。 */
 import { dayKey, monthDayLabel, monthDayShort } from './format';
 import type { Lang } from './types';
-import type { ProgressScore } from '../types/desktop';
+import type { DimensionScore, ProgressScore } from '../types/desktop';
 
 export interface DailyAverage {
   /** 分组标题用的完整日期。 */
@@ -41,9 +41,14 @@ export function dailyAverages(scores: ProgressScore[], lang: Lang): DailyAverage
     .map((b) => ({ label: b.label, short: b.short, avg: b.sum / b.count, count: b.count }));
 }
 
-/** 各评分维度的平均分。 */
+/**
+ * 各评分维度的平均分。
+ *
+ * 只吃 `dimensions`：逐句记录（ProgressScore）与整篇记录（ArticleProgress）
+ * 结构不同，但维度部分一致——两套 rubric 各算各的，共用这一个聚合。
+ */
 export function dimensionAverages(
-  scores: ProgressScore[],
+  scores: Array<{ dimensions: DimensionScore[] }>,
 ): Array<{ name: string; avg: number }> {
   const map = new Map<string, { sum: number; count: number }>();
   for (const score of scores) {

@@ -93,8 +93,8 @@ All session operations live in the left sidebar.
 Three sub-tabs live together in the main-area **Insights** view (switched from the top bar; they no longer each occupy a modal):
 
 - **Mistakes**: aggregates turns that had at least one attempt below the pass threshold (default `confirm_score`); each entry shows the topic, turn, attempt count and that turn's latest score; clicking opens the original session to keep practicing. The data source is the append-only `scores` table, so later retries never overwrite history.
-- **Progress**: sessions, scoring count, average, best and pass rate; a 14-day daily-average bar chart; per-dimension averages; recent hints from Yi (each can be pasted into the input). Supports "back up all sessions" and refresh.
-- **Assessment**: the level card, collapsed to one line by default, refreshable by hand (it also refreshes on an interval, and fails silently at startup); the recommended partner and topics apply with one click.
+- **Progress**: one line on top — "current level X · score range · open assessment", the level taken from the latest assessment result, the link jumping to the Assessment tab; below it two tracks by genre — writing first (essays, grading runs, mean essay score, best, total characters, a bar per essay, the four writing dimensions), speaking below (sessions, scoring count, average, best, pass rate, a 14-day daily-average chart, the four dimensions). Supports "back up all sessions" and refresh.
+- **Assessment**: the level card, expanded by default (collapsible from the card corner, the preference kept locally); the level sits next to its score range and a standing line "3 hours ago · read 12 sentences, 3 essays". The cache is reused while the practice fingerprint (latest entry time + counts) is unchanged, and is recomputed after changes or 7 days; a manual refresh always recomputes. Three actions: change the partner only / fill in the topic only / practice this topic (opens a new essay). Under the evidence a standing line "recent scores: essay 84 · sentence average 82.3" ties the card to the numbers in "Scores" and "Long-term progress".
 
 Commands: `low_score_turns` / `progress_overview` / `assess_level`.
 
@@ -105,10 +105,14 @@ Commands: `low_score_turns` / `progress_overview` / `assess_level`.
 | Capability | Command | Description |
 | :--- | :--- | :--- |
 | Conversation review | `analyze_session` | Hands the whole conversation (every sentence plus that turn's score) to the model and returns an overall verdict, highlights, problems with better phrasings, next steps and suggested topics |
-| Level assessment | `assess_level` | Uses recent real answers and scores to judge the current level: band, score range, evidence, strengths / weaknesses, plus a recommended partner and topics |
+| Level assessment | `assess_level` | Uses recent real practice to judge the current level: band, score range, evidence, strengths / weaknesses, plus a recommended partner and topics |
+
+The card is expanded by default, shows the score range beside the level and keeps a line with "how long ago · read X sentences, Y essays". Results are reused while the practice fingerprint (latest timestamp + record counts) is unchanged, recomputed when it changes or after 7 days, and always recomputed on manual refresh. Actions are split into change partner / fill topic / practice this (opens a new article on the recommended topic).
+
+Assessment samples mix two genres: single sentences (one per line) and whole essays (one block each, with paragraph / character counts and the latest four-dimension article score), capped at 3 essays of 1,200 characters. Essay bodies prefer the learner's own draft; native-language drafts (translate mode) fall back to the polished text and are marked as not independent production. The "read X sentences, Y essays" line on the card is counted by the backend, never reported by the model.
 
 - The review entry lives in the session row menu ("review this conversation");
-- The assessment lives under "Insights → Assessment", collapsed to one line, refreshable by hand (it also refreshes on an interval, and fails silently at startup);
+- The assessment lives under "Insights → Assessment", expanded by default (collapsible, preference stored locally), refreshable by hand; it does not throttle by time but by the material fingerprint, reusing the cache silently at start-up and on tab switches;
 - Both are produced by the model; the backend only assembles the material and tolerates imperfect output;
 - Recommended partners are restricted to the ones that actually exist in the product (teacher / classmate / mum / dad / friend).
 

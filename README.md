@@ -7,8 +7,8 @@
 <h1 align="center">OpenSay</h1>
 
 <p align="center">
-  <b>A local-first speaking coach for English, Japanese, German and Spanish.</b><br/>
-  Pick a topic → speak your answer → get a rubric score plus an upgrade expression in your target language → the coach continues the conversation.<br/>
+  <b>A local-first expression practice app for English, Japanese, German and Spanish.</b><br/>
+  Pick a scenario → type what you would say → get a four-dimension rubric score plus one upgrade expression → rewrite it, compare the two, then read it out loud.<br/>
   One config file and one SQLite session store, all on your machine; run models on Ollama or any OpenAI-compatible endpoint.<br/>
   English is the measured baseline; Japanese, German and Spanish run end to end but are still 🧪 unmeasured.
 </p>
@@ -35,11 +35,12 @@
 
 ## Why OpenSay?
 
-Most speaking tools stop at input. What learners actually lack is a loop that **forces output, gives specific feedback, and makes them say it again until it passes**.
+Most tools stop at input. What learners lack is a loop that **forces output, gives one specific correction, and makes them rewrite it until they would actually say it**.
 
 | The problem today | What OpenSay does |
 | :--- | :--- |
-| 🗣️ **Input without output**: vocabulary and sample answers do not make you speak. | **A forced output loop**: every turn requires an answer; you submit once and the coach returns a rubric score with an upgrade expression and commentary, then keeps the conversation going. |
+| 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Typing trains expression**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
+| 🗣️ **Input without output**: vocabulary and sample answers do not make you write or speak. | **A forced output loop**: every turn requires a line; you submit once and get a rubric score with an upgrade expression and commentary, then move on. |
 | 🎯 **Black-box scoring**: one total score tells you nothing about what to fix. | **Explainable scoring**: the four dimensions of your target language (English: grammar / idiomatic wording / sentence variety / coherence), with weights, comments, and concrete suggestions. |
 | 🔒 **Cloud by default**: practice history, voice, and API keys go to a third party. | **Local-first**: Ollama + SQLite by default; API keys are encrypted at rest; LAN sync returns a read-only snapshot with secrets stripped. |
 | 🧩 **Rules drift across entry points**: config, sessions, and verdicts diverge. | **One core**: business rules live only in `core/`; the desktop app and eval CLI share the same implementation and config. |
@@ -88,13 +89,14 @@ Settings live in `~/.config/opensay/config.json` and take effect on next launch.
 
 ```mermaid
 flowchart LR
-    T["Pick a topic"] --> A["Speak / voice input"]
+    T["Pick a scenario"] --> A["Type your answer"]
     A --> S["Rubric scoring + upgrade expression"]
-    S --> N["Coach gives feedback · continue"]
-    N --> A
+    S --> N["Rewrite · compare before and after"]
+    N --> R["Read it out loud"]
+    R --> A
 ```
 
-The state machine has four states: `idle → awaiting_score → needs_correction / turn_complete`. By default a turn is **single-attempt**: you submit once, the coach returns a rubric score plus a more natural "upgrade expression" and commentary, then the conversation continues directly — you are never asked to resubmit. The `max_attempts` setting still exists for those who want the old revise-until-pass loop; hitting the limit "best-effort releases" the turn so you are never stuck. Full rules: [FEATURES.md](docs/FEATURES.md#1-practice-loop).
+The state machine has four states: `idle → awaiting_score → needs_correction / turn_complete`. By default a turn is **single-attempt**: you write a line, get a rubric score plus a more natural "upgrade expression" and commentary, then the conversation continues directly — you are never asked to resubmit. The `max_attempts` setting still exists for those who want the old revise-until-pass loop; hitting the limit "best-effort releases" the turn so you are never stuck. Full rules: [FEATURES.md](docs/FEATURES.md#1-practice-loop).
 
 ---
 

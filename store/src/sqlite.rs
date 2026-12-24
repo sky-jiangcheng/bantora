@@ -6,9 +6,9 @@
 //! - 时间戳统一用 Unix 毫秒，避免时区问题。
 
 use opensay_core::{
-    Language, MemoryRecord, MessageRecord, PendingMemory, PersistedTurn, PracticeState, RepoError,
-    RoleId, ScoreRecord, Session, SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord,
-    TurnWrite, UiLanguage, Verdict,
+    ArticleScoreRecord, Language, MemoryRecord, MessageRecord, PendingMemory, PersistedTurn,
+    PracticeState, RepoError, RoleId, ScoreRecord, Session, SessionFilter, SessionMode,
+    SessionRepo, SessionSort, TurnRecord, TurnWrite, UiLanguage, Verdict,
 };
 use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -59,6 +59,23 @@ CREATE TABLE IF NOT EXISTS scores (
 
 CREATE INDEX IF NOT EXISTS idx_turns_session ON turns(session_id);
 CREATE INDEX IF NOT EXISTS idx_scores_turn   ON scores(turn_id);
+
+-- 整篇批改的分数。与 scores（一句一行）分表：文章是一篇、一句话是一段，
+-- 混在一张表里会让洞察把两种标尺平均到一起。
+CREATE TABLE IF NOT EXISTS article_scores (
+  id              TEXT PRIMARY KEY,
+  session_id      TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+  attempt         INTEGER NOT NULL,
+  total           INTEGER NOT NULL,
+  dimensions_json TEXT NOT NULL,
+  comments_json   TEXT NOT NULL DEFAULT '[]',
+  paragraphs      INTEGER NOT NULL DEFAULT 0,
+  chars           INTEGER NOT NULL DEFAULT 0,
+  model_id        TEXT NOT NULL,
+  created_at      INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_scores_session ON article_scores(session_id);
 CREATE INDEX IF NOT EXISTS idx_scores_total  ON scores(total);
 
 CREATE TABLE IF NOT EXISTS user_memories (
@@ -430,6 +447,57 @@ impl RawScore {
 const TURN_COLS: &str = "id, session_id, ordinal, prompt, state, attempts, created_at";
 const SCORE_COLS: &str =
     "id, turn_id, attempt, total, verdict, dimensions_json, model_id, created_at, upgrade, alternatives_json";
+const ARTICLE_SCORE_COLS: &str = "id, session_id, attempt, total, dimensions_json, comments_json, paragraphs, chars, model_id, created_at";
+
+struct RawArticleScore {
+    id: String,
+    session_id: String,
+    attempt: u32,
+    total: u8,
+    dimensions_json: String,
+    comments_json: String,
+    paragraphs: u32,
+    chars: u32,
+    model_id: String,
+    created_at: i64,
+}
+
+impl RawArticleScore {
+    fn from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Self> {
+        Ok(RawArticleScore {
+            id: r.get(0)?,
+            session_id: r.get(1)?,
+            attempt: r.get(2)?,
+            total: r.get(3)?,
+            dimensions_json: r.get(4)?,
+            comments_json: r.get(5)?,
+            paragraphs: r.get(6)?,
+            chars: r.get(7)?,
+            model_id: r.get(8)?,
+            created_at: r.get(9)?,
+        })
+    }
+
+    fn into_record(self) -> Result<ArticleScoreRecord, RepoError> {
+        let dimensions: Vec<opensay_core::DimensionScore> =
+            serde_json::from_str(&self.dimensions_json)
+                .map_err(|e| RepoError::Backend(format!("作文维度 JSON 损坏: {e}")))?;
+        let comments: Vec<String> = serde_json::from_str(&self.comments_json)
+            .map_err(|e| RepoError::Backend(format!("作文点评 JSON 损坏: {e}")))?;
+        Ok(ArticleScoreRecord {
+            id: self.id,
+            session_id: self.session_id,
+            attempt: self.attempt,
+            total: self.total,
+            dimensions,
+            comments,
+            paragraphs: self.paragraphs,
+            chars: self.chars,
+            model_id: self.model_id,
+            created_at: self.created_at,
+        })
+    }
+}
 
 impl SessionRepo for SqliteRepo {
     #[allow(clippy::too_many_arguments)]
@@ -567,6 +635,47 @@ impl SessionRepo for SqliteRepo {
             )
             .map_err(backend)?;
         Ok(())
+    }
+
+    fn append_article_score(&mut self, score: &ArticleScoreRecord) -> Result<(), RepoError> {
+        let dims = serde_json::to_string(&score.dimensions)
+            .map_err(|e| RepoError::Backend(format!("作文维度序列化失败: {e}")))?;
+        let comments = serde_json::to_string(&score.comments)
+            .map_err(|e| RepoError::Backend(format!("作文点评序列化失败: {e}")))?;
+        self.conn
+            .execute(
+                "INSERT INTO article_scores (id, session_id, attempt, total, dimensions_json, comments_json, paragraphs, chars, model_id, created_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                params![
+                    &score.id,
+                    &score.session_id,
+                    score.attempt,
+                    score.total,
+                    dims,
+                    comments,
+                    score.paragraphs,
+                    score.chars,
+                    &score.model_id,
+                    score.created_at
+                ],
+            )
+            .map_err(backend)?;
+        Ok(())
+    }
+
+    fn list_article_scores(&self, session_id: &str) -> Result<Vec<ArticleScoreRecord>, RepoError> {
+        let sql = format!(
+            "SELECT {ARTICLE_SCORE_COLS} FROM article_scores WHERE session_id = ?1 ORDER BY created_at ASC, attempt ASC"
+        );
+        let mut stmt = self.conn.prepare(&sql).map_err(backend)?;
+        let rows = stmt
+            .query_map(params![session_id], RawArticleScore::from_row)
+            .map_err(backend)?;
+        let mut out = Vec::new();
+        for row in rows {
+            out.push(row.map_err(backend)?.into_record()?);
+        }
+        Ok(out)
     }
 
     fn append_message(&mut self, message: &MessageRecord) -> Result<(), RepoError> {
@@ -1035,6 +1144,12 @@ impl SessionRepo for SqliteRepo {
         }
 
         // 子表按 turn 归属删除，显式清理，不依赖调用方是否开启外键。
+        // 作文分数挂在会话上（一篇一个会话），直接按会话删。
+        tx.execute(
+            "DELETE FROM article_scores WHERE session_id = ?1",
+            params![session_id],
+        )
+        .map_err(backend)?;
         tx.execute(
             "DELETE FROM scores WHERE turn_id IN (SELECT id FROM turns WHERE session_id = ?1)",
             params![session_id],
@@ -1162,5 +1277,61 @@ mod memory_tests {
             .list_sessions(10, SessionSort::Recent, SessionFilter::All)
             .expect("列表");
         assert_eq!(sessions.len(), 1);
+    }
+
+    /// 作文分数：一篇（会话）可以批多次，读回来要按时间升序；
+    /// 删会话时一并清掉，不留孤儿记录。
+    #[test]
+    fn article_scores_roundtrip_and_cascade() {
+        use opensay_core::DimensionScore;
+
+        let mut repo = repo();
+        let session = repo
+            .create_session(
+                "why I run",
+                "1.0.0",
+                100,
+                None,
+                SessionMode::Writing,
+                Language::En,
+                UiLanguage::ZhCn,
+            )
+            .expect("建写作会话");
+        let dims = vec![DimensionScore {
+            name: "structure".into(),
+            score: 78,
+            weight: 0.25,
+            comment: Some("第二段跑题".into()),
+        }];
+        for attempt in 1..=2u32 {
+            repo.append_article_score(&ArticleScoreRecord {
+                id: format!("art_{attempt}"),
+                session_id: session.id.clone(),
+                attempt,
+                total: 70 + attempt as u8,
+                dimensions: dims.clone(),
+                comments: vec!["最值得改的一点：收个尾".into()],
+                paragraphs: 3,
+                chars: 420,
+                model_id: "score-model".into(),
+                created_at: 1000 + i64::from(attempt),
+            })
+            .expect("写作文分数");
+        }
+
+        let stored = repo.list_article_scores(&session.id).expect("读作文分数");
+        assert_eq!(stored.len(), 2);
+        assert_eq!(stored[0].attempt, 1);
+        assert_eq!(stored[1].attempt, 2);
+        assert_eq!(stored[1].total, 72);
+        assert_eq!(stored[1].dimensions[0].name, "structure");
+        assert_eq!(stored[1].comments.len(), 1);
+        assert_eq!(stored[1].chars, 420);
+
+        repo.delete_session(&session.id).expect("删会话");
+        assert!(repo
+            .list_article_scores(&session.id)
+            .expect("读完")
+            .is_empty());
     }
 }

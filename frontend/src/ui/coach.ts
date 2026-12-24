@@ -35,8 +35,10 @@ import {
   type WritingCardActions,
 } from './messages';
 import { openSettings } from './settings';
+import { markArticleReviewStale, resetArticleReview } from './article';
 import { renderGoal, renderHeader, updateSendState, showChatView } from './shell';
 import { backfillScores } from './grading';
+import { refreshGradeLine, refreshGradePanel } from './review-panel';
 import { backfillMemories } from './memory';
 import { ACTIVE_KEY, refreshSessions, renderSessions } from './sessions';
 import { renderTimeline } from './timeline';
@@ -459,6 +461,8 @@ export async function runScore(
   renderHeader();
   updateSendState();
 
+  // 这一轮刚说完：批改栏先摆骨架，等后台算完由 grading 自己换成分数。
+  void refreshGradePanel();
   // 对话已经结束，现在才轮到评分与记忆提取。不 await：它们只影响后台数据。
   void backfillScores();
   void backfillMemories();
@@ -480,6 +484,7 @@ export async function newSession(): Promise<void> {
   renderGoal();
   renderTimeline();
   updateSendState();
+  void refreshGradePanel();
   byId<HTMLTextAreaElement>('input').focus();
 }
 
@@ -605,15 +610,24 @@ function writingCardActions(): WritingCardActions {
   };
 }
 
-export async function startWritingSession(first: string): Promise<void> {
+/**
+ * 开一段新文章。
+ *
+ * `topic` 给的是这篇文章的题目（评估的「按这个练」会带推荐话题进来）；
+ * 不给就用中性的默认题目。首段草稿可以为空——那时候用户还没写，
+ * 情境卡上已经写着题目，输入框等着第一段。
+ */
+export async function startWritingSession(first: string, topic?: string): Promise<void> {
   store.busy = true;
   renderHeader();
   try {
-    const created = await api.startSession(t('writing.articleTopic'), null, 'writing');
+    const title = topic?.trim() || t('writing.articleTopic');
+    const created = await api.startSession(title, null, 'writing');
     store.session = created;
     store.snapshot = await api.snapshot();
     store.chatHistory = [];
     store.articleParagraphs = [];
+    resetArticleReview();
     store.lastAnswerRow = null;
     localStorage.setItem(ACTIVE_KEY, created.id);
     await refreshSessions();
@@ -630,7 +644,11 @@ export async function startWritingSession(first: string): Promise<void> {
     return;
   }
   store.busy = false;
-  addWritingDraft(first, writingCardActions());
+  // 新文章不该带着上一段会话的正文：从洞察「按这个练」进来时，
+  // 消息区还摆着上一条会话的内容，不清掉会和新题目混在一起。
+  if (topic !== undefined) byId('messages').replaceChildren();
+  if (first.trim()) addWritingDraft(first, writingCardActions());
+  else byId<HTMLTextAreaElement>('input').focus();
   renderHeader();
   updateSendState();
 }
@@ -693,6 +711,10 @@ async function adoptWritingParagraph(card: HTMLElement, polished: string): Promi
     await api.recordMessage('polished', polished);
     store.articleParagraphs.push(polished);
     markWritingAdopted(card, store.articleParagraphs.length, polished);
+    // 段数变了：批改栏的「已写 N 段」跟着走，别停在上一段。
+    refreshGradeLine();
+    // 正文多了一段，之前那篇的分数就不再对应当前这篇文章。
+    markArticleReviewStale();
     await refreshSessions();
   } catch (e) {
     showError(t('chat.failed'), errorMessage(e), [

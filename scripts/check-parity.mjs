@@ -36,6 +36,7 @@ const libSrc = read('src-tauri/src/lib.rs');
 const bridgeSrc = read('frontend/src/bridge.ts');
 const coreConfigSrc = read('core/src/config.rs');
 const coreStateSrc = read('core/src/state.rs');
+const coreInsightSrc = read('core/src/insight.rs');
 const coreScoringSrc = read('core/src/scoring.rs');
 const coreRolesSrc = read('core/src/roles/mod.rs');
 const coreSessionSrc = read('core/src/session.rs');
@@ -122,6 +123,12 @@ const capabilities = [
     label: '陪练一次交互（打分+接话）',
     tauri: ['coach_turn', 'apply_score'],
     bridge: ['coachTurn', 'applyScore'],
+  },
+  {
+    label: '作文整篇批改',
+    tauri: ['score_article', 'article_scores'],
+    bridge: ['scoreArticle', 'articleScores'],
+    note: '作文 rubric + 篇级落库（article_scores），不与逐句评分混用',
   },
   {
     label: '助力模式一次交互（表达+接话）',
@@ -245,6 +252,11 @@ const mirroredStructs = [
   ['RoleInfo', coreRolesSrc, tsConfigSrc],
   ['Session', coreSessionSrc, tsDesktopSrc],
   ['MemoryRecord', coreSessionSrc, tsDesktopSrc],
+  ['ArticleScoreRecord', coreSessionSrc, tsDesktopSrc],
+  ['ProgressOverview', coreSessionSrc, tsDesktopSrc],
+  ['ArticleProgress', coreSessionSrc, tsDesktopSrc],
+  ['ProgressScore', coreSessionSrc, tsDesktopSrc],
+  ['LevelAssessment', coreInsightSrc, tsDesktopSrc],
   ['BackfillMemoriesReport', coreSessionSrc, tsDesktopSrc],
 ];
 

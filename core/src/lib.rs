@@ -58,7 +58,8 @@ pub use prompt::{
     session_review_prompt, session_review_user_message, translate_chat_rule,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, writing_translate_system_prompt, PROMPT_VERSION,
+    writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
+    writing_translate_system_prompt, PROMPT_VERSION,
 };
 pub use providers::{
     lookup, lookup_str, provider_infos, ProviderId, ProviderInfo, ProviderOverride, ProviderSpec,
@@ -71,10 +72,10 @@ pub use scoring::{
     parse_coach_turn, parse_report, CoachTurn, DimensionScore, ScoreReport, ScoringError, Verdict,
 };
 pub use session::{
-    BackfillMemoriesReport, BackfillReport, Id, MemoryRecord, MessageRecord, MistakeItem,
-    PendingMemory, PendingTurn, PersistedTurn, ProgressOverview, ProgressScore, RepoError,
-    ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory, SessionMode, SessionRepo,
-    SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
+    ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport, BackfillReport, Id, MemoryRecord,
+    MessageRecord, MistakeItem, PendingMemory, PendingTurn, PersistedTurn, ProgressOverview,
+    ProgressScore, RepoError, ScoreRecord, ScoreWrite, Session, SessionFilter, SessionHistory,
+    SessionMode, SessionRepo, SessionSort, SessionSpec, TurnRecord, TurnSpec, TurnWrite,
 };
 pub use state::{
     is_released, state_after_score, MachineSnapshot, PracticeAction, PracticeMachine,

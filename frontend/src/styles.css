@@ -925,6 +925,78 @@ button {
   gap: 14px;
 }
 
+/* 进步页的两条轨：写作在上（主路径），口语在下。
+   一条轨自己成块、自带标题，不与另一轨的统计混排——
+   两套 rubric 的数字挨在一起，用户一定会拿去互相比较。 */
+/* 进步页顶部的一行结论：一个标签 + 等级 + 区间 + 跳转。
+   卡片本身很轻，目的只是让「我在什么水平」和下面的曲线出现在同一屏。 */
+.progress-level {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 2px 2px 10px;
+  flex-wrap: wrap;
+}
+
+.progress-level-label {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.progress-level-value {
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.progress-level-range {
+  font-size: var(--fs-xs);
+  color: var(--accent);
+  font-family: var(--mono);
+}
+
+.progress-level-link {
+  margin-left: auto;
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.progress-level-link:hover {
+  color: var(--text);
+}
+
+.progress-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-panel);
+}
+
+.progress-track-title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.progress-track-hint {
+  margin: -4px 0 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+.progress-track-empty {
+  margin: 2px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
 /* 小译提示汇总区（进步 sub-tab 底部）。 */
 .hints-box {
   display: flex;
@@ -1576,6 +1648,246 @@ button {
 @keyframes blink {
   50% {
     opacity: 0;
+  }
+}
+
+/* ---------- 写作模式：整篇批改卡 ----------
+   批改是写作模式的主角，所以它比草稿卡更「重」：左侧一道强调色边，
+   分数用大字号，四维与修改清单分层摆开。 */
+.article-review {
+  border-left: 3px solid var(--accent);
+  background: var(--surface-raise);
+}
+
+.article-review.stale {
+  border-left-color: var(--warn);
+}
+
+.article-review-head,
+.article-review-note {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.article-review-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.article-review-round {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.article-review-delta {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.article-review-delta.up {
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.article-review-delta.down {
+  color: var(--bad);
+  background: var(--bad-soft);
+}
+
+.article-review-score {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0 var(--sp-3);
+}
+
+.article-review-total {
+  font-family: var(--font-display, inherit);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--warn);
+}
+
+.article-review-total.pass {
+  color: var(--good);
+}
+
+.article-review-total.bad {
+  color: var(--bad);
+}
+
+.article-review-max {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+  margin-right: var(--sp-2);
+}
+
+.article-review-verdict {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.article-review-verdict.pass {
+  color: var(--good);
+  background: var(--good-soft);
+}
+
+.article-review-verdict.needs {
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+
+.article-review-gap {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.article-review-dims {
+  display: grid;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.article-review-dim-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: 4px;
+}
+
+.article-review-dim-name {
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+.article-review-dim-score {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.article-review-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+
+.article-review-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--good);
+}
+
+.article-review-fill.warn {
+  background: var(--warn);
+}
+
+.article-review-fill.bad {
+  background: var(--bad);
+}
+
+.article-review-dim-note {
+  margin-top: 5px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  line-height: 1.55;
+}
+
+.article-review-sub {
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  margin-bottom: var(--sp-2);
+}
+
+.article-review-fixes {
+  display: grid;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.article-review-fix {
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-dim);
+  padding-left: var(--sp-3);
+  border-left: 2px solid var(--accent-soft);
+}
+
+/* 「最值得改的一点」是这张卡的行动指令，其余逐段点评是补充。 */
+.article-review-fix.lead {
+  color: var(--text);
+  border-left-color: var(--accent);
+}
+
+.article-review .writing-card-actions {
+  margin-top: var(--sp-3);
+}
+
+.article-review .act-btn {
+  min-height: 30px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-sm, 8px);
+  background: transparent;
+  color: var(--text-dim);
+}
+
+.article-review .act-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.article-review-stale {
+  margin-top: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--warn);
+}
+
+.article-review-skeleton {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+
+.article-review-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  animation: article-pulse 1.2s ease-in-out infinite;
+}
+
+.article-review-bar:nth-child(2) {
+  width: 82%;
+}
+
+.article-review-bar:nth-child(3) {
+  width: 68%;
+}
+
+.article-review-bar:nth-child(4) {
+  width: 74%;
+}
+
+@keyframes article-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
   }
 }
 
@@ -2640,6 +2952,16 @@ button {
   font-size: var(--fs-base);
   font-weight: 600;
   color: var(--text-strong);
+}
+
+/* 记录行的类型标记：「作文」与一句话记录并排，分数不能互相参照。 */
+.record-kind {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-faint);
 }
 
 .record-meta {
@@ -4348,7 +4670,7 @@ button.dict-chip:hover {
   font-weight: 650;
 }
 
-@container main (max-width: 760px) {
+@container main (max-width: 720px) {
   .growth-panel {
     grid-template-columns: 1fr;
   }
@@ -4622,4 +4944,299 @@ button.dict-chip:hover {
   font-size: var(--fs-xs);
   line-height: 1.5;
   margin-top: var(--sp-1);
+}
+
+/* ---------- 主屏三栏：情境 / 稿纸 / 批改 ---------- */
+
+/* 会话侧栏是「哪些练习」，这之后才是「这一次练习」：
+   左边一列放情境与稿纸，右边一列放批改。批改必须一直看得见——
+   改一句就能回头确认分数动没动，这是打字练习的核心闭环。 */
+.practice {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+}
+
+.work {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 头部不再是一行说明，而是一张「这一轮在问什么」的卡。
+   滚动区再长也不会把它带走，写着写着抬头就能看见题目。 */
+.practice-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+  padding: 14px 24px 0;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.task-card {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+}
+
+.task-kicker {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+}
+
+.task-title {
+  margin: 3px 0 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-strong);
+}
+
+.practice-head .top-sub {
+  margin-top: 3px;
+}
+
+/* 目标栏从输入区搬到情境卡下面：它讲的是「这一轮按什么标准算」，
+   属于题目的一部分，不属于「怎么发出去」。 */
+.work > .goal-bar {
+  flex: none;
+  /* 左边距 = 页面留白 + 卡片内边距：这一行读起来是卡片的脚注，不是另一块。 */
+  padding: 8px 24px 0 38px;
+}
+
+.work > .messages {
+  padding-top: 14px;
+}
+
+/* ---------- 批改栏 ---------- */
+
+.grade {
+  flex: none;
+  width: 336px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--bg-side);
+}
+
+.grade-head {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.grade-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.grade-line {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.grade-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 空态：不摆假数据，说清「这里会出现什么」和「怎么让它出现」。 */
+.grade-empty {
+  padding: 16px 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  color: var(--text-read);
+}
+
+.grade-empty-title {
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  color: var(--text-base);
+}
+
+.grade-empty-hint {
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  color: var(--text-faint);
+}
+
+/* 骨架：正在算。用和作文卡同一支脉冲，别自造第二种「加载中」。 */
+.grade-skeleton-label {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+.grade-skeleton-bars {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grade-skeleton-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  animation: article-pulse 1.2s ease-in-out infinite;
+}
+
+.grade-skeleton-bar:nth-child(2) {
+  width: 78%;
+}
+
+.grade-skeleton-bar:nth-child(3) {
+  width: 62%;
+}
+
+/* 到达态：轮次 + 总分在最上面，先给结论再看细节。 */
+.grade-result {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.grade-result-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+
+.grade-round {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+.grade-total {
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.grade-total.pass {
+  color: var(--good);
+}
+
+.grade-total.needs {
+  color: var(--warn);
+}
+
+.grade-ask,
+.grade-answer {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--bg-panel);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+
+.grade-ask-label,
+.grade-answer-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+/* 题目与自己的原话并排看不出差别，所以原话用「引用」处理：左边一道细线。 */
+.grade-answer {
+  border-left: 2px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-base);
+}
+
+.grade-ask-text {
+  color: var(--text-read);
+}
+
+.grade-answer-text {
+  color: var(--text-base);
+}
+
+/* 批改栏窄，分数卡去掉外框自己占满一栏：外面再套一层边框就是双重描边。 */
+.grade-body .score-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+}
+
+/* 卡片自带的三样东西在这一栏是重复的：吉祥物与「这一句的反馈」是聊天窗的口吻，
+   「4 个维度」下面就是四根条。栏头已经写着「批改」，不用再说一遍。 */
+.grade-body .score-mascot,
+.grade-body .score-mascot-line,
+.grade-body .score-detail-meta {
+  display: none;
+}
+
+.grade-body .score-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+/* 栏位窄到 264px 时，「照抄这句」会把句子挤成一行三四个词。
+   让按钮掉到句子下面，读起来还是完整一句话。 */
+.grade-body .score-upgrade-line {
+  flex-wrap: wrap;
+}
+
+.grade-body .score-upgrade-use {
+  order: 1;
+}
+
+.grade-body .score-upgrade-text {
+  flex-basis: 100%;
+}
+
+/* 作文批改卡本来按对话流的宽度设计，进这一栏要收边。 */
+.grade-body .article-review {
+  margin: 0;
+  max-width: none;
+}
+
+/* 主区变窄：批改栏先收，再把整栏让出来。
+   让出来之后作文批改卡会落回稿纸列（见 article.ts 的 appendCard），不会丢。 */
+@container main (max-width: 1180px) {
+  .grade {
+    width: 300px;
+  }
+}
+
+/* 再窄一档：栏位收细，但不取消。批改是这一屏的理由，
+   宁可让稿纸窄一点，也不让分数栏消失。 */
+@container main (max-width: 960px) {
+  .grade {
+    width: 264px;
+  }
+}
+
+/* 真的放不下（主区不足 760px）才整列收起，作文批改卡会落回稿纸列。 */
+@container main (max-width: 720px) {
+  .grade {
+    display: none;
+  }
 }

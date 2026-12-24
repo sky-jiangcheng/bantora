@@ -15,12 +15,14 @@ import { api, desktopReady } from '../bridge';
 import { getLang, t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { dimensionLabel } from '../lib/labels';
-import { clockOf, monthDayLabel } from '../lib/format';
+import { clockOf, monthDayLabel, monthDayShort } from '../lib/format';
 import { dailyAverages, dimensionAverages } from '../lib/progress';
 import { snapshot as telemetrySnapshot } from '../lib/telemetry';
 import { awardsFrom } from '../lib/awards';
 import { store, thresholds } from '../state/store';
 import type {
+  ArticleProgress,
+  LevelAssessment,
   ProgressOverview,
   ProgressScore,
   ScoreReport,
@@ -29,7 +31,12 @@ import type {
 } from '../types/desktop';
 import { mascotEmpty } from '../mascots';
 import { updateSendState } from './shell';
-import { mountAssessment, refreshAssessment, rerenderAssessment } from './assessment';
+import {
+  currentAssessment,
+  mountAssessment,
+  refreshAssessment,
+  rerenderAssessment,
+} from './assessment';
 import { errorMessage } from './messages';
 import { scoreDetails } from './score';
 
@@ -188,7 +195,12 @@ async function refreshInsightsRecords(
       }
       return;
     }
-    const rows = [...overview.scores].sort((a, b) => b.at - a.at);
+    // 一句话与一篇各是一类记录，按时间混排：用户关心的是「我练了什么」，
+    // 不是「它存在哪张表」。但行上要标清楚类型，两套 rubric 的分数不能互相参照。
+    const rows: RecordEntry[] = [
+      ...overview.scores.map((score) => ({ at: score.at, score }) as RecordEntry),
+      ...overview.articles.map((article) => ({ at: article.at, article }) as RecordEntry),
+    ].sort((a, b) => b.at - a.at);
     if (rows.length === 0) {
       list.replaceChildren(note, mascotEmpty('ka-blank', t('family.empty.records'), 'sm'));
       note.textContent = '';
@@ -196,7 +208,9 @@ async function refreshInsightsRecords(
     }
     // 先在游离节点里拼好整列，就绪后一次性替换：老列表全程可见。
     const fragment = document.createDocumentFragment();
-    for (const row of rows.slice(0, recordLimit)) fragment.append(recordRow(row));
+    for (const row of rows.slice(0, recordLimit)) {
+      fragment.append('score' in row ? recordRow(row.score) : articleRow(row.article));
+    }
     if (rows.length > recordLimit) {
       const more = el('button', 'btn btn--ghost btn--sm insights-more', t('common.loadMore'));
       more.type = 'button';
@@ -220,6 +234,81 @@ async function refreshInsightsRecords(
       note.textContent = '';
     }
   }
+}
+
+/** 洞察记录列表的一行：一句话或一篇，靠字段区分，不靠额外标志位。 */
+type RecordEntry = { at: number; score: ProgressScore } | { at: number; article: ArticleProgress };
+
+/**
+ * 一条作文记录：折叠时是话题 + 「作文」标记 + 第几次 + 段数字数，展开后是完整评分卡。
+ *
+ * 与一句话记录并排显示，但分数不能互相参照——所以行首就标出「作文」，
+ * 展开的也是篇级四维（结构 / 内容与论点 / 衔接 / 语言）。
+ */
+function articleRow(article: ArticleProgress): HTMLElement {
+  const wrap = el('div', 'record-item');
+  const head = el('button', 'record-row');
+  head.type = 'button';
+  head.setAttribute('aria-expanded', 'false');
+
+  const top = el('div', 'record-head');
+  top.append(el('span', 'record-topic', article.topic || t('records.noTopic')));
+  top.append(el('span', 'record-kind', t('records.articleLabel')));
+  const passed = article.total >= thresholds(store.config).confirm;
+  top.append(el('span', `badge badge--${passed ? 'good' : 'warn'}`, String(article.total)));
+  // 一句话低于达标线标「错题」，整篇标「需修改」：错题本是轮次的概念，
+  // 文章没有「一道题」可纠，混用一个词会让人以为自己的作文算错题。
+  if (!passed) top.append(el('span', 'badge badge--warn', t('verdict.needs_correction')));
+  head.append(top);
+
+  const meta = el('div', 'record-meta');
+  meta.append(
+    el(
+      'span',
+      'record-time',
+      `${monthDayLabel(new Date(article.at), getLang())} ${clockOf(article.at)}`,
+    ),
+  );
+  meta.append(el('span', 'sep', '·'));
+  meta.append(
+    el(
+      'span',
+      'record-answer',
+      t('records.articleMeta', {
+        n: String(article.attempt),
+        paragraphs: String(article.paragraphs),
+        chars: String(article.chars),
+      }),
+    ),
+  );
+  head.append(meta);
+
+  const panel = el('div', 'record-panel');
+  panel.hidden = true;
+  head.addEventListener('click', () => {
+    const open = head.getAttribute('aria-expanded') === 'true';
+    head.setAttribute('aria-expanded', String(!open));
+    panel.hidden = open;
+    wrap.classList.toggle('open', !open);
+    if (!open && !panel.dataset.filled) {
+      panel.dataset.filled = '1';
+      panel.append(
+        scoreDetails(
+          {
+            dimensions: article.dimensions,
+            total: article.total,
+            comments: [],
+            upgrade: null,
+            alternatives: [],
+          },
+          passed,
+        ),
+      );
+    }
+  });
+
+  wrap.append(head, panel);
+  return wrap;
 }
 
 /** 一条记录：折叠时是话题 + 时间 + 分数，展开后是完整评分卡；低分带「错题」标记。 */
@@ -305,80 +394,27 @@ async function refreshInsightsProgress(
     const data = overview;
     await loadRecentHints();
 
-    if (data.scores.length === 0) {
+    if (data.scores.length === 0 && data.articles.length === 0) {
       body.querySelector('.side-empty')?.remove();
       body.append(mascotEmpty('ka-blank', t('family.empty.progress'), 'lg'));
       return;
     }
 
-    // 先画到游离容器，全部就绪再一次性替换：刷新期间老内容保持可见。
     const view = el('div');
+    // 进步页顶部先给结论，再给曲线：只摆一堆均分，用户还得自己去对照「什么水平」。
+    const level = currentAssessment();
+    if (level) view.append(levelChip(level));
+    view.append(writingBlock(data.articles));
 
-    const confirm = thresholds(store.config).confirm;
-    const average = data.scores.reduce((sum, s) => sum + s.total, 0) / data.scores.length;
-    const best = Math.max(...data.scores.map((s) => s.total));
-    // 通关按落库的判定数（达标确认与自动放行都算），和「我的成长」的皇冠同一口径。
-    // 不拿当前阈值反推历史分数：达标线一改，早期记录就会被算错。
-    const cleared = awardsFrom(data.scores, confirm).crowns;
-
-    const stats = el('div', 'progress-stats');
-    stats.append(
-      progressStat(t('progress.sessions'), String(data.sessions)),
-      progressStat(t('progress.scores'), String(data.scores.length)),
-      progressStat(t('progress.average'), average.toFixed(1)),
-      progressStat(t('progress.best'), String(best)),
-      progressStat(
-        t('progress.crowns'),
-        String(cleared),
-        t('progress.crownHint', { score: confirm }),
-      ),
-      progressStat(
-        t('progress.passRate'),
-        `${Math.round((cleared / data.scores.length) * 100)}%`,
-        t('progress.passHint', { passed: cleared, total: data.scores.length }),
-      ),
-    );
-    view.append(stats);
-    // 统计里出现了「通关」这个词，就得在这儿把它说清：用户不必跳到设置才懂。
-    view.append(el('p', 'progress-clear-note', t('progress.clearNote')));
-
-    const recent = data.scores.slice(-10);
-    const previous = data.scores.slice(-20, -10);
-    if (previous.length > 0) {
-      const avgOf = (list: ProgressScore[]): number =>
-        list.reduce((sum, s) => sum + s.total, 0) / list.length;
-      const delta = avgOf(recent) - avgOf(previous);
-      const sign = delta >= 0 ? '+' : '';
-      view.append(el('h3', 'progress-h', t('progress.delta', { sign, delta: delta.toFixed(1) })));
+    // 口语那一段：没练过一句话就整段换一句说明，不要把空统计摆成一排 0。
+    if (data.scores.length === 0) {
+      const block = el('section', 'progress-lane');
+      block.append(el('h3', 'progress-track-title', t('progress.speakingTitle')));
+      block.append(el('p', 'progress-track-hint', t('progress.speakingEmpty')));
+      view.append(block);
+    } else {
+      view.append(speakingBlock(data.scores, data));
     }
-
-    view.append(el('h3', 'progress-h', t('progress.recent')));
-    const bars = el('div', 'progress-bars');
-    for (const day of dailyAverages(data.scores, getLang())) {
-      const col = el('div', 'progress-bar-col');
-      col.title = t('progress.barTitle', { label: day.label, avg: day.avg.toFixed(1), count: day.count });
-      const bar = el('div', 'progress-bar');
-      bar.style.height = `${Math.max(4, Math.round(day.avg))}%`;
-      bar.classList.toggle('low', day.avg < confirm);
-      col.append(bar, el('span', 'progress-bar-label', day.short));
-      bars.append(col);
-    }
-    view.append(bars);
-
-    view.append(el('h3', 'progress-h', t('progress.dimAvg')));
-    const dimBox = el('div', 'progress-dims');
-    for (const dim of dimensionAverages(data.scores)) {
-      const row = el('div', 'progress-dim');
-      const head = el('div', 'progress-dim-head');
-      head.append(el('span', undefined, dimensionLabel(dim.name)), el('b', undefined, dim.avg.toFixed(1)));
-      const track = el('div', 'progress-track');
-      const fill = el('div', 'progress-fill');
-      fill.style.width = `${Math.round(dim.avg)}%`;
-      track.append(fill);
-      row.append(head, track);
-      dimBox.append(row);
-    }
-    view.append(dimBox);
 
     renderHintsSection(view);
     const progressNote = el('div', 'note progress-note', t('progress.note', { sessions: data.sessions, turns: data.turns }));
@@ -394,6 +430,170 @@ async function refreshInsightsProgress(
       body.append(el('div', 'side-empty', t('common.loadFailed', { msg: errorMessage(e) })));
     }
   }
+}
+
+/**
+ * 进步页顶部的一行结论：当前等级 + 分数区间 + 跳到评估。
+ *
+ * 数据来自评估卡自己的缓存，与「智能评估」那一 Tab 同源——
+ * 两处各算一个「大概什么水平」，迟早会出现两个答案。
+ */
+function levelChip(current: { assessment: LevelAssessment; at: number }): HTMLElement {
+  const box = el('div', 'progress-level');
+  box.append(el('span', 'progress-level-label', t('progress.levelLabel')));
+  box.append(el('span', 'progress-level-value', current.assessment.level || t('assessment.unknown')));
+  if (current.assessment.score_range) {
+    box.append(el('span', 'progress-level-range', current.assessment.score_range));
+  }
+  const open = el('button', 'progress-level-link', t('progress.levelOpen'));
+  open.type = 'button';
+  open.addEventListener('click', () => switchInsightsTab('assessment'));
+  box.append(open);
+  return box;
+}
+
+/**
+ * 写作那一段：篇级记录自己的统计与曲线。
+ *
+ * 放在口语前面不是排版偏好：「用打字练表达」是这一版的主路径，
+ * 洞察第一眼就该看到自己写了多少、写得比上篇好在哪。
+ */
+function writingBlock(articles: ArticleProgress[]): HTMLElement {
+  const block = el('section', 'progress-lane');
+  block.append(el('h3', 'progress-track-title', t('progress.writingTitle')));
+  block.append(el('p', 'progress-track-hint', t('progress.writingHint')));
+
+  if (articles.length === 0) {
+    block.append(el('p', 'progress-track-empty', t('progress.writingEmpty')));
+    block.append(el('p', 'note', t('progress.writingEmptyHint')));
+    return block;
+  }
+
+  const confirm = thresholds(store.config).confirm;
+  const total = articles.reduce((sum, a) => sum + a.total, 0);
+  const words = articles.reduce((sum, a) => sum + a.chars, 0);
+  const papers = new Set(articles.map((a) => a.session_id)).size;
+  const stats = el('div', 'progress-stats');
+  stats.append(
+    progressStat(t('progress.papers'), String(papers)),
+    progressStat(t('progress.reviews'), String(articles.length)),
+    progressStat(t('progress.avgScore'), (total / articles.length).toFixed(1)),
+    progressStat(
+      t('progress.bestScore'),
+      String(Math.max(...articles.map((a) => a.total))),
+    ),
+    progressStat(t('progress.words'), String(words)),
+  );
+  block.append(stats);
+
+  // 每篇一根柱：时间序，纵轴是分数，悬停看话题、第几次、字数。
+  block.append(el('h3', 'progress-h', t('progress.perArticle')));
+  const bars = el('div', 'progress-bars');
+  for (const article of articles.slice(-10)) {
+    const col = el('div', 'progress-bar-col');
+    col.title = t('progress.articleBarTitle', {
+      topic: article.topic || t('records.noTopic'),
+      n: String(article.attempt),
+      total: String(article.total),
+      chars: String(article.chars),
+    });
+    const bar = el('div', 'progress-bar');
+    bar.style.height = `${Math.max(4, Math.round(article.total))}%`;
+    bar.classList.toggle('low', article.total < confirm);
+    col.append(bar, el('span', 'progress-bar-label', monthDayShort(new Date(article.at), getLang())));
+    bars.append(col);
+  }
+  block.append(bars);
+
+  block.append(el('h3', 'progress-h', t('progress.dimAvgWriting')));
+  const dimBox = el('div', 'progress-dims');
+  for (const dim of dimensionAverages(articles)) {
+    const row = el('div', 'progress-dim');
+    const head = el('div', 'progress-dim-head');
+    head.append(el('span', undefined, dimensionLabel(dim.name)), el('b', undefined, dim.avg.toFixed(1)));
+    const track = el('div', 'progress-track');
+    const fill = el('div', 'progress-fill');
+    fill.style.width = `${Math.round(dim.avg)}%`;
+    track.append(fill);
+    row.append(head, track);
+    dimBox.append(row);
+  }
+  block.append(dimBox);
+  return block;
+}
+
+/** 口语那一段：逐句打分的统计、趋势与维度均分（写进 `scores` 的那批）。 */
+function speakingBlock(scores: ProgressScore[], data: ProgressOverview): HTMLElement {
+  const block = el('section', 'progress-lane');
+  block.append(el('h3', 'progress-track-title', t('progress.speakingTitle')));
+  block.append(el('p', 'progress-track-hint', t('progress.speakingHint')));
+
+  const confirm = thresholds(store.config).confirm;
+  const average = scores.reduce((sum, s) => sum + s.total, 0) / scores.length;
+  const best = Math.max(...scores.map((s) => s.total));
+  // 通关按落库的判定数（达标确认与自动放行都算），和「我的成长」的皇冠同一口径。
+  // 不拿当前阈值反推历史分数：达标线一改，早期记录就会被算错。
+  const cleared = awardsFrom(scores, confirm).crowns;
+
+  const stats = el('div', 'progress-stats');
+  stats.append(
+    progressStat(t('progress.sessions'), String(data.sessions)),
+    progressStat(t('progress.scores'), String(scores.length)),
+    progressStat(t('progress.average'), average.toFixed(1)),
+    progressStat(t('progress.best'), String(best)),
+    progressStat(
+      t('progress.crowns'),
+      String(cleared),
+      t('progress.crownHint', { score: confirm }),
+    ),
+    progressStat(
+      t('progress.passRate'),
+      `${Math.round((cleared / scores.length) * 100)}%`,
+      t('progress.passHint', { passed: cleared, total: scores.length }),
+    ),
+  );
+  block.append(stats);
+  // 统计里出现了「通关」这个词，就得在这儿把它说清：用户不必跳到设置才懂。
+  block.append(el('p', 'progress-clear-note', t('progress.clearNote')));
+
+  const recent = scores.slice(-10);
+  const previous = scores.slice(-20, -10);
+  if (previous.length > 0) {
+    const avgOf = (list: ProgressScore[]): number =>
+      list.reduce((sum, s) => sum + s.total, 0) / list.length;
+    const delta = avgOf(recent) - avgOf(previous);
+    const sign = delta >= 0 ? '+' : '';
+    block.append(el('h3', 'progress-h', t('progress.delta', { sign, delta: delta.toFixed(1) })));
+  }
+
+  block.append(el('h3', 'progress-h', t('progress.recent')));
+  const bars = el('div', 'progress-bars');
+  for (const day of dailyAverages(scores, getLang())) {
+    const col = el('div', 'progress-bar-col');
+    col.title = t('progress.barTitle', { label: day.label, avg: day.avg.toFixed(1), count: day.count });
+    const bar = el('div', 'progress-bar');
+    bar.style.height = `${Math.max(4, Math.round(day.avg))}%`;
+    bar.classList.toggle('low', day.avg < confirm);
+    col.append(bar, el('span', 'progress-bar-label', day.short));
+    bars.append(col);
+  }
+  block.append(bars);
+
+  block.append(el('h3', 'progress-h', t('progress.dimAvg')));
+  const dimBox = el('div', 'progress-dims');
+  for (const dim of dimensionAverages(scores)) {
+    const row = el('div', 'progress-dim');
+    const head = el('div', 'progress-dim-head');
+    head.append(el('span', undefined, dimensionLabel(dim.name)), el('b', undefined, dim.avg.toFixed(1)));
+    const track = el('div', 'progress-track');
+    const fill = el('div', 'progress-fill');
+    fill.style.width = `${Math.round(dim.avg)}%`;
+    track.append(fill);
+    row.append(head, track);
+    dimBox.append(row);
+  }
+  block.append(dimBox);
+  return block;
 }
 
 /**
@@ -517,7 +717,8 @@ export function refreshInsightsAll(): Promise<void> {
   refreshPromise = Promise.all([
     refreshInsightsRecords(progress),
     refreshInsightsProgress(progress),
-    refreshAssessment(false, true),
+    // 评估复用同一份汇总算素材指纹：不重复查询，也不会因为它先到/后到而算出不同的指纹。
+    progress.then((overview) => refreshAssessment({ silent: true, overview })),
   ]).then(() => undefined);
   return refreshPromise;
 }

@@ -31,6 +31,7 @@ import { renderTimeline } from './timeline';
 import { coachLabel, setRoleInfos } from './roles';
 import { renderMic } from './voice';
 import { openReview } from './review';
+import { refreshGradePanel } from './review-panel';
 
 export const ACTIVE_KEY = 'opensay.activeSession';
 export const SORT_KEY = 'opensay.sessionSort';
@@ -453,6 +454,8 @@ export async function openSession(s: Session): Promise<void> {
       return;
     }
     system(t('restore.done', { topic: shortTopic(s.topic), round: restored.round }));
+    // 切了会话就换一批批改：右边那一栏必须跟着这段历史走，不能留着上一段的分数。
+    void refreshGradePanel();
     if (store.mode === 'coach' && restored.state !== 'turn_complete') {
       const prompt = restored.prompt.trim() || s.topic.trim();
       if (prompt) currentPromptCard(prompt);

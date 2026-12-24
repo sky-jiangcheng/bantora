@@ -299,22 +299,30 @@ export function mountShell(): void {
 
         <div class="views">
           <section class="view view--practice" id="view-practice">
-            <header class="practice-head">
-              <div class="top-title">
-                <div class="top-sub" id="topic-sub" data-i18n="top.defaultSub">设定一个话题，开始开口练习</div>
-              </div>
-              <div class="subtabs" role="tablist" data-i18n-aria-label="practice.tabs">
-                <button class="subtab active" id="tab-chat" role="tab" aria-selected="true">${icon('chat')}<span data-i18n="view.chat">对话</span></button>
-                <button class="subtab" id="tab-timeline" role="tab" aria-selected="false">${icon('history')}<span data-i18n="view.trail">轨迹</span></button>
-              </div>
-            </header>
+            <!-- 主屏三块：情境（这一轮在问什么）/ 稿纸（你写的）/ 批改（写得怎么样）。
+                 情境与稿纸同在一列——问题紧挨着答案才读得顺；批改单独一列，
+                 因为它要一直留在视野里，改一句就能回头看分数动没动。 -->
+            <div class="practice">
+              <section class="work">
+                <header class="practice-head">
+                  <div class="task-card" id="task-card">
+                    <div class="task-kicker" id="task-kicker"></div>
+                    <h2 class="task-title" id="task-title"></h2>
+                    <div class="top-sub" id="topic-sub" data-i18n="top.defaultSub">设定一个话题，开始开口练习</div>
+                  </div>
+                  <div class="subtabs" role="tablist" data-i18n-aria-label="practice.tabs">
+                    <button class="subtab active" id="tab-chat" role="tab" aria-selected="true">${icon('chat')}<span data-i18n="view.chat">对话</span></button>
+                    <button class="subtab" id="tab-timeline" role="tab" aria-selected="false">${icon('history')}<span data-i18n="view.trail">轨迹</span></button>
+                  </div>
+                </header>
 
-            <div class="messages" id="messages"></div>
-            <div class="timeline hidden" id="timeline"></div>
+                <div class="goal-bar" id="goal-bar"></div>
 
-            <div class="composer-wrap" id="composer-wrap">
-              <div class="goal-bar" id="goal-bar"></div>
-              <div class="composer">
+                <div class="messages" id="messages"></div>
+                <div class="timeline hidden" id="timeline"></div>
+
+                <div class="composer-wrap" id="composer-wrap">
+                  <div class="composer">
                 <!-- 模式是这一屏的「我在干什么」，独占一行放在文本框上方：
                      跟工具行挤在一起时，多语言下会折行并压住工具按钮。 -->
                 <div class="composer-head">
@@ -339,9 +347,22 @@ export function mountShell(): void {
                     <button class="tool-btn" id="btn-speak" data-i18n-title="tools.speakTitle" data-i18n-aria-label="tools.speakTitle" aria-pressed="false">${icon('volume')}<span data-i18n="tools.speak">朗读</span></button>
                     <button class="tool-btn" id="btn-dict" data-i18n-title="dict.open" data-i18n-aria-label="dict.open">${icon('book')}<span data-i18n="tools.dict">查词</span></button>
                   </div>
+                  <!-- 写作模式专属：整篇批改。只在有已采用的正文时出现，
+                       与「发送」（继续写下一段）是两件事，所以单独一个按钮。 -->
+                  <button class="tool-btn hidden" id="btn-article" data-i18n-title="article.reviewTip" data-i18n-aria-label="article.review">${icon('check')}<span data-i18n="article.review">批改这篇</span></button>
                   <button class="send" id="btn-send" data-i18n-title="send.title" data-i18n-aria-label="send.label">${icon('send')}</button>
                 </div>
               </div>
+            </div>
+              </section>
+
+              <aside class="grade" id="grade" aria-live="polite">
+                <div class="grade-head">
+                  <h3 class="grade-title" data-i18n="grade.title">批改</h3>
+                  <span class="grade-line" id="grade-line"></span>
+                </div>
+                <div class="grade-body" id="grade-body"></div>
+              </aside>
             </div>
           </section>
 
@@ -553,27 +574,24 @@ function mountProfile(): void {
 
 export function renderHeader(): void {
   byId('topic-title').textContent = store.session?.topic ?? t('top.defaultTitle');
+  renderTaskCard();
   const sub = byId('topic-sub');
   sub.replaceChildren();
 
+  // 写作模式这一行留空：段数与「写作」都在上面的情境卡里说过了，
+  // 这里再写一遍就是同一句话在两张卡上各出现一次。
   const parts: string[] = [];
-  if (store.mode === 'writing') {
-    parts.push(t('mode.writing'));
-    parts.push(t('writing.count', { n: store.articleParagraphs.length }));
-  } else {
+  if (store.mode !== 'writing') {
     // 现在是谁在跟你说话——换角色后这一行会跟着变。
     parts.push(t('header.partner', { name: coachLabel() }));
-  }
-  if (store.session && store.mode === 'coach' && store.inputLang === 'target') {
-    // 只有目标语言输入才打分，才显示轮次；母语输入（翻译）不打，模式名与
-    // 「谁说什么语言」都由目标栏和输入区提示负责，这一行只回答「在跟谁练」。
-    parts.push(t('header.round', { round: store.snapshot?.round ?? 1 }));
   }
   parts.forEach((text, i) => {
     if (i > 0) sub.append(el('span', 'sep', '·'));
     sub.append(el('span', undefined, text));
   });
-  if (parts.length === 0) sub.append(el('span', undefined, t('top.defaultSub')));
+  if (parts.length === 0 && store.mode !== 'writing') {
+    sub.append(el('span', undefined, t('top.defaultSub')));
+  }
 
   const pill = byId('state-pill');
   pill.textContent = store.busy
@@ -590,6 +608,7 @@ export function renderHeader(): void {
   input.placeholder = inputPlaceholder();
   input.disabled = store.busy;
   renderModeHint();
+  syncArticleButton();
   updateSendState();
 }
 
@@ -686,10 +705,47 @@ export function showPracticeView(): void {
   applyViewDom('practice');
 }
 
+/**
+ * 「批改这篇」按钮的可见性：写作模式 + 至少一段已采用的正文。
+ *
+ * 没有正文时按钮不出现，而不是点了报错——空文章没东西可批。
+ */
+export function syncArticleButton(): void {
+  const btn = document.getElementById('btn-article') as HTMLButtonElement | null;
+  if (!btn) return;
+  const ready = store.mode === 'writing' && store.articleParagraphs.length > 0;
+  btn.classList.toggle('hidden', !ready);
+  btn.disabled = store.busy;
+}
+
 export function updateSendState(): void {
   const input = byId<HTMLTextAreaElement>('input');
   byId<HTMLButtonElement>('btn-send').disabled =
     store.busy || input.value.trim().length === 0;
+}
+
+/**
+ * 情境卡：这一轮到底在问什么。
+ *
+ * 以前这个问题藏在聊天流的最上面，往下滚两屏就看不见了——用户写着写着
+ * 就忘了题目，只好往上翻。现在它固定在最上面一行，和稿纸同处一列。
+ */
+function renderTaskCard(): void {
+  const kicker = byId('task-kicker');
+  const title = byId('task-title');
+  if (!kicker || !title) return;
+
+  const round = store.snapshot?.round ?? 1;
+  if (store.mode === 'writing') {
+    kicker.textContent = t('task.kicker.writing', { n: store.articleParagraphs.length });
+    title.textContent = store.session?.topic ?? t('writing.articleTopic');
+  } else if (store.session) {
+    kicker.textContent = t('task.kicker.round', { n: round });
+    title.textContent = store.snapshot?.prompt?.trim() || store.session.topic;
+  } else {
+    kicker.textContent = t('task.kicker.idle');
+    title.textContent = t('task.title.idle');
+  }
 }
 
 export function renderGoal(): void {
@@ -700,9 +756,8 @@ export function renderGoal(): void {
     dims.map((d) => dimensionLabel(d.name)).join(' / ') || t('goal.dimsFallback');
 
   // Writing has no score or partner: the bar only states how a draft becomes body text.
+  // 「写作」由上面的情境卡说过了，这里不再复述模式名。
   if (store.mode === 'writing') {
-    bar.append(el('span', undefined, t('mode.writing')));
-    bar.append(el('span', 'sep', '·'));
     bar.append(
       el(
         'span',

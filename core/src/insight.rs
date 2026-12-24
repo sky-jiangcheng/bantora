@@ -89,6 +89,15 @@ pub struct LevelAssessment {
     /// 推荐话题。
     #[serde(default)]
     pub recommended_topics: Vec<String>,
+    /// 这次评估实际读到的单句条数。
+    ///
+    /// 由后端统计采样结果后回填，**不**让模型自己报数：模型报的「我看了 10 句」
+    /// 只是它自己的说法，用户看到的依据应当是真正送进模型的东西。
+    #[serde(default)]
+    pub sampled_sentences: usize,
+    /// 这次评估实际读到的整篇作文篇数（同上，后端统计）。
+    #[serde(default)]
+    pub sampled_articles: usize,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -142,6 +151,9 @@ pub fn parse_level_assessment(raw: &str) -> Result<LevelAssessment, InsightError
             obj,
             &["recommended_topics", "recommendedTopics", "topics"],
         ),
+        // 采样数由调用方回填，模型就算给了同名字段也不采信。
+        sampled_sentences: 0,
+        sampled_articles: 0,
     };
     Ok(assessment)
 }
@@ -344,6 +356,15 @@ mod tests {
         let raw = r#"{"level":"高中","recommended_role":"psychologist"}"#;
         let assessment = parse_level_assessment(raw).unwrap();
         assert_eq!(assessment.recommended_role, None);
+    }
+
+    #[test]
+    fn sample_counts_are_never_taken_from_the_model() {
+        // 采样数是后端统计的事实：模型即使编一组数字也不采信。
+        let raw = r#"{"level":"高中","sampled_sentences":99,"sampled_articles":9}"#;
+        let assessment = parse_level_assessment(raw).unwrap();
+        assert_eq!(assessment.sampled_sentences, 0);
+        assert_eq!(assessment.sampled_articles, 0);
     }
 
     #[test]

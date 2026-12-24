@@ -1131,7 +1131,18 @@ pub struct CorrectionConfig {
     #[serde(default)]
     pub persona: Option<Persona>,
     pub rubric: Rubric,
+    /// 作文（整篇）的评分维度，与逐句的 `rubric` 分开。
+    ///
+    /// 同一套维度不能既评句子又评文章：「句式多样性」对一篇作文没有意义，
+    /// 「结构与论证」对一句口语也没有意义。缺省时按 [`Rubric::for_writing`] 补齐，
+    /// 老配置文件因此不必手改也能加载。
+    #[serde(default = "default_writing_rubric")]
+    pub writing_rubric: Rubric,
     pub thresholds: Thresholds,
+}
+
+fn default_writing_rubric() -> Rubric {
+    Rubric::for_writing()
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1173,6 +1184,30 @@ impl Rubric {
                 ("连贯性", 0.2),
             ],
         };
+        Rubric {
+            dimensions: dims
+                .iter()
+                .map(|(name, weight)| RubricDimension {
+                    name: (*name).to_string(),
+                    weight: *weight,
+                })
+                .collect(),
+        }
+    }
+
+    /// 作文（整篇）的预设维度表：看结构、内容与衔接，而不是单句的语法与句式。
+    ///
+    /// 与 [`Rubric::for_language`] 的差别：写作的四维是**语言中立**的——
+    /// 一篇文章的谋篇、论证、衔接在哪门语言里都是同一套标准，只有「语言」这一维
+    /// 交给各语言的措辞去裁量。因此这里不按目标语言分叉，权重固定：
+    /// 内容与论点 0.30 > 结构 0.25 = 语言 0.25 > 衔接 0.20。
+    pub fn for_writing() -> Rubric {
+        let dims: &[(&str, f32)] = &[
+            ("结构", 0.25),
+            ("内容与论点", 0.3),
+            ("衔接", 0.2),
+            ("语言", 0.25),
+        ];
         Rubric {
             dimensions: dims
                 .iter()
@@ -1349,6 +1384,7 @@ impl Default for Config {
                         },
                     ],
                 },
+                writing_rubric: Rubric::for_writing(),
                 thresholds: Thresholds::default(),
             },
             asr: AsrConfig::default(),
@@ -1398,6 +1434,42 @@ impl Config {
     }
 
     /// 全量校验。任何一条不满足都返回明确的字段级错误。
+    /// 校验一份 rubric：维度非空、权重在 [0, 1]、权重之和约等于 1。
+    ///
+    /// `path` 是报错时用的配置路径，逐句 rubric 与作文 rubric 必须分开报错，
+    /// 否则用户看到「correction.rubric 有问题」却不知道该改哪一份。
+    fn validate_rubric(rubric: &Rubric, path: &str) -> Result<(), ConfigError> {
+        if rubric.dimensions.is_empty() {
+            return Err(ConfigError::invalid(
+                format!("{path}.dimensions"),
+                "至少需要一个评分维度",
+            ));
+        }
+        let mut weight_sum = 0.0f32;
+        for (i, dim) in rubric.dimensions.iter().enumerate() {
+            if dim.name.trim().is_empty() {
+                return Err(ConfigError::invalid(
+                    format!("{path}.dimensions[{i}].name"),
+                    "不能为空",
+                ));
+            }
+            if !(0.0..=1.0).contains(&dim.weight) {
+                return Err(ConfigError::invalid(
+                    format!("{path}.dimensions[{i}].weight"),
+                    "必须在 [0, 1] 区间内",
+                ));
+            }
+            weight_sum += dim.weight;
+        }
+        if (weight_sum - 1.0).abs() > WEIGHT_TOLERANCE {
+            return Err(ConfigError::invalid(
+                format!("{path}.dimensions"),
+                format!("权重之和应为 1.0（容差 {WEIGHT_TOLERANCE}），当前为 {weight_sum:.4}"),
+            ));
+        }
+        Ok(())
+    }
+
     pub fn validate(&self) -> Result<(), ConfigError> {
         // 1. 版本
         let supported = major_version(CONFIG_VERSION).unwrap_or(0);
@@ -1432,35 +1504,9 @@ impl Config {
                 .validate_endpoint(&self.model.chat_endpoint(), "model.chat")?;
         }
 
-        // 4. 打分维度
-        if self.correction.rubric.dimensions.is_empty() {
-            return Err(ConfigError::invalid(
-                "correction.rubric.dimensions",
-                "至少需要一个评分维度",
-            ));
-        }
-        let mut weight_sum = 0.0f32;
-        for (i, dim) in self.correction.rubric.dimensions.iter().enumerate() {
-            if dim.name.trim().is_empty() {
-                return Err(ConfigError::invalid(
-                    format!("correction.rubric.dimensions[{i}].name"),
-                    "不能为空",
-                ));
-            }
-            if !(0.0..=1.0).contains(&dim.weight) {
-                return Err(ConfigError::invalid(
-                    format!("correction.rubric.dimensions[{i}].weight"),
-                    "必须在 [0, 1] 区间内",
-                ));
-            }
-            weight_sum += dim.weight;
-        }
-        if (weight_sum - 1.0).abs() > WEIGHT_TOLERANCE {
-            return Err(ConfigError::invalid(
-                "correction.rubric.dimensions",
-                format!("权重之和应为 1.0（容差 {WEIGHT_TOLERANCE}），当前为 {weight_sum:.4}"),
-            ));
-        }
+        // 4. 打分维度：逐句 rubric 与作文 rubric 同一套规则，路径分开报。
+        Self::validate_rubric(&self.correction.rubric, "correction.rubric")?;
+        Self::validate_rubric(&self.correction.writing_rubric, "correction.writing_rubric")?;
 
         // 5. 阈值
         let th = &self.correction.thresholds;
@@ -1804,6 +1850,52 @@ mod tests {
         let raw = cfg.to_pretty_json().unwrap();
         let back = Config::from_json(&raw).unwrap();
         assert_eq!(back.correction.rubric, Rubric::for_language(Language::Ja));
+    }
+
+    /// 老配置文件里没有 writing_rubric：加载时必须补上作文预设，而不是报错。
+    #[test]
+    fn legacy_config_without_writing_rubric_gets_the_article_preset() {
+        let mut value: serde_json::Value =
+            serde_json::from_str(&sample().to_pretty_json().unwrap()).unwrap();
+        value["correction"]
+            .as_object_mut()
+            .unwrap()
+            .remove("writing_rubric");
+        let cfg = Config::from_json(&value.to_string()).unwrap();
+        assert_eq!(cfg.correction.writing_rubric, Rubric::for_writing());
+    }
+
+    /// 作文 rubric 与逐句 rubric 是两份独立配置：改错了要按自己的路径报错。
+    #[test]
+    fn writing_rubric_is_validated_on_its_own_path() {
+        let mut cfg = sample();
+        cfg.correction.writing_rubric = Rubric {
+            dimensions: vec![RubricDimension {
+                name: "结构".into(),
+                weight: 0.5,
+            }],
+        };
+        let err = cfg.validate().unwrap_err().to_string();
+        assert!(
+            err.contains("correction.writing_rubric.dimensions"),
+            "报错路径必须指向作文 rubric：{err}"
+        );
+        assert!(
+            !err.contains("correction.rubric."),
+            "逐句 rubric 没问题，不该被牵连：{err}"
+        );
+    }
+
+    /// 作文预设覆盖「整篇」该看的四件事，且权重归一。
+    #[test]
+    fn writing_preset_covers_the_article_dimensions() {
+        let rubric = Rubric::for_writing();
+        let names: Vec<&str> = rubric.dimensions.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, vec!["结构", "内容与论点", "衔接", "语言"]);
+        let sum: f32 = rubric.dimensions.iter().map(|d| d.weight).sum();
+        assert!((sum - 1.0).abs() < 1e-6, "权重之和应为 1，实际 {sum}");
+        // 作文预设不能被「切目标语言」顺手换掉：写作维度与语言无关。
+        assert!(!rubric.is_builtin_preset(), "作文预设不与逐句预设混同");
     }
 
     #[test]

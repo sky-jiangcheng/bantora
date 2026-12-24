@@ -9,7 +9,7 @@ use crate::session::MemoryRecord;
 use crate::ScoreReport;
 
 /// 提示词版本。打分口径变化时递增。
-pub const PROMPT_VERSION: &str = "v9";
+pub const PROMPT_VERSION: &str = "v10";
 
 /// 英语练习的语言硬约束（[`language_rule`] 的英语分支）。
 ///
@@ -334,16 +334,30 @@ pub fn session_review_user_message(topic: &str, transcript: &str) -> String {
 /// 输出要能被界面直接用：等级名 + 分数区间 + 依据 + 推荐角色与话题，
 /// 角色必须是产品里真实存在的那几个（teacher/classmate/mum/dad/friend）。
 /// 等级体系跟着目标语言走：英语看国内学段与雅思，日语看 JLPT，德语/西语看 CEFR。
+///
+/// 素材是**两种体裁混排**的：单句（一句话练习）与整篇作文。产品的练习主路径是
+/// 「打字写」，只按单句判水平会把「能写 600 字三段文章」的人判成只会写短句，
+/// 所以提示词里明确要求两种都看，并说明作文的批改分是另一把尺子。
 pub fn level_assessment_prompt(language: Language, note_language: UiLanguage) -> String {
     let coach = language.label_zh();
     let note = note_language.label_zh();
     let scale = level_scale(language);
     format!(
-        "你是{coach}水平评估专家。请根据学习者最近的{coach}表达与评分，判断其当前真实水平。\n\
+        "你是{coach}水平评估专家。请根据学习者最近的{coach}练习，判断其当前真实水平。\n\
+     素材有两种体裁，必须一起看：以「我：」开头的是单句练习，看用词、句式与语法；\
+     以「【作文】」开头的是一整篇（多段）作文，看篇幅、段落组织、观点展开与衔接——\
+     别把一整篇作文当成一句话来评，也别因为单句写得好就忽略整篇写得散。\n\
+     作文后面附的批改分用的是「结构 / 内容 / 衔接 / 语言」四维尺子，只说明这一篇\
+     组织得怎么样，不能直接换算成等级分；若某篇注明是「母语草稿译成」，它的语言\
+     不能代表学习者独立产出的水平。\n\
+     若素材里给了「上次评估判定」，把它当成锚点：证据没有实质变化就保持同一档，\
+     分数的微小波动、多写了一句少写了一句都不足以换档；只有出现明显新证据\
+     （比如能撑起更长的文章、错误类型变了）才改判。\n\
      要求：\n\
      1. level：从{scale}中选一个最贴近的；\n\
      2. score_range：大致的分数区间，如 \"65-75 分\"；\n\
-     3. evidence：判断依据，用{note} 2-3 句，要引用对方的具体表现（用词、句式、长度）；\n\
+     3. evidence：判断依据，用{note} 2-3 句，要引用对方的具体表现（用词、句式，\
+        以及写过最长的文章有多长、分几段）；\n\
      4. strengths：优势，数组，每条一句{note}；\n\
      5. weaknesses：薄弱项，数组，每条一句{note}；\n\
      6. recommended_role：推荐的对话角色，只能是 teacher / classmate / mum / dad / friend 之一；\n\
@@ -367,8 +381,20 @@ fn level_scale(language: Language) -> &'static str {
 }
 
 /// 水平评估请求里的 user message。
-pub fn level_assessment_user_message(samples: &str) -> String {
-    format!("学习者最近的表达与评分：\n{samples}")
+///
+/// 开头点明素材是两种体裁混排：模型只看到一串「我：…」时，容易把整篇作文
+/// 的段落当成互不相干的短句来打分。
+///
+/// `previous` 是上一次判定：同一批素材重算一次就换档，用户只会觉得这张卡不可信，
+/// 所以把上次结论摆进素材里当锚点，让它「除非明显变化别改口」。
+pub fn level_assessment_user_message(samples: &str, previous: Option<&str>) -> String {
+    let anchor = match previous.map(str::trim).filter(|level| !level.is_empty()) {
+        Some(level) => format!("上次评估判定：{level}（没有明显新证据就保持这一档）\n\n"),
+        None => String::new(),
+    };
+    format!(
+        "{anchor}学习者最近的练习素材（单句与整篇作文混排，作文以「【作文】」开头）：\n{samples}"
+    )
 }
 
 /// 对话的语言硬约束：对方角色只讲目标语言。
@@ -567,6 +593,106 @@ pub fn writing_translate_system_prompt(language: Language, native: UiLanguage) -
          Match the tense, voice and tone of the previous paragraphs. \
          Keep names, brands, terms and code as they are. \
          Return exactly ONE paragraph in {target}: no explanation, no title, no bullets, no Markdown, no quotes."
+    )
+}
+
+/// 写作模式「整篇批改」的 system prompt：对一篇文章按 [`Rubric::for_writing`] 打分。
+///
+/// 与逐句打分（[`score_system_prompt`]）的分工：
+/// - 句子题看「这一句说得对不对、地道不地道」，维度是语法 / 用词 / 句式 / 连贯；
+/// - 文章题看「整篇立不立得住」，维度是结构 / 内容与论点 / 衔接 / 语言。
+///
+/// 两者输出结构一致（`ScoreReport`），所以前端能用同一套分数卡渲染；
+/// 差别只在口径——拿句子标尺去评文章，会把「句子都对」的文章评成 90 分，
+/// 而它可能整篇没有推进。
+///
+/// `comments` 在这里承担逐段点评：第一条固定是「最值得改的一点」，
+/// 后面按段落给具体位置。批改要能落到「改哪一句」，泛泛而谈没有用。
+pub fn writing_score_system_prompt(
+    rubric: &Rubric,
+    persona: Persona,
+    language: Language,
+    comment_language: UiLanguage,
+) -> String {
+    let dims = rubric
+        .dimensions
+        .iter()
+        .map(|d| format!("- {}（权重 {:.0}%）", d.name, d.weight * 100.0))
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    let example = rubric
+        .dimensions
+        .iter()
+        .map(|d| {
+            format!(
+                "{{\"name\":\"{}\",\"score\":<0-100>,\"comment\":\"<一句点评>\"}}",
+                d.name
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",");
+
+    let dim_names = rubric
+        .dimensions
+        .iter()
+        .map(|d| d.name.as_str())
+        .collect::<Vec<_>>()
+        .join("、");
+
+    let tone = match persona {
+        Persona::Encouraging => "点评语气鼓励，但评分必须按统一标尺，不因鼓励而抬分。",
+        Persona::Strict => "点评语气严谨，直接指出结构与用词问题。",
+    };
+
+    let article = language.label_zh();
+    let comment = comment_language.label_zh();
+    let (band, bar) = language_bands(language);
+
+    format!(
+        "你是{article}写作教练。{tone}\n\n\
+         学习者的作文按段落给出，请对**整篇**打分（0-100 的整数），而不是逐句打分。\n\
+         评分维度：\n{dims}\n\n\
+         统一标尺（整篇，适用于每个维度）：\n\
+         - 0-69：读下去费劲——结构散、论证空，或语言错误影响理解；\n\
+         - 70-84：能读懂，但结构或论证有明显缺口，语言有可见错误，需要修改；\n\
+         - 85-89：结构清楚、论证站得住、语言准确，只有轻微瑕疵；\n\
+         - 90-100：{band}，且没有明显瑕疵。\n\
+         只有正确的句子、整篇却没有推进的文章不超过 84 分；90 分以上必须体现{bar}。\n\n\
+         打分要求：\n\
+         1. 只依据这篇文章，不要替学习者补上他没写的内容；\n\
+         2. 分数必须反映真实水平，不要一律给高分；\n\
+         3. 每个维度给一句不超过 20 字的{comment}点评，须点出这篇里的具体位置（第几段、哪一句）；\n\
+         4. 必须为上面列出的每一个维度（{dim_names}）各输出一个条目，维度名与上面完全一致，\
+         不得省略、合并或新增维度——少一个维度，该维度就按 0 分计入总分；\n\
+         5. comments 是给学习者的修改清单：第一条以「最值得改的一点：」开头，一句话，\
+         必须引用原文里的具体词或句子；随后最多 3 条逐段点评，格式「第 2 段：…」。\
+         只写该改的地方，不要罗列优点，也不要重复维度点评；\n\
+         6. 先在心里完成判断，最后**只输出一个 JSON 对象**：不要输出 Markdown 代码块、\
+         不要写开场白、不要输出思考过程或额外说明。\n\n\
+         输出格式（条目数必须与维度数一致）：\n\
+         {{\"dimensions\":[{example}],\"comments\":[\"最值得改的一点：<具体到词句>\",\"第 2 段：<具体改法>\"]}}"
+    )
+}
+
+/// 整篇批改的 user message：话题 + 逐段正文（带段号）+ 篇幅。
+///
+/// 段号必须给：点评要能说「第 2 段」，模型不能自己数——它数错一次，
+/// 用户就照着错的位置去改。
+pub fn writing_score_user_message(topic: &str, paragraphs: &[String]) -> String {
+    let body = paragraphs
+        .iter()
+        .enumerate()
+        .map(|(i, p)| format!("[{}] {}", i + 1, p.trim()))
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let words: usize = paragraphs
+        .iter()
+        .map(|p| p.split_whitespace().count())
+        .sum();
+    format!(
+        "文章话题：{topic}\n共 {} 段、{words} 词。\n\n正文：\n{body}",
+        paragraphs.len()
     )
 }
 
@@ -1179,6 +1305,30 @@ mod tests {
     }
 
     #[test]
+    fn level_assessment_asks_for_both_sentences_and_articles() {
+        // 练习主路径是「打字写整篇」：只按单句判水平会把能写长文的人判低。
+        let prompt = level_assessment_prompt(Language::En, UiLanguage::ZhCn);
+        assert!(prompt.contains("【作文】"));
+        assert!(prompt.contains("两种体裁"));
+        assert!(
+            prompt.contains("结构 / 内容 / 衔接 / 语言"),
+            "作文分与等级分必须显式区分"
+        );
+        assert!(prompt.contains("母语草稿译成"), "译文成稿不能当独立产出");
+
+        let user = level_assessment_user_message("【作文】…", None);
+        assert!(user.contains("单句与整篇作文混排"));
+        assert!(user.contains("【作文】…"));
+        assert!(!user.contains("上次评估判定"), "第一次评估没有锚点");
+
+        // 第二次评估带上上次结论：同一批素材不该重算一次就换档。
+        let again = level_assessment_user_message("【作文】…", Some(" 大学四级 CET-4 "));
+        assert!(again.contains("上次评估判定：大学四级 CET-4"));
+        let blank = level_assessment_user_message("【作文】…", Some("   "));
+        assert!(!blank.contains("上次评估判定"), "空锚点等于没有");
+    }
+
+    #[test]
     fn english_auxiliary_prompts_keep_the_old_wording() {
         assert!(hint_system_prompt(Language::En, UiLanguage::ZhCn).contains("一直用英语跟阿叩聊天"));
         assert!(session_review_prompt(Language::En, UiLanguage::ZhCn).contains("你是英语口语教练"));
@@ -1328,5 +1478,44 @@ mod tests {
         let translate = writing_translate_system_prompt(Language::En, UiLanguage::ZhCn);
         assert!(translate.contains("Chinese-to-English"));
         assert!(translate.contains("ONE idiomatic English paragraph"));
+    }
+
+    /// 作文打分走另一套维度：整篇看结构、论证、衔接与语言，不看句式多样性。
+    #[test]
+    fn writing_score_prompt_uses_the_article_rubric() {
+        let rubric = Rubric::for_writing();
+        let prompt = writing_score_system_prompt(
+            &rubric,
+            Persona::Encouraging,
+            Language::En,
+            UiLanguage::ZhCn,
+        );
+        for dim in &rubric.dimensions {
+            assert!(prompt.contains(&dim.name), "缺少维度 {}", dim.name);
+        }
+        assert!(prompt.contains("整篇"), "必须写明是整篇打分");
+        assert!(
+            prompt.contains("最值得改的一点"),
+            "comments 的第一条必须是可执行的修改点"
+        );
+        assert!(!prompt.contains("句式多样性"), "作文不该沿用逐句维度");
+        assert!(
+            prompt.contains("\"comments\""),
+            "输出格式必须带上 comments 字段"
+        );
+    }
+
+    /// 逐段批改要点名段号，模型自己数容易数错。
+    #[test]
+    fn writing_score_message_numbers_paragraphs_and_counts_words() {
+        let paragraphs = vec![
+            "Online classes saved the semester.".to_string(),
+            "That said, they cost us the hallway talk.".to_string(),
+        ];
+        let message = writing_score_user_message("Remote school", &paragraphs);
+        assert!(message.contains("文章话题：Remote school"));
+        assert!(message.contains("[1] Online classes saved the semester."));
+        assert!(message.contains("[2] That said, they cost us the hallway talk."));
+        assert!(message.contains("共 2 段、13 词"), "{message}");
     }
 }

@@ -11,6 +11,7 @@
 import { api } from '../bridge';
 import { store } from '../state/store';
 import { refreshAwards } from './family';
+import { refreshGradePanel } from './review-panel';
 
 /** 一次最多补几条：够快收工，也不会一口气占满并发与额度。 */
 const BATCH = 6;
@@ -43,6 +44,8 @@ export async function backfillScores(): Promise<void> {
     }
     // 分数变了：等级、皇冠与角色解锁都可能跟着变。
     await refreshAwards();
+    // 批改栏等的就是这批分数：它自己会重画，用户不用再点一次。
+    await refreshGradePanel();
   } finally {
     running = false;
   }

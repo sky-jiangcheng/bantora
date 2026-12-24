@@ -713,9 +713,12 @@ pub async fn analyze_session(
 
 /// 评估当前水平，并给出该跟谁练、练什么的建议。
 #[tauri::command]
-pub async fn assess_level(state: State<'_, AppState>) -> Result<LevelAssessment, ErrorPayload> {
+pub async fn assess_level(
+    state: State<'_, AppState>,
+    previous: Option<String>,
+) -> Result<LevelAssessment, ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?.clone();
-    Ok(state.service.assess_level(&config).await?)
+    Ok(state.service.assess_level(&config, previous).await?)
 }
 
 /// 查词：问一次模型，拿回一条词典条目。
@@ -866,6 +869,34 @@ pub async fn polish_paragraph(
             translate.unwrap_or(false),
         )
         .await?)
+}
+
+/// 批改整篇文章：按作文 rubric（结构 / 内容与论点 / 衔接 / 语言）打分并落库。
+///
+/// 与逐句评分分开：句子题看「这句对不对」，文章题看「整篇立不立得住」。
+/// 分数存在 `article_scores`（一篇一行），返回的记录带着「第几次批改」，
+/// 前端不必自己数次数——重启后由库里的次数接着往下排。
+#[tauri::command]
+pub async fn score_article(
+    state: State<'_, AppState>,
+    session_id: String,
+    topic: String,
+    paragraphs: Vec<String>,
+) -> Result<opensay_core::ArticleScoreRecord, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state
+        .service
+        .score_article(&config, &session_id, &topic, &paragraphs)
+        .await?)
+}
+
+/// 某一篇（会话）的整篇批改历史：重进会话时把上次的分数摆回批改栏。
+#[tauri::command]
+pub async fn article_scores(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<Vec<opensay_core::ArticleScoreRecord>, ErrorPayload> {
+    Ok(state.service.article_scores(&session_id).await?)
 }
 
 /// 中文提示：陪练里那个说中文的角色（小译）给这一轮的中文提示。

@@ -10,6 +10,7 @@ export type IconName =
   | 'book'
   | 'chart'
   | 'chat'
+  | 'check'
   | 'chevron-down'
   | 'chevron-right'
   | 'close'
@@ -43,6 +44,7 @@ const PATHS: Record<IconName, string> = {
     '<path d="M4 19.5h16"/><path d="M5.5 16 10 11.5l3 2.5 5.5-7"/><path d="M15.5 7H18.5v3"/>',
   chat:
     '<path d="M5 5.5A3.5 3.5 0 0 1 8.5 2h7A3.5 3.5 0 0 1 19 5.5v6a3.5 3.5 0 0 1-3.5 3.5H12l-4.5 4v-4A3.5 3.5 0 0 1 5 11.5v-6Z"/><path d="M9 7.5h6"/><path d="M9 10.5h4"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 6.5"/>',
   'chevron-down': '<path d="m6.5 9 5.5 5.5L17.5 9"/>',
   'chevron-right': '<path d="m9 6.5 5.5 5.5L9 17.5"/>',
   close: '<path d="M6 6l12 12"/><path d="M18 6 6 18"/>',

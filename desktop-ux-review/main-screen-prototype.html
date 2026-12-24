@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>开口 OpenSay · 主屏原型「写—批—改—比」</title>
+<style>
+/* ============================================================
+   令牌：直接取自 frontend/src/styles/tokens.css（不走样）
+   ============================================================ */
+:root{
+  --font-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI",sans-serif;
+  --font-read:"Iowan Old Style","Palatino Linotype","Book Antiqua",Georgia,"Songti SC","Noto Serif SC",serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --r-sm:8px; --r-md:10px; --r-lg:12px; --r-xl:16px; --r-full:999px;
+  --dur:180ms; --ease:cubic-bezier(.22,.61,.36,1);
+}
+html[data-theme="dark"]{
+  --bg:#1e1d1c; --bg-side:#171614; --bg-panel:#262624; --bg-raise:#30302e; --bg-control:#1a1918;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.14); --line-soft:rgba(255,255,255,.045);
+  --text:#f6f5ef; --text-dim:#bcbab0; --text-faint:#8d8b82;
+  --hover:rgba(255,255,255,.055); --active:rgba(255,255,255,.095);
+  --accent:#d97757; --accent-strong:#cd6845; --accent-soft:rgba(217,119,87,.16);
+  --good:#63b487; --good-soft:rgba(99,180,135,.14);
+  --warn:#d9a03c; --warn-soft:rgba(217,160,60,.14);
+  --bad:#e0564b; --bad-soft:rgba(224,86,75,.13);
+  --hint:#63a8a0; --hint-soft:rgba(99,168,160,.14);
+  --shadow:0 18px 40px rgba(0,0,0,.34);
+  color-scheme:dark;
+}
+html[data-theme="light"]{
+  --bg:#fbfaf6; --bg-side:#f2f0e9; --bg-panel:#ffffff; --bg-raise:#f7f5ef; --bg-control:#fdfcf9;
+  --line:rgba(31,30,29,.1); --line-strong:rgba(31,30,29,.17); --line-soft:rgba(31,30,29,.055);
+  --text:#1f1e1d; --text-dim:#5c5b55; --text-faint:#8b8981;
+  --hover:rgba(31,30,29,.045); --active:rgba(31,30,29,.08);
+  --accent:#c96442; --accent-strong:#b85535; --accent-soft:rgba(201,100,66,.11);
+  --good:#2f7d52; --good-soft:rgba(47,125,82,.11);
+  --warn:#976812; --warn-soft:rgba(151,104,18,.11);
+  --bad:#c0392f; --bad-soft:rgba(192,57,47,.1);
+  --hint:#3d8880; --hint-soft:rgba(61,136,128,.11);
+  --shadow:0 18px 40px rgba(31,30,29,.1);
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:13.5px/1.5 var(--font-ui);
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* ============================ 应用骨架 ============================ */
+.app{min-height:100vh;display:flex;flex-direction:column}
+.titlebar{
+  height:38px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;
+  background:var(--bg-side);border-bottom:1px solid var(--line-soft);
+}
+.lights{display:flex;gap:7px}
+.lights i{width:11px;height:11px;border-radius:50%;display:block}
+.lights i:nth-child(1){background:#ff5f57}
+.lights i:nth-child(2){background:#febc2e}
+.lights i:nth-child(3){background:#28c840}
+.tb-title{font-size:11.5px;color:var(--text-faint);letter-spacing:.02em}
+.tb-theme{margin-left:auto;font-size:11.5px;color:var(--text-faint);padding:4px 10px;border:1px solid var(--line);border-radius:var(--r-full)}
+.tb-theme:hover{color:var(--text);border-color:var(--line-strong)}
+
+.shell{flex:1;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:0}
+
+/* ---------- 侧栏（沿用现有会话库，只删掉等级） ---------- */
+.side{
+  background:var(--bg-side);border-right:1px solid var(--line-soft);
+  padding:14px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;
+}
+.brand{display:flex;align-items:center;gap:9px;padding:2px 6px 8px}
+.mark{width:30px;height:30px;flex:none}
+.brand b{font-size:13.5px;letter-spacing:.04em;display:block;line-height:1.2}
+.brand span{font-size:10.5px;color:var(--text-faint);letter-spacing:.08em}
+.new{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--accent);color:#fffaf5;border-radius:var(--r-md);
+  padding:9px 12px;font-size:13px;font-weight:600;
+}
+.new kbd{font:11px var(--font-ui);opacity:.7}
+.side-label{font-size:10.5px;color:var(--text-faint);letter-spacing:.1em;padding:8px 6px 2px}
+.sessions{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0}
+.ses{
+  display:flex;align-items:baseline;gap:8px;text-align:left;padding:8px 8px;border-radius:var(--r-sm);
+  color:var(--text-dim);font-size:12.5px;
+}
+.ses:hover{background:var(--hover)}
+.ses .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ses .s{font:11px var(--mono);color:var(--text-faint)}
+.ses.on{background:var(--active);color:var(--text)}
+.ses.on .s{color:var(--good)}
+.side-foot{
+  margin-top:auto;display:flex;align-items:center;gap:9px;padding:10px 6px 2px;
+  border-top:1px solid var(--line-soft);
+}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-size:12.5px;font-weight:600;flex:none}
+.side-foot b{display:block;font-size:12px}
+.side-foot span{font-size:10.5px;color:var(--text-faint)}
+.local{margin-top:6px;font-size:10.5px;color:var(--text-faint);display:flex;align-items:center;gap:6px;padding:0 6px}
+.local i{width:5px;height:5px;border-radius:50%;background:var(--good);display:block}
+
+/* ---------- 主区 ---------- */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{
+  height:52px;flex:none;display:flex;align-items:center;gap:16px;
+  padding:0 22px;border-bottom:1px solid var(--line-soft);
+}
+.crumbs{display:flex;align-items:baseline;gap:10px;min-width:0}
+.crumbs .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);align-self:center;flex:none}
+.crumbs b{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumbs em{font-style:normal;font-size:11.5px;color:var(--text-faint);white-space:nowrap}
+.nav{margin-left:auto;display:flex;gap:4px}
+.nav button{padding:6px 12px;border-radius:var(--r-full);font-size:12.5px;color:var(--text-faint)}
+.nav button.on{background:var(--bg-raise);color:var(--text)}
+.nav button:hover{color:var(--text)}
+
+.practice{
+  flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 392px;
+  gap:0;
+}
+.work{padding:22px 24px 28px;overflow:auto;min-width:0}
+.review{
+  border-left:1px solid var(--line-soft);background:var(--bg-panel);
+  overflow:auto;padding:20px 20px 28px;
+}
+
+/* ---------- 练习头：粒度切换 ---------- */
+.work-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.seg{display:inline-flex;padding:3px;background:var(--bg-raise);border-radius:var(--r-full);gap:2px}
+.seg button{padding:5px 14px;border-radius:var(--r-full);font-size:12.5px;color:var(--text-faint)}
+.seg button.on{background:var(--bg-panel);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.seg button:hover{color:var(--text)}
+.link-btn{margin-left:auto;font-size:12px;color:var(--text-faint)}
+.link-btn:hover{color:var(--accent)}
+
+/* ---------- 任务卡 ---------- */
+.task{
+  border:1px solid var(--line);border-radius:var(--r-xl);padding:16px 18px 15px;
+  background:linear-gradient(180deg,var(--bg-raise),var(--bg-panel));
+  margin-bottom:16px;
+}
+.task .kicker{font-size:10.5px;letter-spacing:.1em;color:var(--accent);text-transform:uppercase}
+.task h2{margin:7px 0 6px;font-size:17px;line-height:1.45;font-family:var(--font-read);font-weight:600}
+.task p{margin:0;font-size:12.5px;color:var(--text-dim);line-height:1.6}
+.reqs{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.req{font-size:11px;color:var(--text-dim);border:1px solid var(--line);border-radius:var(--r-full);padding:3px 9px}
+.req::before{content:"·";margin-right:5px;color:var(--accent)}
+
+/* ---------- 稿纸 ---------- */
+.paper{
+  border:1px solid var(--line);border-radius:var(--r-xl);background:var(--bg-panel);
+  box-shadow:0 1px 2px rgba(0,0,0,.14);overflow:hidden;
+}
+.paper-head{display:flex;align-items:center;gap:9px;padding:12px 18px 0}
+.paper-title{font-size:11.5px;letter-spacing:.08em;color:var(--text-faint)}
+.chip{font:10.5px var(--mono);letter-spacing:.06em;color:var(--hint);background:var(--hint-soft);
+  border-radius:var(--r-sm);padding:2px 7px}
+.count{margin-left:auto;font:11px var(--mono);color:var(--text-faint)}
+.count.over{color:var(--bad)}
+#draft{
+  display:block;width:100%;min-height:132px;resize:vertical;
+  padding:12px 18px 6px;border:0;background:transparent;color:var(--text);
+  font:17px/1.8 var(--font-read);letter-spacing:.005em;
+}
+#draft::placeholder{color:var(--text-faint)}
+.paper-foot{display:flex;align-items:center;gap:8px;padding:8px 14px 12px;border-top:1px solid var(--line-soft);margin-top:4px}
+.primary{
+  background:var(--accent);color:#fffaf5;font-weight:600;font-size:12.5px;
+  padding:8px 16px;border-radius:var(--r-md);
+}
+.primary:hover{background:var(--accent-strong)}
+.primary:disabled{opacity:.45;cursor:not-allowed}
+.ghost{
+  border:1px solid var(--line);color:var(--text-dim);font-size:12.5px;
+  padding:7px 12px;border-radius:var(--r-md);
+}
+.ghost:hover{color:var(--text);border-color:var(--line-strong)}
+.paper-foot .hint{margin-left:auto;font-size:11px;color:var(--text-faint)}
+
+/* ---------- 批改栏 ---------- */
+.rv-head{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+.rv-head h3{margin:0;font-size:13px;letter-spacing:.06em}
+.rv-head .line{margin-left:auto;font-size:11px;color:var(--text-faint)}
+.rv-empty{border:1px dashed var(--line-strong);border-radius:var(--r-lg);padding:22px 16px;text-align:center}
+.rv-empty b{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.rv-empty span{font-size:12px;color:var(--text-faint);line-height:1.6}
+.rv-dims-ghost{display:grid;gap:8px;margin-top:18px}
+.rv-dims-ghost div{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text-faint)}
+.rv-dims-ghost div i{flex:1;height:3px;border-radius:2px;background:var(--line);display:block}
+
+.score-top{display:flex;align-items:flex-end;gap:12px;margin-bottom:4px}
+.score-num{font:600 44px/1 var(--mono);letter-spacing:-.02em}
+.score-num small{font-size:13px;color:var(--text-faint);font-weight:400;letter-spacing:0}
+.score-side{padding-bottom:5px}
+.verdict{display:inline-block;font-size:11px;padding:2px 8px;border-radius:var(--r-full);font-weight:600}
+.verdict.warn{color:var(--warn);background:var(--warn-soft)}
+.verdict.good{color:var(--good);background:var(--good-soft)}
+.score-side p{margin:6px 0 0;font-size:11px;color:var(--text-faint)}
+.line-track{position:relative;height:3px;border-radius:2px;background:var(--line);margin:14px 0 18px}
+.line-fill{position:absolute;inset:0 auto 0 0;border-radius:2px;background:var(--accent)}
+.line-mark{position:absolute;top:-3px;width:1px;height:9px;background:var(--text-faint)}
+
+.block{margin-bottom:16px}
+.block-h{font-size:10.5px;letter-spacing:.1em;color:var(--text-faint);margin-bottom:8px}
+.issue{
+  border:1px solid var(--line);border-radius:var(--r-lg);padding:11px 13px;
+  background:var(--bg-raise);font-size:12.5px;line-height:1.65;color:var(--text-dim);
+}
+.issue b{color:var(--text);font-weight:600}
+
+.diff{border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line)}
+.diff-row{padding:10px 13px;font:14.5px/1.75 var(--font-read)}
+.diff-row + .diff-row{border-top:1px solid var(--line)}
+.diff-you{background:var(--bg-control)}
+.diff-say{background:var(--good-soft)}
+.diff-label{display:block;font:10.5px var(--font-ui);letter-spacing:.08em;margin-bottom:5px;color:var(--text-faint)}
+.diff-you .weak{text-decoration:underline dotted var(--warn);text-underline-offset:4px;text-decoration-thickness:1.5px;color:var(--text-dim)}
+.diff-say .fix{background:rgba(99,180,135,.2);border-radius:3px;padding:0 2px}
+.diff-act{display:flex;gap:8px;padding:9px 12px;background:var(--bg-raise);border-top:1px solid var(--line)}
+.mini{font-size:11.5px;color:var(--text-dim);border:1px solid var(--line);border-radius:var(--r-sm);padding:4px 9px}
+.mini:hover{color:var(--text);border-color:var(--line-strong)}
+.mini.solid{background:var(--accent);border-color:transparent;color:#fffaf5;font-weight:600}
+.mini.solid:hover{background:var(--accent-strong)}
+
+.dims{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
+.dim{display:grid;grid-template-columns:64px minmax(0,1fr) 26px 26px;align-items:center;gap:8px}
+.dim .n{font-size:11.5px;color:var(--text-dim)}
+.dim .t{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.dim .f{display:block;height:100%;border-radius:2px;background:var(--good)}
+.dim .f.warn{background:var(--warn)}
+.dim .f.bad{background:var(--bad)}
+.dim .v{font:11px var(--mono);text-align:right;color:var(--text-dim)}
+.dim .dv{font:10px var(--mono);color:var(--good);text-align:right}
+.dim-note{grid-column:1 / -1;font-size:11px;color:var(--text-faint);margin-top:-4px;line-height:1.5}
+
+.checks{display:grid;gap:8px}
+.check{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.check b{width:52px;color:var(--text-dim);font-weight:500;flex:none}
+.check .s{font:11.5px var(--mono);color:var(--warn)}
+.check p{margin:0;color:var(--text-faint);font-size:11.5px;line-height:1.5}
+
+.alts{margin-top:10px;display:grid;gap:6px}
+.alt{font:13.5px/1.6 var(--font-read);color:var(--text-dim);padding:8px 11px;border-left:2px solid var(--line-strong);background:var(--bg-raise);border-radius:0 var(--r-sm) var(--r-sm) 0}
+
+.note{font-size:11.5px;color:var(--text-faint);line-height:1.6;padding:10px 12px;border-radius:var(--r-sm);background:var(--bg-raise)}
+.delta{font:600 12px var(--mono);color:var(--good)}
+
+.skeleton{display:grid;gap:10px;padding-top:6px}
+.skeleton i{display:block;height:12px;border-radius:4px;background:var(--line);animation:pulse 1.1s ease-in-out infinite}
+.skeleton i:nth-child(1){width:52%;height:34px}
+.skeleton i:nth-child(3){width:76%}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+/* ---------- 对比 ---------- */
+.compare{margin-top:18px;border:1px solid var(--line);border-radius:var(--r-xl);background:var(--bg-panel);overflow:hidden}
+.cmp-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-soft)}
+.cmp-head b{font-size:12px;letter-spacing:.06em}
+.cmp-head .delta{margin-left:auto}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr}
+.cmp-col{padding:14px 16px}
+.cmp-col + .cmp-col{border-left:1px solid var(--line-soft);background:var(--good-soft)}
+.cmp-tag{font:10.5px var(--mono);letter-spacing:.06em;color:var(--text-faint);margin-bottom:7px}
+.cmp-col--new .cmp-tag{color:var(--good)}
+.cmp-col p{margin:0;font:14.5px/1.8 var(--font-read);color:var(--text-dim)}
+.cmp-col--new p{color:var(--text)}
+.cmp-foot{display:flex;gap:8px;padding:10px 16px;border-top:1px solid var(--line-soft)}
+
+/* ---------- 对话抽屉 ---------- */
+.drawer{
+  position:fixed;left:0;right:0;bottom:0;transform:translateY(100%);
+  visibility:hidden;pointer-events:none;
+  background:var(--bg-panel);border-top:1px solid var(--line);
+  box-shadow:var(--shadow);transition:transform var(--dur) var(--ease),visibility var(--dur);
+  padding:16px 22px 22px;z-index:20;max-height:52vh;overflow:auto;
+}
+.drawer.open{transform:translateY(0);visibility:visible;pointer-events:auto}
+.drawer h4{margin:0 0 10px;font-size:12px;color:var(--text-faint);letter-spacing:.08em;font-weight:500}
+.drawer .row{display:flex;gap:9px;margin-bottom:9px;font-size:12.5px;line-height:1.6}
+.drawer .who{width:38px;flex:none;color:var(--text-faint);font-size:11px;padding-top:2px}
+.drawer .bub{background:var(--bg-raise);border-radius:var(--r-md);padding:8px 11px;max-width:70ch}
+.drawer .close{position:absolute;right:16px;top:12px;font-size:11.5px;color:var(--text-faint)}
+
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);
+  background:var(--bg-raise);border:1px solid var(--line-strong);color:var(--text);
+  padding:8px 14px;border-radius:var(--r-full);font-size:12px;opacity:0;pointer-events:none;
+  transition:all var(--dur) var(--ease);z-index:40;
+}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1180px){
+  .practice{grid-template-columns:minmax(0,1fr) 332px;}
+  .review{padding:18px 16px 24px}
+}
+@media (max-width:980px){
+  .practice{grid-template-columns:minmax(0,1fr);}
+  .review{border-left:0;border-top:1px solid var(--line-soft)}
+}
+@media (max-width:860px){
+  .shell{grid-template-columns:1fr}
+  .side{display:none}
+  .cmp-grid{grid-template-columns:1fr}
+  .cmp-col + .cmp-col{border-left:0;border-top:1px solid var(--line-soft)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="titlebar">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <span class="tb-title">开口 OpenSay · 主屏原型 v0.1 · 写—批—改—比 · 数据为示例</span>
+    <button class="tb-theme" id="themeBtn">浅色</button>
+  </div>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--bg-raise)"/>
+          <path d="M7.5 23.5h17" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M10 18.5l5-5 3 3 5.5-6.5" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M20.5 9.2l3.2-.6-.5 3.2" stroke="var(--accent)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div><b>开口</b><span>OpenSay</span></div>
+      </div>
+
+      <button class="new">＋ 新对话 <kbd>⌘T</kbd></button>
+
+      <div class="side-label">本周</div>
+      <nav class="sessions">
+        <button class="ses on"><span class="t">为什么发布晚了</span><span class="s">88</span></button>
+        <button class="ses"><span class="t">远程办公与效率</span><span class="s">85</span></button>
+        <button class="ses"><span class="t">AI 该进课堂吗</span><span class="s">76</span></button>
+        <button class="ses"><span class="t">自我介绍</span><span class="s">92</span></button>
+      </nav>
+
+      <div class="side-foot">
+        <div class="avatar">叩</div>
+        <div><b>阿叩</b><span>本周 5 次 · 改写 12 句</span></div>
+      </div>
+      <div class="local"><i></i>本地 SQLite · 不上传</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="crumbs">
+          <span class="dot"></span>
+          <b id="crumbTopic">为什么发布晚了</b>
+          <em>正在跟 格瑞 练 · 第 3 轮</em>
+        </div>
+        <nav class="nav">
+          <button class="on">练习</button>
+          <button>洞察</button>
+          <button>设置</button>
+        </nav>
+      </header>
+
+      <div class="practice">
+        <section class="work">
+          <div class="work-head">
+            <div class="seg" id="modeSeg" role="tablist" aria-label="练习粒度">
+              <button class="on" data-mode="sentence" role="tab" aria-selected="true">句子</button>
+              <button data-mode="paragraph" role="tab" aria-selected="false">段落</button>
+              <button data-mode="essay" role="tab" aria-selected="false">整篇</button>
+            </div>
+            <button class="link-btn" id="chatLink">这段对话 →</button>
+          </div>
+
+          <article class="task">
+            <div class="kicker" id="taskKicker">本轮任务 · 第 3 轮</div>
+            <h2 id="taskTitle"></h2>
+            <p id="taskBody"></p>
+            <div class="reqs" id="taskReqs"></div>
+          </article>
+
+          <article class="paper">
+            <div class="paper-head">
+              <span class="paper-title">你的回答</span>
+              <span class="chip" id="paperTag">EN</span>
+              <span class="count" id="count">0 / 60 词</span>
+            </div>
+            <textarea id="draft" spellcheck="false" aria-label="用目标语言写下你的回答"></textarea>
+            <div class="paper-foot">
+              <button class="primary" id="submit">提交批改</button>
+              <button class="ghost" id="speakBtn">朗读</button>
+              <span class="hint" id="paperHint">⌘ ↵ 提交</span>
+            </div>
+          </article>
+
+          <section class="compare" id="compare" hidden>
+            <div class="cmp-head">
+              <b>第 1 次 → 第 2 次</b>
+              <span class="delta" id="cmpDelta"></span>
+            </div>
+            <div class="cmp-grid">
+              <div class="cmp-col">
+                <div class="cmp-tag" id="cmpTagOld"></div>
+                <p id="cmpOld"></p>
+              </div>
+              <div class="cmp-col cmp-col--new">
+                <div class="cmp-tag" id="cmpTagNew"></div>
+                <p id="cmpNew"></p>
+              </div>
+            </div>
+            <div class="cmp-foot">
+              <button class="ghost" id="cmpSpeak">读一遍新的这句</button>
+              <button class="ghost" id="cmpNext">下一轮 →</button>
+            </div>
+          </section>
+        </section>
+
+        <aside class="review" id="review" aria-live="polite">
+          <div class="rv-head"><h3>批改</h3><span class="line" id="rvLine">达标线 85</span></div>
+          <div id="rvBody"></div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="drawer" id="drawer" aria-hidden="true">
+  <button class="close" id="drawerClose">收起</button>
+  <h4>这段对话 · 只是这一轮的上下文，不是主界面</h4>
+  <div class="row"><div class="who">格瑞</div><div class="bub">Quick one before standup — why did the release slip?</div></div>
+  <div class="row"><div class="who">你</div><div class="bub">We have some bug, so the release is late. We will fix it soon.</div></div>
+  <div class="row"><div class="who">格瑞</div><div class="bub">Got it. So where are we landing it?</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   数据：三种粒度共用同一套「任务 → 稿纸 → 批改 → 改写」结构
+   ============================================================ */
+const DEMOS = {
+  sentence: {
+    tag: 'EN', limit: 60, topic: '为什么发布晚了', paperH: 132,
+    kicker: '本轮任务 · 第 3 轮',
+    title: '同事问你：Why did the release slip?',
+    body: '把「晚了」说清楚——晚到什么时候、为什么。',
+    reqs: ['1–2 句', '用一次现在完成时', '说清原因 + 补救'],
+    draft: 'We have some bug, so the release is late. We will fix it soon.',
+    first: {
+      score: 72, verdict: '需要修改', tone: 'warn',
+      issue: '<b>「is late」只说了晚，没说晚到什么时候</b>；「some bug」也太糊，听的人不知道卡在哪。',
+      beforeHTML: 'We <span class="weak">have some bug</span>, so the release <span class="weak">is late</span>. <span class="weak">We will fix it soon.</span>',
+      afterHTML: 'We <span class="fix">ran into a couple of bugs</span> during payment testing, so we’ve <span class="fix">pushed the release to Friday</span>.',
+      alts: ['We hit a few issues in testing, which pushed the release back to Friday.'],
+      dims: [
+        { n: '语法', s: 80, c: '时态没错，但 have some bug 应为 have hit / ran into' },
+        { n: '用词地道', s: 62, c: 'some bug 太泛；is late 不如 pushed to …' },
+        { n: '句式多样', s: 70, c: '两句都是主谓宾，缺一个从句收尾' },
+        { n: '连贯', s: 76, c: '因果有了，缺「所以推到什么时候」这一环' }
+      ]
+    },
+    rewrite: 'We ran into a couple of bugs during payment testing, so we’ve pushed the release to Friday.',
+    second: {
+      score: 88, verdict: '达标', tone: 'good', note: '同一句话：把「晚了」换成「推迟到周五」，把 bug 说到具体环节。',
+      dims: [
+        { n: '语法', s: 90, c: '现在完成时与 during … 搭配都成立' },
+        { n: '用词地道', s: 88, c: 'ran into / pushed to 是同事间真实说法' },
+        { n: '句式多样', s: 85, c: '原因状语前置，句子有了层次' },
+        { n: '连贯', s: 90, c: '原因 → 结果 → 时间点，一步不落' }
+      ]
+    }
+  },
+
+  paragraph: {
+    tag: 'EN', limit: 150, topic: '远程办公与效率', paperH: 176,
+    kicker: '本轮任务 · 主体段 · 第 2 轮',
+    title: 'Should companies let people work from home?',
+    body: '写一个主体段：先立论，再举例，最后收一句。',
+    reqs: ['一个主体段', '150 词以内', '立论 + 举例 + 回扣'],
+    draft: 'First, working from home can make people more productive. Because there is no commute, people can start work earlier. Also they can focus better without office noise. For example, many programmers say they write more code at home. So companies should let workers stay home.',
+    first: {
+      score: 74, verdict: '需要修改', tone: 'warn',
+      issue: '<b>五句全是并列</b>：Also… So… 一路铺过去，没有一句把观点收住，所以读起来像清单。',
+      beforeHTML: 'First, working from home can make people more productive. <span class="weak">Because there is no commute, people can start work earlier.</span> <span class="weak">Also they can focus better without office noise.</span> For example, many programmers say they write more code at home. <span class="weak">So companies should let workers stay home.</span>',
+      afterHTML: 'First, working from home can raise productivity. <span class="fix">With no commute, people start earlier and protect their deep-work hours</span>; many programmers, for instance, say they ship more code at home. <span class="fix">That said, the gain depends on the job: real for focused work, largely gone for collaboration.</span>',
+      alts: ['The productivity case is real, but narrower than it sounds: it holds for focused work and fades once a task needs other people.'],
+      dims: [
+        { n: '论点展开', s: 72, c: '论点清楚，例子停在「程序员说」，没说明为什么' },
+        { n: '衔接', s: 66, c: 'Also / So 是最平的两档连接词' },
+        { n: '用词', s: 70, c: 'make people more productive 偏书面套话' },
+        { n: '语法', s: 84, c: 'Because 从句单独成句，是中式断句' }
+      ]
+    },
+    rewrite: 'First, working from home can raise productivity. With no commute, people start earlier and protect their deep-work hours; many programmers, for instance, say they ship more code at home. That said, the gain depends on the job: real for focused work, largely gone for collaboration.',
+    second: {
+      score: 86, verdict: '达标', tone: 'good', note: '把并列清单改成「观点 → 举例 → 让步」，一段里就有了起伏。',
+      dims: [
+        { n: '论点展开', s: 88, c: '举例之后补了让步，论点站得住' },
+        { n: '衔接', s: 86, c: '分号与 That said 把三层关系说清了' },
+        { n: '用词', s: 84, c: 'raise productivity / deep-work hours 更具体' },
+        { n: '语法', s: 88, c: 'With no commute 独立主格用对了' }
+      ]
+    }
+  },
+
+  essay: {
+    tag: 'EN', limit: 250, topic: 'AI 该进课堂吗', paperH: 232,
+    kicker: '本轮任务 · 整篇 · 第 1 轮',
+    title: 'Should AI be used in school assessment?',
+    body: '三段：立场、两个理由、让步与结论。先写你最强的那段。',
+    reqs: ['250 词以内', '立场在第一段说清', '至少一处让步'],
+    draft: 'I think AI should be used in school assessment. First, it can save teachers a lot of time. Teachers have many students and they cannot grade every essay carefully. AI can grade fast. Second, students can get feedback quickly. This helps them improve. In conclusion, AI is good for assessment and schools should use it.',
+    first: {
+      score: 68, verdict: '需要修改', tone: 'warn',
+      issue: '<b>只有立场，没有让步</b>：全文把 AI 当纯好处，考官会认为论证单薄；结尾也只是重复开头。',
+      beforeHTML: 'I think AI should be used in school assessment. First, it can save teachers a lot of time. <span class="weak">AI can grade fast.</span> Second, students can get feedback quickly. <span class="weak">This helps them improve.</span> <span class="weak">In conclusion, AI is good for assessment and schools should use it.</span>',
+      afterHTML: 'I think AI should support, not replace, school assessment. <span class="fix">It saves teachers time on first-pass marking, and students get feedback the same day.</span> <span class="fix">The risk is real, though: a model can be confident and wrong, so a teacher must own the final grade.</span>',
+      alts: ['AI is worth using in assessment, provided a teacher signs off on every grade it proposes.'],
+      dims: [
+        { n: '结构', s: 64, c: '开头—理由—结论有了，但结尾没有回应让步' },
+        { n: '论点', s: 70, c: '两个理由都停在「快」，没解释快为什么重要' },
+        { n: '衔接', s: 68, c: 'First / Second / In conclusion 三段式模板感重' },
+        { n: '语言', s: 74, c: '句子正确但短促，缺少限定与转折' }
+      ],
+      checks: [
+        { n: '开头', s: 62, note: '观点明确，但没告诉读者文章会怎么走' },
+        { n: '主体 1', s: 74, note: '例子具体，缺一句回扣论点' },
+        { n: '结尾', s: 66, note: '重复开头，没有把让步收进来' }
+      ]
+    },
+    rewrite: 'I think AI should support, not replace, school assessment. It saves teachers time on first-pass marking, and students get feedback the same day. The risk is real, though: a model can be confident and wrong, so a teacher must own the final grade.',
+    second: {
+      score: 79, verdict: '有进步', tone: 'good', note: '把最弱的一段改成「立场 + 好处 + 让步」，整篇的骨架立住了。剩下的两段照这个方法改。',
+      dims: [
+        { n: '结构', s: 80, c: '开头给出立场边界，结尾可以顺势收' },
+        { n: '论点', s: 80, c: '「快」被解释成「当天反馈」，理由有了重量' },
+        { n: '衔接', s: 76, c: 'though 一带，论证不再是一条直线' },
+        { n: '语言', s: 80, c: 'support, not replace 是能记住的句式' }
+      ]
+    }
+  }
+};
+
+/* ============================================================
+   状态与渲染
+   ============================================================ */
+const $ = (s) => document.querySelector(s);
+const state = { mode: 'sentence', round: 0, submits: 0, rewriting: false, altsOpen: false };
+const demo = () => DEMOS[state.mode];
+
+function countWords(v){ return v.trim() ? v.trim().split(/\s+/).length : 0; }
+
+function renderTask(){
+  const d = demo();
+  $('#crumbTopic').textContent = d.topic;
+  $('#taskKicker').textContent = d.kicker;
+  $('#taskTitle').textContent = d.title;
+  $('#taskBody').textContent = d.body;
+  $('#taskReqs').innerHTML = d.reqs.map((r) => `<span class="req">${r}</span>`).join('');
+  $('#paperTag').textContent = d.tag;
+}
+
+function renderCount(){
+  const d = demo();
+  const n = countWords($('#draft').value);
+  const c = $('#count');
+  c.textContent = `${n} / ${d.limit} 词`;
+  c.classList.toggle('over', n > d.limit);
+  $('#submit').disabled = n === 0 || state.round >= 2;
+}
+
+function dimRow(x, delta){
+  const cls = x.s >= 85 ? '' : x.s >= 70 ? 'warn' : 'bad';
+  const dv = typeof delta === 'number' ? `<span class="dv">${delta >= 0 ? '+' : ''}${delta}</span>` : '<span class="dv"></span>';
+  return `<div class="dim"><span class="n">${x.n}</span>
+    <span class="t"><span class="f ${cls}" style="width:${x.s}%"></span></span>
+    <span class="v">${x.s}</span>${dv}</div>
+    <div class="dim-note">${x.c}</div>`;
+}
+
+function checksBlock(list){
+  return `<div class="block"><div class="block-h">段落体检</div><div class="checks">${
+    list.map((c) => `<div class="check"><b>${c.n}</b><span class="s">${c.s}</span><p>${c.note}</p></div>`).join('')
+  }</div></div>`;
+}
+
+function scoreBlock(rep, extra){
+  const mark = 85;
+  return `
+    <div class="score-top">
+      <div class="score-num">${rep.score}<small>/100</small></div>
+      <div class="score-side">
+        <span class="verdict ${rep.tone}">${rep.verdict}</span>${extra ? ' ' + extra : ''}
+        <p>达标线 ${mark} 分</p>
+      </div>
+    </div>
+    <div class="line-track"><span class="line-fill" style="width:${rep.score}%"></span>
+      <span class="line-mark" style="left:${mark}%"></span></div>`;
+}
+
+function renderRail(){
+  const d = demo();
+  const body = $('#rvBody');
+  $('#rvLine').textContent = '达标线 85';
+
+  if (state.round === 0){
+    body.innerHTML = `
+      <div class="rv-empty">
+        <b>写完这一${state.mode === 'essay' ? '篇' : '句'}，批改会出现在这里</b>
+        <span>四个维度、一句最值得改的地方，<br/>以及一句能直接照抄的表达。</span>
+      </div>
+      <div class="rv-dims-ghost">
+        ${d.first.dims.map((x) => `<div>${x.n}<i></i>—</div>`).join('')}
+      </div>`;
+    return;
+  }
+
+  if (state.round === 1){
+    if (state.grading){
+      body.innerHTML = `<div class="skeleton"><i></i><i></i><i></i><i></i><i></i></div>`;
+      return;
+    }
+    const rep = d.first;
+    body.innerHTML = `
+      ${scoreBlock(rep)}
+      <div class="block"><div class="block-h">最值得改的一点</div>
+        <div class="issue">${rep.issue}</div></div>
+      <div class="block"><div class="block-h">这一句怎么改</div>
+        <div class="diff">
+          <div class="diff-row diff-you"><span class="diff-label">你写的</span>${rep.beforeHTML}</div>
+          <div class="diff-row diff-say"><span class="diff-label">可以这样说</span>${rep.afterHTML}</div>
+          <div class="diff-act">
+            <button class="mini solid" id="rewriteBtn">再写一次</button>
+            <button class="mini" id="copyBtn">复制</button>
+            <button class="mini" id="altsBtn">换一种说法</button>
+          </div>
+        </div>
+        ${state.altsOpen ? `<div class="alts">${rep.alts.map((a) => `<div class="alt">${a}</div>`).join('')}</div>` : ''}
+      </div>
+      ${d.first.checks ? checksBlock(d.first.checks) : ''}
+      <div class="block"><div class="block-h">四个维度</div><div class="dims">
+        ${d.first.dims.map((x) => dimRow(x)).join('')}
+      </div></div>`;
+    bindRailActions(rep);
+    return;
+  }
+
+  const rep = d.second;
+  const delta = rep.score - d.first.score;
+  body.innerHTML = `
+    ${scoreBlock(rep, `<span class="delta">+${delta}</span>`)}
+    <div class="block"><div class="block-h">这一轮改了什么</div>
+      <div class="note">${rep.note}</div></div>
+    <div class="block"><div class="block-h">现在这句</div>
+      <div class="diff"><div class="diff-row diff-say">${d.rewrite}</div>
+        <div class="diff-act"><button class="mini" id="speakNew">读一遍</button>
+        <button class="mini" id="nextRound">下一轮 →</button></div></div></div>
+    ${d.second.checks ? checksBlock(d.second.checks) : ''}
+    <div class="block"><div class="block-h">四个维度</div><div class="dims">
+      ${d.second.dims.map((x, i) => dimRow(x, x.s - d.first.dims[i].s)).join('')}
+    </div></div>`;
+  $('#speakNew')?.addEventListener('click', () => speak(d.rewrite));
+  $('#nextRound')?.addEventListener('click', () => toast('下一轮：换一个情境，或回到这句再改一版'));
+}
+
+function bindRailActions(rep){
+  $('#rewriteBtn')?.addEventListener('click', () => {
+    const ta = $('#draft');
+    ta.value = d_rewrite();
+    ta.focus();
+    ta.setSelectionRange(ta.value.length, ta.value.length);
+    renderCount();
+    state.rewriting = true;
+    $('#paperHint').textContent = '已填入建议句 · 改完点提交';
+    $('#paperHint').style.color = 'var(--good)';
+  });
+  $('#copyBtn')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(d_rewrite()).then(
+      () => toast('已复制这句'),
+      () => toast('复制失败，手动选一下')
+    );
+  });
+  $('#altsBtn')?.addEventListener('click', () => {
+    state.altsOpen = !state.altsOpen;
+    renderRail();
+  });
+}
+function d_rewrite(){ return demo().rewrite; }
+
+function renderCompare(){
+  const d = demo();
+  const box = $('#compare');
+  if (state.round < 2){ box.hidden = true; return; }
+  box.hidden = false;
+  $('#cmpDelta').textContent = `+${d.second.score - d.first.score}`;
+  $('#cmpTagOld').textContent = `第 1 次 · ${d.first.score} 分`;
+  $('#cmpTagNew').textContent = `第 2 次 · ${d.second.score} 分`;
+  $('#cmpOld').textContent = d.draft;
+  $('#cmpNew').textContent = d.rewrite;
+}
+
+function renderAll(){
+  renderTask(); renderCount(); renderRail(); renderCompare();
+}
+
+/* ---------- 动作 ---------- */
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function submit(){
+  if (countWords($('#draft').value) === 0) return;
+  if (state.round >= 2) return;
+  state.submits += 1;
+  state.round = 1;
+  state.grading = true;
+  renderRail();
+  $('#submit').disabled = true;
+  await wait(1000);
+  state.grading = false;
+  state.round = state.submits >= 2 ? 2 : 1;
+  if (state.round === 2){
+    renderCompare();
+    $('#compare').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  renderCount(); renderRail();
+}
+
+function speak(text){
+  if (!('speechSynthesis' in window)){ toast('这台设备没有朗读能力'); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-US'; u.rate = 0.95;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+  toast('朗读中…');
+}
+
+function setMode(m){
+  state.mode = m; state.round = 0; state.submits = 0; state.rewriting = false; state.altsOpen = false;
+  document.querySelectorAll('#modeSeg button').forEach((b) => {
+    const on = b.dataset.mode === m;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  $('#draft').value = demo().draft;
+  $('#draft').style.minHeight = demo().paperH + 'px';
+  $('#paperHint').textContent = '⌘ ↵ 提交';
+  $('#paperHint').style.color = '';
+  renderAll();
+}
+
+/* ---------- 事件 ---------- */
+document.querySelectorAll('#modeSeg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+$('#draft').addEventListener('input', renderCount);
+$('#submit').addEventListener('click', submit);
+$('#speakBtn').addEventListener('click', () => {
+  const v = $('#draft').value.trim();
+  if (!v){ toast('先写一句，再读'); return; }
+  speak(v);
+});
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter'){ e.preventDefault(); submit(); }
+});
+
+$('#themeBtn').addEventListener('click', () => {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  $('#themeBtn').textContent = dark ? '深色' : '浅色';
+});
+
+const drawer = $('#drawer');
+$('#chatLink').addEventListener('click', () => {
+  drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false');
+});
+$('#drawerClose').addEventListener('click', () => {
+  drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && drawer.classList.contains('open')){
+    drawer.classList.remove('open'); drawer.setAttribute('aria-hidden', 'true');
+  }
+});
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 1800);
+}
+
+/* ---------- 启动 ---------- */
+setMode('sentence');
+</script>
+</body>
+</html>
