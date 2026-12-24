@@ -81,14 +81,17 @@ fi
 (cd "$FRONTEND" && npm run build)
 
 # 与 CI 同样的参数：universal target + 跳过 beforeBuildCommand 的 CI 配置。
-info "打包 macOS 通用包（${TARGET}）"
-(cd "$TAURI" && cargo tauri build --target "$TARGET" --config "$CONFIG")
+# tauri 的 bundle_dmg.sh 在新版 macOS 上偶发失败（Finder AppleScript 权限违例）：
+# build 非零退出不直接结束，只要 app 已产出就交给下面的 hdiutil 兜底。
+if ! (cd "$TAURI" && cargo tauri build --target "$TARGET" --config "$CONFIG"); then
+  warn "cargo tauri build 非零退出；若 app 已产出则走 hdiutil 兜底"
+fi
 
 APP_DIR="$BUNDLE/macos/$PRODUCT.app"
 DMG_DIR="$BUNDLE/dmg"
 DMG="$DMG_DIR/${PRODUCT}_${VERSION}_universal.dmg"
 
-# tauri 的 bundle_dmg.sh 在新版 macOS 上偶发失败，失败时用系统命令兜底（与 build-desktop.sh 同策）。
+# dmg 没产出时用系统命令兜底（与 build-desktop.sh 同策）。
 if [ ! -f "$DMG" ]; then
   [ -d "$APP_DIR" ] || fail "打包失败：没有 $APP_DIR"
   warn "tauri 的 dmg 脚本没产出镜像，改用 hdiutil"
