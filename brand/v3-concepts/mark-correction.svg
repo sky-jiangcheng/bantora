@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>OpenSay 批改痕标记 v1</title>
+  <!-- 批改痕 · 删除（红笔叉掉错的） -->
+  <g stroke="#E8322A" stroke-width="26" stroke-linecap="round">
+    <path d="M56 112 L144 158"/>
+    <path d="M64 164 L136 104"/>
+  </g>
+  <!-- 批改痕 · 上扬下划线（改对的往上走） -->
+  <g stroke="#FF6B4A" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 416 Q200 384 436 196" stroke-width="52"/>
+    <path d="M436 196 L338 186" stroke-width="40"/>
+    <path d="M436 196 L420 296" stroke-width="40"/>
+  </g>
+</svg>

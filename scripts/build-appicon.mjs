@@ -36,11 +36,11 @@ const ICTOOL = [
   '/Applications/Xcode.app/Contents/Developer/usr/bin/ictool',
 ].find((p) => fs.existsSync(p)) ?? '';
 
-/** 浅蓝渐变底：与 brand/opensay-appicon-source.png 及 icon.json 产物保持一致。
- *  脚本常量必须与提交的 icon.json 同色，否则每次构建都会把浅蓝重生成别的颜色。 */
-const CREAM = 'srgb:0.92157,0.96078,1.00000,1.00000';
-/** Dark-mode fill so the light tile does not glow against a dark Dock. */
-const CREAM_DARK = 'srgb:0.14118,0.16471,0.22353,1.00000';
+/** 奶油米底板（v3）：与 brand/opensay-appicon-source.png（#F3EDE1）保持一致。
+ *  脚本常量必须与提交的 icon.json 同色，否则每次构建都会把底色重生成别的颜色。 */
+const CREAM = 'srgb:0.95294,0.92941,0.88235,1.00000';
+/** Dark-mode fill（暖深可可，与 UI 暗主题暖棕同族）so the ivory tile does not glow against a dark Dock. */
+const CREAM_DARK = 'srgb:0.15686,0.14118,0.12157,1.00000';
 
 function main() {
   fs.mkdirSync(TMP, { recursive: true });

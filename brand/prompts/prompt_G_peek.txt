@@ -1,0 +1,11 @@
+Premium 3D clay-render character scene of the OpenSay mascot girl peeking from behind a large sheet of paper marked with correction strokes, stylized cartoon proportions with a large expressive head and very large eyes.
+
+Exact character design: warm deep cocoa-brown skin; glossy jet-black hair parted into two large round side buns (space-bun pigtails) at the upper left and upper right of her head, each bun bound with a bright red hair tie; straight blunt bangs cut flat across her forehead; huge round white eyes with big black pupils, dark lashes and glossy double catchlights; a bright open smile; royal-blue t-shirt with a bright yellow lightning-bolt emblem on the chest.
+
+Scene: a large upright white paper sheet stands slightly angled in the left-center of the frame. On it, one bold coral-orange (#FF6B4A) marker underline sweeps from lower-left and rises into a clean upward arrowhead at its right end; in the paper's top-left corner, one short crimson (#E8322A) strikethrough cross. Nothing else on the paper — never readable letters, never words. The girl peeks out from behind the right edge of the sheet: head, one shoulder and one hand visible, that hand holding a coral-orange felt-tip marker resting against the paper as if she just finished drawing the arrow. Delighted surprised expression.
+
+Render style: soft clay 3D character render, matte smooth surfaces, rounded organic volumes, warm subsurface scattering, soft global illumination from the upper left, delicate contact shadows where the sheet meets the ground, no harsh specular hotspots.
+
+Composition: flat warm cream #F3EDE1 seamless background edge to edge, generous even padding, the whole paper and the girl's head fully inside the frame, nothing cropped.
+
+One image, hyper detailed, clean studio lighting, no text, no letters, no numbers, no watermark, no signature.

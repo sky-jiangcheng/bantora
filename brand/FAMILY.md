@@ -98,14 +98,10 @@
  * | `frontend/public/mascots/pulu-avatar.png` | 256² | 噗噜头像 |
  * | `frontend/public/mascots/yi-avatar.png` | 256² | 小译（中文提示助手）头像 |
  *
- * ## 重新生成
+ * ## 重新生成（2026-12-24 起）
  *
- * ```bash
- * cd brand/prompts && python3 generate_family.py          # 全部
- * cd brand/prompts && python3 generate_family.py R9       # 只重跑某一张
- * ```
- *
- * 流程：Agnes 文生图（`agnes-image-2.5-flash`，2K，1:1）→ matrix 抠图 → `sips` 缩放。
+ * 生成脚本已随 agnes 管线移除：由 AI 图像工具按提示词生成（2K，1:1，白底），
  * 提示词：同目录 `family_style.txt`（通用风格与活力度约束）+ `prompt_R*.txt`（单个角色）。
- * 密钥只从 `$AGNES_API_KEY` 或 `/tmp/.agnes_key` 读取，不进仓库。
+ * 透明层用图像工具去背景后，`sips -z <slot> <slot> in.png --out frontend/public/mascots/<slot>.png` 落位。
+ * 生成后必须目检手臂数（恰好两臂两手），三臂废稿直接重抽。
  */

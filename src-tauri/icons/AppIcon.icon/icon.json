@@ -1,10 +1,10 @@
 {
   "fill": {
-    "automatic-gradient": "srgb:0.92157,0.96078,1.00000,1.00000"
+    "automatic-gradient": "srgb:0.95294,0.92941,0.88235,1.00000"
   },
   "fill-specializations": {
     "dark": {
-      "automatic-gradient": "srgb:0.14118,0.16471,0.22353,1.00000"
+      "automatic-gradient": "srgb:0.15686,0.14118,0.12157,1.00000"
     }
   },
   "groups": [

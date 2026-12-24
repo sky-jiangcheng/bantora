@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none">
+  <!-- OpenSay 批改痕 · ≤32px 简化版：只用上扬箭头（红叉在小尺寸不可辨，见 BRAND.md §7.1） -->
+  <g stroke="#FF6B4A" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 16.5 Q10 14 16.2 5.8" stroke-width="2.8"/>
+    <path d="M16.4 5.5 L15.2 10.9 M16.4 5.5 L11.6 8.1" stroke-width="2.4"/>
+  </g>
+</svg>

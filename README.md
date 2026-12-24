@@ -1,7 +1,7 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/opensay-logo.png" width="96" alt="OpenSay" /></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/v3-concepts/opensay-lockup.svg" width="360" alt="OpenSay 开口" /></a>
 </p>
 
 <h1 align="center">OpenSay</h1>

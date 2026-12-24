@@ -1,6 +1,8 @@
-# 开口 OpenSay · 品牌手册 v1
+# 开口 OpenSay · 品牌手册 v3
 
 > 一句话：**给不敢开口的人，一个每天都想打开的英语陪练。**
+>
+> **v3（2026-12-24）定位升级落地**：UI 主色切换为批改橙 `#FF6B4A`（本手册 §5 自此与代码一致）、声波青复活为达标专用色、新增「批改痕」符号系统与字标、吉祥物改为「会改句子」姿态体系。决策记录见 [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md)。
 
 ## 1. 命名决策（含查重结论）
 
@@ -49,16 +51,20 @@
 
 ## 5. 色彩
 
-| 角色 | 名称 | HEX | 用途 |
-|---|---|---|---|
-| 主色 | 开口橙 | `#FF6B4A` | 按钮、强调、品牌底色 |
-| 主色深 | 深橙 | `#F2502F` | 渐变、按压态 |
-| 文字 | 墨蓝 | `#1B2A41` | 正文、深色背景 |
-| 辅助 | 声波青 | `#3DD6C4` | 分数、进度、正反馈 |
-| 背景 | 米白 | `#F6F4F1` | 页面底色 |
-| 中性 | 雾灰 | `#8A94A6` | 次要文字、分割线 |
+> **v3 起本表即 UI 现实**：`frontend/src/styles/tokens.css` 是唯一来源，本表与它逐值对齐（此前手册的开口橙从未进过代码，2026-12-24 起生效）。
 
-橙色对应"开口/行动"，青色对应"被听见/正反馈"，避免用红色做错误提示（红色=惩罚感，与鼓励型人格冲突），错误提示改用橙色系。
+| 角色 | 名称 | HEX | 用途 | 对比度实测 |
+|---|---|---|---|---|
+| 主色 | 批改橙 | `#FF6B4A` | 按钮底、强调、暗主题 accent 文字 | 暗背景 5.97 ✓ |
+| 主色深 | 深橙 | `#F2502F` | 渐变、按压态 | 白字 3.52（仅大字号） |
+| 亮主题主色 | 深批改橙 | `#C93A20` | 亮主题 accent 文字/链接 | 4.89 ✓（原色亮背景 2.70 ✗） |
+| 按钮文字 | 墨蓝 | `#1B2A41` | **压橙底的按钮/徽章文字** | 5.13 ✓（白字 2.82 ✗ 已弃用） |
+| 文字 | 墨蓝 | `#1B2A41` | 正文、深色背景 | — |
+| 辅助 | 声波青 | `#3DD6C4` / 亮 `#0B7A6F` | 分数、达标、正反馈（`--good`） | 暗 9.31 / 亮 ≈4.9 ✓ |
+| 背景 | 米白 | `#F6F4F1` | 页面底色（tokens 暖纸中性系不变） | — |
+| 批改红 | 鲜红 | `#E8322A` | **仅批改痕语义**（删除线、红叉），不作通用错误色 | — |
+
+橙色对应"开口/行动"，青色对应"被听见/正反馈"。错误提示仍走 tokens 的 `--bad`，红色只出现在批改语义（diff 删除痕、红笔叉）。**按钮一律橙底墨蓝字**——这条已写进 tokens 注释，不许改回白字。
 
 ### 5.1 标识色板（吉祥物专用，随 v2 标识新增）
 
@@ -83,11 +89,24 @@
 
 ## 7. 标识概念
 
-### 7.1 v2 标识：「开口 girl」3D 黏土吉祥物（现行）
+### 7.1 v3 标识：批改痕 + 会改句子的女孩（现行，2026-12-24 起）
 
-> **待办（随定位转向）**：现行形象是「张嘴说话」，与「打字练表达」的定位不符；3D 黏土本身也是通用 AI 视觉。下一版方向：改成「在纸上改句子」的姿态，或直接由「批改痕」符号系统承担品牌记忆（橙色下划线 + 上升箭头 + 删除线，同时用于 diff 高亮与评分卡）。图标管线在此之前不重跑。
+> v2「捧脸说话」降级为次要表情（形象接替随家族资产批次重跑执行）；决策依据见 [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md)。
 
-对标豆包 App 图标的**柔性黏土 3D**质感，把「开口」这件事具象成一个会笑、会撐着脸蛋的女孩。
+**符号系统：批改痕（品牌第一记忆，先于吉祥物）**
+
+- **删除线 / 红叉**（`#E8322A`）＝ 删掉错的 → UI diff 的删除标记
+- **上扬下划线 + 箭头**（`#FF6B4A`）＝ 改对的往上走 → 「升级表达」标记、得分上升
+- 矢量源：[`v3-concepts/mark-correction.svg`](v3-concepts/mark-correction.svg)；**≤32px 只用箭头**（64px 实测红叉糊、箭头可辨）
+- 应用位：字标 lockup、favicon、加载动画（描边动画 = 批改笔写字）、diff 高亮、评分卡
+
+**吉祥物 v3 姿态（角色设定不变，改姿态叙事）**
+
+| 姿态 | 定位 | 用途 | 概念图 |
+|---|---|---|---|
+| **伏案改句** | 主姿态 | 欢迎页 hero、官网、App 图标 | [`v3-concepts/pose-desk.jpg`](v3-concepts/pose-desk.jpg) |
+| **举笔宣言** | 达标时刻 | 达标庆祝、等级提升（接替 kou-cheer） | [`v3-concepts/pose-pencil.jpg`](v3-concepts/pose-pencil.jpg) |
+| **探出稿纸** | 引导 | 空状态、批改面板装饰 | [`v3-concepts/pose-mark.jpg`](v3-concepts/pose-mark.jpg) |
 
 **角色设定（不可改）**
 
@@ -103,11 +122,11 @@
 - 柔和全局光，左上主光 + 暖补光，无硬高光斑
 - 微观细节：发丝逐根渲染、眼球双高光、脸颊腮红与暖渐变、T 恤织物纹理、闪电徽章柔倒角、指尖与脸颊的接触阴影
 
-**构图规则**
+**构图规则（v3 更新）**
 
-- App 图标 = 圆角方形奶油米底板 + 半身像，头部占满画面、四周留安全边距
-- 底板之外不投影；正面对称镜头，无透视变形
-- 32px 下剪影仍须可辨（双丸子头 + 闪电是识别锚点）
+- App 图标 = **满幅奶油米 `#F3EDE1` 底 + 伏案半身**，人物占约 78%，丸子头/脸/铅笔/本子都收在中心 88% 圆内（平台遮罩安全）
+- **≤32px 简化版** = 双丸子头剪影 + 橙色下划线箭头（去蓝盘、去红叉；64px 实测箭头可辨）
+- 正面微俯镜头，无透视变形；无文字、无水印
 
 ### 7.2 v1 标识：「气泡里的声波」（已废弃，资产已删除）
 
@@ -127,11 +146,19 @@
 | `opensay-appicon-source.png` | 2048×2048 | **应用图标源图**：满幅奶油底、无自带底板 |
 | `opensay-mascot-transparent.png` | 2048×2048 | 角色透明底图层（供 Icon Composer 分层图标用） |
 | `opensay-logo.png` | 512×512 | **README / 网页标识**：与应用图标同源同遮罩，透明圆角（由 `scripts/render-brand.mjs` 生成） |
-| `prompts/prompt_A~D_*.txt` | — | 可复现的生成提示词（英文，含全部材质与构图约束） |
+| `prompts/prompt_A~G_*.txt` | — | 可复现的生成提示词（英文，含全部材质与构图约束；D=应用图标源图、E/F/G=v3 三姿态） |
+| `v3-concepts/pose-{desk,pencil,mark}.jpg` | 2048 | **v3 姿态概念图（评审用，带 Z.AI 水印）** |
+| `v3-concepts/mark-correction.svg` | 矢量 | 批改痕标记 v1（定稿矢量源） |
+| `v3-concepts/opensay-lockup-v1.png` | 2638×760 | 字标 lockup 初稿（已被 SVG 定稿取代，见 §7.6） |
+| `v3-concepts/opensay-lockup.svg` | 矢量 | **字标定稿**：Inter SemiBold + 思源黑体 Medium 全轮廓转曲（`scripts/render-lockup.py`） |
+| `opensay-mascot-v3-{desk,cheer,peek}.png` | 2048 | **v3 三姿态定稿**（伏案改句 / 举笔宣言 / 探出稿纸，无水印） |
+| [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md) | — | v3 定位升级决策记录（含方向 B 备选与对比度核算） |
 
-复现命令见 `prompts/generate.py`（agnes `agnes-image-2.5-flash`，`size=2K`，`ratio` 分别 1:1 / 3:4 / 16:9 / 1:1）。`python3 prompts/generate.py D` 只重跑应用图标源图。
+生成执行（2026-12-24 起）：**不再预设 agnes**（脚本已移除），改由 AI 图像工具按提示词生成（Loomy 内置图像生成执行过 v3 定稿批次），提示词源仍是 `prompts/prompt_*.txt`；透明层用图像工具去背景，缩放用 `sips`。v3 定稿批次已完成：①D/E/F/G 无水印 2K 定稿（`opensay-appicon-source.png` / `opensay-mascot-v3-{desk,cheer,peek}.png`）；②家族姿态 kou-cheer 接替为「举笔宣言」、kou-listen 更新（`public/mascots/`）；③图标管线已重跑（§7.4）。
 
 ### 7.4 应用图标管线
+
+> **v3 状态（2026-12-24）：已重跑。** 应用图标源图已换为「满幅奶油米 + 伏案半身」定稿（旧蓝盘口径备份在 `prompt_D_appsource-v2-blue-disc.txt.bak`）；分层图标的透明人物层同步重抠（`opensay-mascot-transparent.png`），底板色改奶油米 `#F3EDE1`（暗模式暖深可可，与 UI 暗主题同族）；`node scripts/render-brand.mjs && node scripts/build-appicon.mjs` 已重出全套。≤32px 简化版规范见 §7.1。
 
 **现行是白色外椭圆 + 浅蓝内圆盘 + 完整头发出框**，一条命令重生成全套（含 Windows `.ico` 与 iOS 图标）：
 
@@ -177,6 +204,12 @@ macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底
 **矢量标识已全部退役。** 旧的橙色嘴形（`frontend/src/brand.ts`）、v1 气泡声波与 v2 扁平矢量试验品（`opensay-icon-v2.svg`）都与现行 3D 定稿不一致，已从代码与仓库中移除。README / 网页统一用与应用图标同源的 [`opensay-logo.png`](opensay-logo.png)，品牌板用 [`opensay-brand-board-3d.png`](opensay-brand-board-3d.png)。
 
 应用内插画的接入层是 `frontend/src/mascots.ts`，家族设计规范见 [`FAMILY.md`](FAMILY.md)。
+
+### 7.6 字标（v3 新增）
+
+- **组合**：批改痕 mark + "OpenSay" + 「开口」，横版 lockup；**定稿已入库**：[`v3-concepts/opensay-lockup.svg`](v3-concepts/opensay-lockup.svg)，Inter SemiBold + 思源黑体 Medium 全轮廓转曲（墨蓝字 + 批改橙/鲜红 mark），由 `scripts/render-lockup.py` 生成、改字体或文案后重跑即可。
+- **字体决策**：拉丁字 Inter（2026-12-24 拍板，备选 Manrope/Nunito 弃用）；中文用思源黑体（Noto Sans SC，OFL 可商用）。
+- **应用位**：README 头部（已换 SVG 定稿）、App Store 截图模板、官网、启动页；单 mark 用于 favicon（已换，≤32px 只用橙箭头）、水印、加载动画（描边动画 = 批改笔写字，与产品动作同构）。
 
 ## 8. 产品文案
 
