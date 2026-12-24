@@ -68,10 +68,13 @@
   --text-faint: #8d8b82;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
   --text-soft: #a6a49a;
-  --accent: #d97757;
-  --accent-strong: #cd6845;
-  --accent-soft: rgba(217, 119, 87, 0.16);
-  --good: #63b487;
+  /* 批改橙（品牌开口橙 #FF6B4A）：按钮、强调、当前态。
+     按钮文字一律墨蓝（--on-accent），白字对比度仅 2.82 不达标，勿改回。 */
+  --accent: #ff6b4a;
+  --accent-strong: #f2502f;
+  --accent-soft: rgba(255, 107, 74, 0.16);
+  /* 声波青：达标/分数/正反馈专用（品牌手册 §5），取代旧绿 */
+  --good: #3dd6c4;
   --warn: #d9a03c;
   --bad: #e0564b;
   --warn-soft: rgba(217, 160, 60, 0.14);
@@ -82,7 +85,7 @@
   --track: rgba(255, 255, 255, 0.1);
   --user-bubble: #30302e;
   --user-border: rgba(255, 255, 255, 0.06);
-  --on-accent: #fffaf5;
+  --on-accent: #1b2a41;
   --overlay: rgba(10, 9, 8, 0.58);
   --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.42);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.5);
@@ -113,7 +116,7 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(99, 180, 135, 0.14);
+  --good-soft: rgba(61, 214, 196, 0.14);
   --bad-soft: rgba(224, 86, 75, 0.14);
   --accent-wash: var(--accent-soft);
 
@@ -135,10 +138,11 @@
   --text-faint: #8b8981;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
   --text-soft: #6b6a63;
-  --accent: #c96442;
-  --accent-strong: #b85535;
-  --accent-soft: rgba(201, 100, 66, 0.11);
-  --good: #2f7d52;
+  /* 亮主题 accent 文字用深化批改橙：原色 #ff6b4a 在亮背景仅 2.70 不达标 */
+  --accent: #c93a20;
+  --accent-strong: #ae2f18;
+  --accent-soft: rgba(201, 58, 32, 0.11);
+  --good: #0b7a6f;
   --warn: #976812;
   --bad: #c0392f;
   --warn-soft: rgba(151, 104, 18, 0.11);
@@ -148,7 +152,7 @@
   --track: rgba(31, 30, 29, 0.09);
   --user-bubble: #f1eee6;
   --user-border: rgba(31, 30, 29, 0.06);
-  --on-accent: #fffaf5;
+  --on-accent: #1b2a41;
   --overlay: rgba(31, 30, 29, 0.34);
   --shadow-menu: 0 10px 28px rgba(31, 30, 29, 0.12);
   --shadow-modal: 0 24px 60px rgba(31, 30, 29, 0.16);
@@ -177,7 +181,7 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(47, 125, 82, 0.11);
+  --good-soft: rgba(11, 122, 111, 0.11);
   --bad-soft: rgba(192, 57, 47, 0.1);
   --accent-wash: var(--accent-soft);
 
