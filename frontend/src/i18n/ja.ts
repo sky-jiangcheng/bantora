@@ -178,7 +178,6 @@ export const ja: Record<keyof typeof zh, string> = {
   'settings.subtitle': 'モデル接続・練習ルール・表示の好み',
   'settings.close': '設定を閉じる',
   'settings.sections': '設定のセクション',
-  'settings.sectionTitle': 'セクション',
   'settings.sectionModel': 'モデル',
   'settings.sectionPractice': '練習',
   'settings.sectionVoice': '音声',
@@ -195,7 +194,6 @@ export const ja: Record<keyof typeof zh, string> = {
   'settings.baseUrlDesc': 'OpenAI 互換 API のルート URL。',
   'settings.apiKey': 'API Key',
   'settings.apiKeyDesc': 'この端末で暗号化して保存します。空欄なら現在の値を保持します。',
-  'settings.apiKeyRequired': 'このプロバイダーは API Key が必要です。',
   'settings.apiKeyOptional': 'このプロバイダーはキー不要です。空欄のままで構いません。',
   'settings.scoreModel': '採点モデル',
   'settings.scoreModelDesc': '一覧から選ぶか、モデル ID を直接入力してください。',
@@ -303,8 +301,9 @@ export const ja: Record<keyof typeof zh, string> = {
 
   'settings.dataTitle': 'データ管理',
   'settings.dataDesc': '練習記録を書き出して、移行や保存に使える。',
-  'settings.cardBackup': '全セッションをバックアップ',
-  'settings.cardBackupDesc': 'この端末の全セッションをひとつの JSON に書き出します。ローカルの SQLite を読むだけで、クラウドは扱いません。',
+  'settings.cardBackup': '書き出しと保管',
+  'settings.cardBackupDesc': '全セッション・1 文ごとの採点・作文の添削をひとつの JSON にまとめます。ローカルの SQLite を読むだけで、クラウドは扱いません。',
+  'settings.backupNow': 'JSON を書き出す',
 
   'settings.unsavedHint': '保存していない変更があります。閉じると失われます。',
   'settings.discard': '破棄して閉じる',

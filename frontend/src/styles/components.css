@@ -254,9 +254,11 @@
   color: var(--text-strong);
 }
 
+/* 选中态只用一条左竖条 + 字重，不再铺一层底色：
+   设置页里已经有一圈面板边框，再给导航加一块橙底就抢了内容。 */
 .rail-item.active {
-  background: var(--accent-wash);
-  color: var(--accent);
+  background: var(--surface-hover);
+  color: var(--text-strong);
   font-weight: 600;
   box-shadow: inset 2px 0 0 var(--accent);
 }
@@ -357,10 +359,13 @@
 
 /* ============ 表单行 ============ */
 
+/* 标签只占一窄列，说明（`.field-sub`）落在控件下方。
+   以前说明跟着标签待在上方窄列里，长句会折成两行、把行高撑开，
+   控件与标签的基线也就对不上了。 */
 .field-row {
   display: grid;
-  grid-template-columns: 188px minmax(0, 1fr);
-  gap: var(--sp-5) var(--sp-5);
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-5);
   align-items: start;
 }
 
@@ -400,6 +405,8 @@
   align-items: stretch;
   gap: var(--sp-2);
   min-width: 0;
+  /* 输入框不跟着窗口无限拉宽：控件离标签太远，读一行开关就得横着扫全屏。 */
+  max-width: 440px;
 }
 
 /* 紧凑控件（步进器 / 分段选择）按内容宽度排布，不拉满整列。 */

@@ -178,7 +178,6 @@ export const en: Record<keyof typeof zh, string> = {
   'settings.subtitle': 'Model connection, practice rules and interface preferences',
   'settings.close': 'Close settings',
   'settings.sections': 'Settings sections',
-  'settings.sectionTitle': 'Sections',
   'settings.sectionModel': 'Model',
   'settings.sectionPractice': 'Practice',
   'settings.sectionVoice': 'Voice',
@@ -195,7 +194,6 @@ export const en: Record<keyof typeof zh, string> = {
   'settings.baseUrlDesc': 'Root URL of the OpenAI-compatible API.',
   'settings.apiKey': 'API Key',
   'settings.apiKeyDesc': 'Encrypted on this device; leave blank to keep the current value.',
-  'settings.apiKeyRequired': 'This provider needs an API key.',
   'settings.apiKeyOptional': 'This provider needs no key; leaving it blank is fine.',
   'settings.scoreModel': 'Scoring model',
   'settings.scoreModelDesc': 'Pick one from the list, or type the model ID yourself.',
@@ -303,8 +301,9 @@ export const en: Record<keyof typeof zh, string> = {
 
   'settings.dataTitle': 'Data',
   'settings.dataDesc': 'Export your practice records for migration or archive.',
-  'settings.cardBackup': 'Back up all sessions',
-  'settings.cardBackupDesc': 'Exports every session on this device to one JSON file. Reads local SQLite only, never the cloud.',
+  'settings.cardBackup': 'Export and archive',
+  'settings.cardBackupDesc': 'One JSON file with every session, sentence score and essay grading. Reads local SQLite only, never the cloud.',
+  'settings.backupNow': 'Export JSON',
 
   'settings.unsavedHint': 'You have unsaved changes; closing will lose them.',
   'settings.discard': 'Discard and close',

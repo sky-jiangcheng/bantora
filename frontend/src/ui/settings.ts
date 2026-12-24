@@ -86,15 +86,15 @@ function field(
   subFallback?: string,
   stacked = false,
 ): string {
+  // 说明跟着控件走，不跟着标签：标签列放长句会折行，把行高和控件基线一起拖乱。
   const sub = subKey
     ? `<span class="field-sub" data-i18n="${subKey}">${subFallback ?? ''}</span>`
     : '';
   return `<div class="field-row${stacked ? ' field-row--stacked' : ''}">
       <div class="field-label">
         <span class="field-title" data-i18n="${titleKey}">${titleFallback}</span>
-        ${sub}
       </div>
-      <div class="field-control">${control}</div>
+      <div class="field-control">${control}${sub}</div>
     </div>`;
 }
 
@@ -165,7 +165,6 @@ function settingsMarkup(): string {
 
       <div class="panel-split">
         <nav class="panel-split-rail" id="settings-rail" role="tablist" data-i18n-aria-label="settings.sections">
-          <div class="rail-title" data-i18n="settings.sectionTitle">分区</div>
           <button class="rail-item active" type="button" role="tab" data-section="model" aria-selected="true">
             ${icon('plug')}<span class="rail-item-label" data-i18n="settings.sectionModel">模型连接</span>
           </button>
@@ -591,12 +590,10 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
                 </div>
               </div>
               <div class="card-body">
-                <div class="field-row">
-                  <div class="field-control">
-                    <button class="btn btn--secondary" id="btn-backup" type="button" data-i18n="progress.backup">备份全部会话</button>
-                  </div>
+                <div class="settings-actions">
+                  <button class="btn btn--secondary" id="btn-backup" type="button" data-i18n="settings.backupNow">导出 JSON 文件</button>
+                  <span class="note note--tight" id="settings-backup-note"></span>
                 </div>
-                <div class="note note--tight" id="settings-backup-note"></div>
               </div>
             </div>
           </section>
@@ -698,9 +695,12 @@ function renderProviderHints(): void {
 
   const key = byId<HTMLInputElement>('f-key');
   const needsKey = info?.api_key_required ?? false;
-  byId('f-key-hint').textContent = needsKey
-    ? t('settings.apiKeyRequired')
-    : t('settings.apiKeyOptional');
+  // 「该供应商需要 API Key。」只是把上一行的字段名再说一遍——
+  // 必填时留空，下面那条「加密保存在本机；留空表示保持原值不变」已经说清了；
+  // 只有「无需鉴权」这种反常识的情况才值得多一行提示。
+  const keyHint = byId('f-key-hint');
+  keyHint.classList.toggle('hidden', needsKey);
+  keyHint.textContent = needsKey ? '' : t('settings.apiKeyOptional');
   key.placeholder = needsKey ? 'sk-…' : t('settings.noKey');
 }
 

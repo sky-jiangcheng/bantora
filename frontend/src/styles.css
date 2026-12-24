@@ -655,6 +655,46 @@ button {
   height: 100%;
 }
 
+/* 面板拿到焦点是为了让读屏落进设置区，不是「选中了这块」——
+   浏览器默认会给 tabindex="-1" 的元素画一圈蓝框，看着像报错。
+   只在键盘导航（:focus-visible）时才画，且贴在面板内侧。 */
+.view--settings .panel:focus {
+  outline: none;
+}
+
+.view--settings .panel:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+/* 设置页的内容列定宽：标签—控件—说明三者的距离不该随窗口变大而拉开。 */
+.settings-section {
+  max-width: 620px;
+}
+
+/* 分组不用卡片框，改用横向分隔线：
+   面板本身已有一圈边框，再叠六张卡片框，边界比内容还抢眼。 */
+.settings-section .card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--sp-4);
+}
+
+.settings-section .card + .card {
+  border-top: 1px solid var(--line-border);
+  padding-top: var(--sp-5);
+}
+
+/* 「数据」这类只有一个动作的分组：说明在上，按钮在下，不必占一张空卡片。 */
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
 /* 顶栏三区：左（折叠 + 角色）/ 中（视图切换）/ 右（模型与状态）。
    grid 而不是 flex：中间那列可压缩，窄窗口先挤中间，不会把右区裁掉半个芯片。 */
 .topbar {

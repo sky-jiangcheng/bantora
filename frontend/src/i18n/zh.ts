@@ -179,7 +179,6 @@ export const zh = {
   'settings.subtitle': '模型连接、练习策略与界面偏好',
   'settings.close': '关闭设置',
   'settings.sections': '设置分区',
-  'settings.sectionTitle': '分区',
   'settings.sectionModel': '模型连接',
   'settings.sectionPractice': '练习',
   'settings.sectionVoice': '语音',
@@ -196,7 +195,6 @@ export const zh = {
   'settings.baseUrlDesc': 'OpenAI 兼容接口的根地址。',
   'settings.apiKey': 'API Key',
   'settings.apiKeyDesc': '加密保存在本机；留空表示保持原值不变。',
-  'settings.apiKeyRequired': '该供应商需要 API Key。',
   'settings.apiKeyOptional': '该供应商无需鉴权，留空即可。',
   'settings.scoreModel': '打分模型',
   'settings.scoreModelDesc': '可以下拉选，也可以直接填模型 ID。',
@@ -304,8 +302,9 @@ export const zh = {
 
   'settings.dataTitle': '数据管理',
   'settings.dataDesc': '导出本机练习记录，便于迁移或留档。',
-  'settings.cardBackup': '备份全部会话',
-  'settings.cardBackupDesc': '把本机所有会话导出成单个 JSON 文件，只读本机 SQLite，不涉及云端。',
+  'settings.cardBackup': '导出与留档',
+  'settings.cardBackupDesc': '导出一个 JSON 文件，含全部会话、逐句打分与作文批改；只读本机 SQLite，不涉及云端。',
+  'settings.backupNow': '导出 JSON 文件',
 
   'settings.unsavedHint': '有未保存的修改，关闭将丢失。',
   'settings.discard': '丢弃并关闭',

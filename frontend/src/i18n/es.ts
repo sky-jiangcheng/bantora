@@ -178,7 +178,6 @@ export const es: Record<keyof typeof zh, string> = {
   'settings.subtitle': 'Conexión del modelo, reglas de práctica e interfaz',
   'settings.close': 'Cerrar ajustes',
   'settings.sections': 'Secciones de ajustes',
-  'settings.sectionTitle': 'Secciones',
   'settings.sectionModel': 'Modelo',
   'settings.sectionPractice': 'Práctica',
   'settings.sectionVoice': 'Voz',
@@ -195,7 +194,6 @@ export const es: Record<keyof typeof zh, string> = {
   'settings.baseUrlDesc': 'URL raíz de la API compatible con OpenAI.',
   'settings.apiKey': 'API Key',
   'settings.apiKeyDesc': 'Cifrada en este dispositivo; déjala vacía para mantener el valor actual.',
-  'settings.apiKeyRequired': 'Este proveedor necesita una API key.',
   'settings.apiKeyOptional': 'Este proveedor no necesita clave; puedes dejarla vacía.',
   'settings.scoreModel': 'Modelo de puntuación',
   'settings.scoreModelDesc': 'Elige uno de la lista o escribe el ID del modelo.',
@@ -303,8 +301,9 @@ export const es: Record<keyof typeof zh, string> = {
 
   'settings.dataTitle': 'Gestión de datos',
   'settings.dataDesc': 'Exporta los registros de práctica para migrarlos o archivarlos.',
-  'settings.cardBackup': 'Respaldar todas las sesiones',
-  'settings.cardBackupDesc': 'Exporta todas las sesiones de este dispositivo en un solo archivo JSON. Solo lee la SQLite local, nunca la nube.',
+  'settings.cardBackup': 'Exportar y archivar',
+  'settings.cardBackupDesc': 'Un archivo JSON con todas las sesiones, las notas por frase y las correcciones de redacción. Solo lee la SQLite local, nunca la nube.',
+  'settings.backupNow': 'Exportar JSON',
 
   'settings.unsavedHint': 'Hay cambios sin guardar; si cierras se perderán.',
   'settings.discard': 'Descartar y cerrar',

@@ -224,6 +224,7 @@ Logging uses `tracing`, controlled by `RUST_LOG`; the default is `opensay=info,w
 - **Trail view**: four stats (rounds / average / best / latest), a score line chart (pass line, dots jump to the matching detail row) and a collapsible state-machine log.
 - **Insights view**: the mistakes / progress / assessment sub-tabs (see section 4).
 - **Input area**: goal bar, topic templates, dictionary lookup, practice partner / boost / translate, voice input, auto read-aloud and send.
+- **Settings view**: six sections in the left rail (model / practice / voice / appearance / sync / data), the selection marked by a single left bar; the content column is capped at 620px and every field is a narrow label column plus the control, with the explanation always under the control (a long sentence in the label column wraps and drags the row height and the control baseline with it). Groups are separated by a horizontal rule instead of a card box — the panel already has a border, and stacking cards on it makes the edges louder than the content. The panel takes focus for screen readers only: the default focus ring is suppressed except for keyboard navigation.
 
 ---
 

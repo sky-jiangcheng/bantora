@@ -178,7 +178,6 @@ export const de: Record<keyof typeof zh, string> = {
   'settings.subtitle': 'Modellverbindung, Übungsregeln und Darstellung',
   'settings.close': 'Einstellungen schließen',
   'settings.sections': 'Einstellungsbereiche',
-  'settings.sectionTitle': 'Bereiche',
   'settings.sectionModel': 'Modell',
   'settings.sectionPractice': 'Übung',
   'settings.sectionVoice': 'Sprache',
@@ -195,7 +194,6 @@ export const de: Record<keyof typeof zh, string> = {
   'settings.baseUrlDesc': 'Basis-URL der OpenAI-kompatiblen API.',
   'settings.apiKey': 'API-Key',
   'settings.apiKeyDesc': 'Auf diesem Gerät verschlüsselt; leer lassen behält den aktuellen Wert.',
-  'settings.apiKeyRequired': 'Dieser Anbieter braucht einen API-Key.',
   'settings.apiKeyOptional': 'Dieser Anbieter braucht keinen Key; leer lassen ist in Ordnung.',
   'settings.scoreModel': 'Bewertungsmodell',
   'settings.scoreModelDesc': 'Aus der Liste wählen oder die Modell-ID selbst eintippen.',
@@ -303,8 +301,9 @@ export const de: Record<keyof typeof zh, string> = {
 
   'settings.dataTitle': 'Datenverwaltung',
   'settings.dataDesc': 'Praktikumsdaten exportieren, für Migration oder Archiv.',
-  'settings.cardBackup': 'Alle Sitzungen sichern',
-  'settings.cardBackupDesc': 'Exportiert alle Sitzungen auf diesem Gerät in eine JSON-Datei. Lest nur das lokale SQLite, niemals die Cloud.',
+  'settings.cardBackup': 'Export und Archiv',
+  'settings.cardBackupDesc': 'Eine JSON-Datei mit allen Sitzungen, Satzbewertungen und Aufsatz-Korrekturen. Lest nur das lokale SQLite, niemals die Cloud.',
+  'settings.backupNow': 'JSON exportieren',
 
   'settings.unsavedHint': 'Es gibt ungespeicherte Änderungen; Schließen verwirft sie.',
   'settings.discard': 'Verwerfen und schließen',
