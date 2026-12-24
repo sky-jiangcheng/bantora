@@ -62,12 +62,6 @@ export async function refreshGradePanel(): Promise<void> {
     return;
   }
 
-  // 刚发完还没回来：先摆骨架，别让人对着空白等。
-  if (store.busy) {
-    body.replaceChildren(skeleton(t('grade.pending')));
-    return;
-  }
-
   // 先把已有的卡留在原地（刷新是后台换新，不是清空重来）；
   // 只有从来没内容时才摆加载占位。
   if (!body.firstElementChild) body.append(skeleton(t('grade.loading')));
@@ -75,7 +69,9 @@ export async function refreshGradePanel(): Promise<void> {
   let history: SessionHistory | null = null;
   try {
     history = await api.sessionHistory(store.session.id);
-  } catch {
+  } catch (e) {
+    // 面板只给一句人话，具体原因留在控制台，便于定位是后端还是数据问题。
+    console.warn('批改栏读取会话历史失败', e);
     history = null;
   }
   if (mine !== seq) return;
