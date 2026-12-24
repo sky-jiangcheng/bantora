@@ -512,9 +512,9 @@ export const zh = {
   'speak.failed': '朗读失败：{msg}',
   'system.announce': '{title}：{message}',
 
-  'welcome.title': '今天想写点什么？',
+  'welcome.title': '今天想改哪一句？',
   'welcome.body':
-    '设定一个话题，用{lang}作答。我会按四个维度打分，并给出像老师一样的反馈。',
+    '写一句，我会指出最值得改的一点，并给你一句能直接照抄的表达。',
 
   'restart.done': '已重新开始本轮，请重新作答。',
   'restart.failed': '重新开始失败',
@@ -721,7 +721,7 @@ export const zh = {
   'role.whySwitched': '换上 {name}：练「{purpose}」，语气{tone}。',
 
   // 新手首体验：友好引导 + 渐进披露
-  'welcome.bodyFriendly': '不用想太多，写一句就行。写的对错交给右边那栏。',
+  'welcome.bodyFriendly': '写一句，改一句。不用想太多，先写出来。',
   'welcome.more': '想换个玩法？选角色 · 挑场景 · 语音练习',
   'start.shadowHint': '照着一句简单的写',
   'start.answerHint': '回答一个小问题',

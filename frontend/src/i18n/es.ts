@@ -511,9 +511,9 @@ export const es: Record<keyof typeof zh, string> = {
   'speak.failed': 'La lectura falló: {msg}',
   'system.announce': '{title}: {message}',
 
-  'welcome.title': '¿Qué quieres escribir hoy?',
+  'welcome.title': '¿Qué frase vas a escribir hoy?',
   'welcome.body':
-    'Elige un tema y responde en {lang}. Te puntuaré en cuatro dimensiones y te daré comentarios como un coach.',
+    'Escribe una frase. Te señalo la línea que vale la pena mejorar y te doy una expresión para copiar directamente.',
 
   'restart.done': 'Ronda reiniciada. Responde otra vez.',
   'restart.failed': 'No se pudo reiniciar la ronda',
@@ -719,7 +719,7 @@ export const es: Record<keyof typeof zh, string> = {
   'role.tone.friend': 'Animado, solidario',
   'role.whySwitched': 'Cambiado a {name}: practica "{purpose}", tono {tone}.',
 
-  'welcome.bodyFriendly': 'Sin presión — escribe una frase. La columna de la derecha la corrige.',
+  'welcome.bodyFriendly': 'Escribe una frase y mejórala. Sin presión.',
   'welcome.more': '¿Explorar más? Elige pareja · escenario · práctica de voz',
   'start.shadowHint': 'Copia una frase sencilla',
   'start.answerHint': 'Responde una pregunta corta',

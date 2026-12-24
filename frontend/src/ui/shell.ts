@@ -318,7 +318,7 @@ export function mountShell(): void {
 
                 <div class="goal-bar" id="goal-bar"></div>
 
-                <div class="messages" id="messages"></div>
+                <div class="messages" id="messages" data-mode="sheet"></div>
                 <div class="timeline hidden" id="timeline"></div>
 
                 <div class="composer-wrap" id="composer-wrap">

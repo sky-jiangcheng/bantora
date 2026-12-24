@@ -25,7 +25,8 @@ export type MascotName =
   | 'mum-avatar'
   | 'dad-avatar'
   | 'pulu-avatar'
-  | 'yi-avatar';
+  | 'yi-avatar'
+  | 'kou-desk';
 
 export const MASCOT_SRC: Record<MascotName, string> = {
   'kou-listen': '/mascots/kou-listen.png',
@@ -39,6 +40,7 @@ export const MASCOT_SRC: Record<MascotName, string> = {
   'dad-avatar': '/mascots/dad-avatar.png',
   'pulu-avatar': '/mascots/pulu-avatar.png',
   'yi-avatar': '/mascots/yi-avatar.png',
+  'kou-desk': '/mascots/kou-desk.png',
 };
 
 export type Persona = 'encouraging' | 'strict';

@@ -512,9 +512,9 @@ export const de: Record<keyof typeof zh, string> = {
   'speak.failed': 'Vorlesen fehlgeschlagen: {msg}',
   'system.announce': '{title}: {message}',
 
-  'welcome.title': 'Worüber möchtest du heute schreiben?',
+  'welcome.title': 'Welchen Satz schreibst du heute?',
   'welcome.body':
-    'Thema festlegen und auf {lang} antworten. Ich bewerte dich in vier Dimensionen und gebe Coach-Feedback.',
+    'Schreibe einen Satz. Ich markiere die eine Zeile, die sich lohnt zu verbessern, und gebe dir einen Ausdruck zum Übernehmen.',
 
   'restart.done': 'Runde neu gestartet. Bitte antworte erneut.',
   'restart.failed': 'Runde konnte nicht neu gestartet werden',
@@ -720,7 +720,7 @@ export const de: Record<keyof typeof zh, string> = {
   'role.tone.friend': 'Lebhaft, unterstützend',
   'role.whySwitched': 'Zu {name} gewechselt: übe "{purpose}", {tone} Ton.',
 
-  'welcome.bodyFriendly': 'Kein Druck — schreib einfach einen Satz. Die Spalte rechts bewertet ihn.',
+  'welcome.bodyFriendly': 'Schreibe einen Satz, mach ihn besser. Kein Druck.',
   'welcome.more': 'Mehr entdecken: Partner wählen · Szenario · Sprachübung',
   'start.shadowHint': 'Einen einfachen Satz abschreiben',
   'start.answerHint': 'Eine kleine Frage beantworten',

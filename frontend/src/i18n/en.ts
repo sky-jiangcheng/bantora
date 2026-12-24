@@ -512,9 +512,9 @@ export const en: Record<keyof typeof zh, string> = {
   'speak.failed': 'Read-aloud failed: {msg}',
   'system.announce': '{title}: {message}',
 
-  'welcome.title': 'What do you want to write today?',
+  'welcome.title': 'Which sentence will you write today?',
   'welcome.body':
-    "Set a topic and answer in {lang}. I'll score you on four dimensions, then give coach-style feedback.",
+    'Write a sentence. I’ll flag the one line worth fixing and give you an expression you can copy straight.',
 
   'restart.done': 'Round restarted. Please answer again.',
   'restart.failed': "Couldn't restart the round",
@@ -725,7 +725,7 @@ export const en: Record<keyof typeof zh, string> = {
   'role.whySwitched': 'Switched to {name}: practice "{purpose}", {tone} tone.',
 
   // Newcomer first experience: friendly intro + progressive disclosure
-  'welcome.bodyFriendly': 'No pressure — just write one sentence. The column on the right grades it.',
+  'welcome.bodyFriendly': 'Write one sentence, then make it better. No pressure.',
   'welcome.more': 'Want to explore? Pick a partner · a scenario · voice practice',
   'start.shadowHint': 'Copy a simple line',
   'start.answerHint': 'Answer a small question',

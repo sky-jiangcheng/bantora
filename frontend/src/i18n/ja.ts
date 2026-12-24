@@ -511,9 +511,9 @@ export const ja: Record<keyof typeof zh, string> = {
   'speak.failed': '読み上げに失敗しました：{msg}',
   'system.announce': '{title}：{message}',
 
-  'welcome.title': '今日は何を書きますか？',
+  'welcome.title': '今日はどの一文を書きますか？',
   'welcome.body':
-    'お題を決めて{lang}で答えてください。4つの観点で採点し、コーチらしいフィードバックを返します。',
+    '一文を書いてください。直すべき一点を指摘し、そのまま使える表現をお伝えします。',
 
   'restart.done': 'ラウンドをやり直しました。もう一度回答してください。',
   'restart.failed': 'ラウンドをやり直せませんでした',
@@ -718,7 +718,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'role.tone.friend': '活発で、応援してくれる',
   'role.whySwitched': '{name} に切り替え：「{purpose}」を練習、{tone} な話し方。',
 
-  'welcome.bodyFriendly': '難しく考えず、まず一文だけ。正誤は右の欄が判断します。',
+  'welcome.bodyFriendly': '一文を書いて、もっと良くしよう。気負わずに。',
   'welcome.more': 'ほかの遊び方：相手を選ぶ · シーンを選ぶ · 音声練習',
   'start.shadowHint': '簡単な文を写す',
   'start.answerHint': '小さな質問に答える',

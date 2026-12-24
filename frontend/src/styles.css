@@ -1301,6 +1301,97 @@ button {
   border-color: transparent;
 }
 
+/* ---------- 消息区稿纸化（品牌 v3 定位：打字练表达）----------
+   把对话气泡当成一张稿纸：用户原文是一张稿纸行（格子底、直角、像手写稿纸），
+   教练的批改笔贴在句子正下方（左侧橙竖线，像红笔批注），不再把双方的
+   回复摆成来回的聊天气泡——「写一句 → 改一句」的闭环在一页里看得见。
+   升级表达：橙下划线；原句错处：红色删除线。 */
+.messages[data-mode="sheet"] {
+  /* 整张稿纸稍深一点，让批改痕（橙/红）跳出来；暖纸底保留在页面。 */
+}
+
+.messages[data-mode="sheet"] .msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  margin: 0 0 30px 0;
+  max-width: none;
+  width: 100%;
+}
+
+.messages[data-mode="sheet"] .msg-user,
+.messages[data-mode="sheet"] .msg-coach {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.messages[data-mode="sheet"] .msg-body {
+  align-items: flex-start;
+  max-width: none;
+  width: 100%;
+  gap: 8px;
+}
+
+.messages[data-mode="sheet"] .msg-meta {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.messages[data-mode="sheet"] .msg-user .bubble {
+  /* 稿纸行：格子底 + 直角 + 较大行距，像手写在稿纸上 */
+  background: var(--bg-panel);
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 100% 24px, 24px 100%;
+  border: 1px solid var(--line-border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-family: var(--font-read);
+  font-size: 16px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  box-shadow: var(--shadow-soft);
+}
+
+.messages[data-mode="sheet"] .msg-coach {
+  /* 教练批注：紧贴原句下方，左侧一道橙竖线（红笔标记） */
+  padding-left: 10px;
+  border-left: 3px solid var(--accent);
+  margin-top: 4px;
+}
+
+.messages[data-mode="sheet"] .msg-coach .avatar-coach {
+  display: none;
+}
+
+.messages[data-mode="sheet"] .msg-coach .msg-body {
+  margin-left: 10px;
+}
+
+.messages[data-mode="sheet"] .msg-coach .bubble {
+  background: var(--accent-soft);
+  border: none;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 14.5px;
+  line-height: 1.66;
+}
+
+.messages[data-mode="sheet"] .resay-before .resay-original {
+  /* 批改痕 · 删除：原句错处画红叉般的删除线 */
+  text-decoration: line-through 2px #e8322a;
+  text-decoration-thickness: 2px;
+}
+
+.messages[data-mode="sheet"] .msg-upgrade-text {
+  /* 批改痕 · 上扬：升级表达画一道橙下划线，像圈出来的「可以这样说」 */
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 2px;
+}
+
 /* 中文提示（小译）：独立的一种气泡。
    左边一道冷色竖线 + 淡底色，和老师的英语气泡一眼能分开。 */
 .msg-hint .msg-body {

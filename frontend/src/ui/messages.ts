@@ -554,8 +554,9 @@ export function showWelcome(): void {
 
   const role = currentRole();
   const art = el('div', 'welcome-art');
-  // 主视觉是主角阿叩（侧耳倾听）：你就是这个角色，主角得站在门口。
-  art.innerHTML = mascotImg('kou-listen', 'welcome-mark');
+  // 主视觉是主角阿叩伏案改句：这是「写一句，改一句」的品牌主视觉，
+  // 不是说话的吉祥物，也不是听众——改句动作本身就是产品。
+  art.innerHTML = mascotImg('kou-desk', 'welcome-mark');
   wrap.append(art);
 
   // 母语输入换一套开场说明：这一屏唯一要讲清楚的是「你写母语，对方说目标语言」，
@@ -646,7 +647,7 @@ function moreOptions(role: ReturnType<typeof currentRole>): HTMLElement {
 
 function writingWelcome(wrap: HTMLElement): HTMLElement {
   const art = el('div', 'welcome-art');
-  art.innerHTML = mascotImg('kou-listen', 'welcome-mark');
+  art.innerHTML = mascotImg('kou-desk', 'welcome-mark');
   const native = store.inputLang === 'native';
   const body = native
     ? t('writing.welcomeTranslateBody', {
