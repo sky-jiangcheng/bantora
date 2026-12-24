@@ -160,6 +160,67 @@ jobs:
           echo "### ${{ matrix.name }}" >> "$GITHUB_STEP_SUMMARY"
           echo "Release: ${{ steps.publish.outputs.releaseHtmlUrl }}" >> "$GITHUB_STEP_SUMMARY"
 
+  # macOS runner 经常长时间排队：job 一直 queued、runner_name 为空、steps 为空，
+  # 等平台自己取消要 15 分钟以上，而且什么都没产出。这里放个看门狗盯住它：
+  # 12 分钟内没分到 runner 就取消本次运行（等其它平台先收尾），并提示本地补打。
+  # 本地补打：./scripts/release-macos.sh（1~2 分钟出 universal dmg 并上传）。
+  macos-watchdog:
+    name: Watchdog (macOS runner)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: write
+    steps:
+      - name: Fail fast when the macOS job cannot get a runner
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT: ${{ github.run_attempt }}
+          BUDGET_MINUTES: '12'
+        run: |
+          set -uo pipefail
+          jobs_api="repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/attempts/${ATTEMPT}/jobs"
+          deadline=$(( $(date +%s) + BUDGET_MINUTES * 60 ))
+
+          while [ "$(date +%s)" -lt "$deadline" ]; do
+            read -r status runner conclusion < <(
+              gh api "$jobs_api" --jq '
+                [.jobs[] | select(.name | test("macOS"))][0]
+                | "\(.status) \(if (.runner_name // "") == "" then "-" else .runner_name end) \(if (.conclusion // "") == "" then "-" else .conclusion end)"'
+            )
+            if [ -n "${runner:-}" ] && [ "$runner" != "-" ]; then
+              echo "macOS job 已分到 runner：$runner"
+              exit 0
+            fi
+            if [ "${status:-}" = "completed" ]; then
+              echo "macOS job 已结束（${conclusion:-unknown}），不再等待"
+              exit 0
+            fi
+            sleep 30
+          done
+
+          echo "macOS job 排队超过 ${BUDGET_MINUTES} 分钟仍未分到 runner。"
+          # 取消整次运行会连带其它平台，先等它们收尾（最多再等 10 分钟）。
+          for _ in $(seq 1 20); do
+            pending=$(gh api "$jobs_api" --jq '
+              [.jobs[] | select(.name | test("macOS") | not) | select(.status != "completed")] | length')
+            [ "${pending:-0}" = "0" ] && break
+            sleep 30
+          done
+          {
+            echo "### macOS 包需要本地补打"
+            echo ""
+            echo "CI 的 macOS runner 排队超时，已取消本次运行；其它平台产物不受影响。"
+            echo ""
+            echo '```bash'
+            echo "./scripts/release-macos.sh ${{ github.ref_name }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/cancel" || true
+          echo "::error::macOS runner 排队超时，已取消本次运行；请执行 ./scripts/release-macos.sh ${{ github.ref_name }} 本地补打上传"
+          exit 1
+
   # iOS 签名发布。参考 hush-json 踩坑沉淀，仅保留最小可用链路。
   # 触发条件：打 v* tag 或手动触发；证书 secrets 缺失时构建到 archive 为止，不上传。
   ios:

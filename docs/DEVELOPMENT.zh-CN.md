@@ -196,6 +196,22 @@ git push origin v0.3.0
 
 如需 macOS 签名 / 公证，在仓库 Secrets 配置 Apple 证书与账号信息，并在 workflow 构建步骤中启用对应环境变量。
 
+### macOS 包排队兜底
+
+CI 的 macOS job 偶发长时间分不到 runner：job 一直 `queued`，详情里 `runner_name` 为空、`steps` 为空，平台自己要等 15 分钟以上才判 cancelled，期间没有任何产物。现在的处理方式：
+
+- [release.yml](../.github/workflows/release.yml) 多了 `macos-watchdog` 作业：12 分钟内没拿到 runner，就先等其它平台收尾，再取消本次运行，并在 job summary 里给出本地补打命令；
+- 本地补打只需一条命令，产物与 CI 一致（`--target universal-apple-darwin` + `.github/tauri-build.ci.json`，约 1~2 分钟）：
+
+```bash
+./scripts/release-macos.sh               # 按 tauri.conf.json 的版本推断 tag
+./scripts/release-macos.sh v1.4.0        # 指定 tag（必须与版本号一致）
+./scripts/release-macos.sh --no-upload   # 只打包，不上传
+./scripts/release-macos.sh --check       # 只检查依赖与 release 是否存在
+```
+
+脚本会校验 tag 与 `tauri.conf.json` 版本一致、按需补装 `x86_64-apple-darwin`、用 `lipo` 确认双架构、必要时用 `hdiutil` 兜底生成 dmg，最后 `gh release upload --clobber`。
+
 ### iOS（TestFlight / App Store）
 
 [release.yml](../.github/workflows/release.yml) 的 `ios` 作业在每次打 `v*` 标签时构建 IPA：无签名 secrets 时仍产出归档（用于提前发现白屏 / 权限问题），签名材料齐备时才签名、导出并上传。

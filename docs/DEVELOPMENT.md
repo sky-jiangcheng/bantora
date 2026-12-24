@@ -197,6 +197,22 @@ Installers are unsigned by default:
 
 If you need macOS signing / notarization, configure the Apple certificate and account information in the repository Secrets, and enable the corresponding environment variables in the workflow build step.
 
+### When the macOS runner never starts
+
+The macOS job occasionally never gets a runner: it stays `queued` with an empty `runner_name` and no steps, and the platform only marks it cancelled after 15+ minutes with nothing produced. What now happens:
+
+- [release.yml](../.github/workflows/release.yml) has a `macos-watchdog` job: if no runner is assigned within 12 minutes, it lets the other platforms finish, then cancels the run and writes the local build command into the job summary;
+- building the macOS package locally takes one command and produces the same artifact as CI (`--target universal-apple-darwin` + `.github/tauri-build.ci.json`, roughly 1–2 minutes):
+
+```bash
+./scripts/release-macos.sh               # derive the tag from tauri.conf.json
+./scripts/release-macos.sh v1.4.0        # explicit tag (must match the version)
+./scripts/release-macos.sh --no-upload   # build only
+./scripts/release-macos.sh --check       # check tooling and whether the release exists
+```
+
+The script verifies the tag matches `tauri.conf.json`, installs `x86_64-apple-darwin` when missing, confirms both architectures with `lipo`, falls back to `hdiutil` if the bundler's dmg script fails, and finally runs `gh release upload --clobber`.
+
 ### iOS (TestFlight / App Store)
 
 The `ios` job in [release.yml](../.github/workflows/release.yml) builds an IPA on every `v*` tag. It degrades gracefully: without signing secrets it still produces an archive (useful for catching white-screen / permission issues), and only signs, exports and uploads when the corresponding secrets are present.
