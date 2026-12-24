@@ -70,6 +70,8 @@ export interface BackfillReport {
   scored: number;
   failed: number;
   remaining: number;
+  /** 第一条失败原因；全部成功时为 null。 */
+  error?: string | null;
 }
 
 /** 一条用户档案记忆：AI 从聊天记录里提炼的「关于你」的可复用事实。 */

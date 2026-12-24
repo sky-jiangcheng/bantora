@@ -23,6 +23,15 @@ import { scoreDetails } from './score';
 /** 每次刷新领一个号；回来时号变了说明期间又刷新过，这一份就作废，避免旧数据盖新数据。 */
 let seq = 0;
 
+/** 补评分失败的原因；带上会话 id，切换会话后不把上一段的错误带过来。 */
+let scoringFailure: { sessionId: string; message: string } | null = null;
+
+/** 记下（或清空）补分失败原因；只影响「这一轮还没有分」时显示什么。 */
+export function setScoringFailure(message: string | null): void {
+  const sessionId = store.session?.id;
+  scoringFailure = message && sessionId ? { sessionId, message } : null;
+}
+
 /** 批改栏的容器；作文批改卡也挂在这里。 */
 export function gradeHost(): HTMLElement | null {
   return document.getElementById('grade-body');
@@ -98,10 +107,16 @@ export function renderGradeFromHistory(history: SessionHistory | null): void {
   }
   const score = latestScoreOf(history.scores, turn.id);
   if (!score) {
+    // 补分已经明确失败：给出原因和出口，别让骨架一直转。
+    if (scoringFailure && scoringFailure.sessionId === store.session?.id) {
+      body.replaceChildren(failureCard(scoringFailure.message));
+      return;
+    }
     // 这一轮还没分：后台补分随时会写回来，等它自己到，别催用户重发。
     body.replaceChildren(skeleton(t('grade.waiting')));
     return;
   }
+  scoringFailure = null;
   const answer = (
     history.messages.find((m) => m.turn_id === turn.id && m.role === 'user')?.content ?? ''
   ).trim();
@@ -171,6 +186,30 @@ function emptyState(title: string, hint: string): HTMLElement {
   const box = el('div', 'grade-empty');
   box.append(el('div', 'grade-empty-title', title));
   if (hint) box.append(el('div', 'grade-empty-hint', hint));
+  return box;
+}
+
+/** 失败态：说明原因，并给出「重试 / 打开设置」两个出口。 */
+function failureCard(message: string): HTMLElement {
+  const box = el('div', 'grade-empty grade-failed');
+  box.append(el('div', 'grade-empty-title', t('score.failed')));
+  if (message) box.append(el('div', 'grade-empty-hint', message));
+  const actions = el('div', 'grade-failed-actions');
+  const retry = el('button', 'act-btn', t('action.retryScore'));
+  retry.type = 'button';
+  retry.addEventListener('click', () => {
+    setScoringFailure(null);
+    void refreshGradePanel();
+    // 动态引入：grading 静态依赖本模块，这里再静态引它会形成循环。
+    void import('./grading').then((m) => m.backfillScores());
+  });
+  const settings = el('button', 'act-btn', t('action.openSettings'));
+  settings.type = 'button';
+  settings.addEventListener('click', () => {
+    void import('./settings').then((m) => m.openSettings());
+  });
+  actions.append(retry, settings);
+  box.append(actions);
   return box;
 }
 

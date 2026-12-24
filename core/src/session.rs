@@ -177,6 +177,10 @@ pub struct BackfillReport {
     pub failed: usize,
     /// 受批量上限限制还没轮到的轮次数。
     pub remaining: usize,
+    /// 第一条失败原因：端点不可达、鉴权失败或返回格式错误。
+    /// 只为让批改栏能说清「为什么没有分数」，不影响补分流程。
+    #[serde(default)]
+    pub error: Option<String>,
 }
 
 /// 一条用户档案记忆：AI 从聊天记录里提炼的「关于你」的可复用事实。

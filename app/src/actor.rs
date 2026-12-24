@@ -490,7 +490,9 @@ impl CoachActor {
                 continue;
             }
             let messages = self.repo.list_messages(&session.id)?;
-            for turn in self.repo.list_turns(&session.id)? {
+            // 倒序：当前会话最新一轮先补，用户刚说完就能在批改栏看到结果，
+            // 不必等这段会话里更早的积压轮次全部算完。
+            for turn in self.repo.list_turns(&session.id)?.into_iter().rev() {
                 if pending.len() >= limit {
                     return Ok(pending);
                 }

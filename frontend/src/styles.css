@@ -5255,6 +5255,14 @@ button.dict-chip:hover {
   color: var(--text-faint);
 }
 
+/* 失败态的两个出口：重试补分、打开设置换端点。 */
+.grade-failed-actions {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* 骨架：正在算。用和作文卡同一支脉冲，别自造第二种「加载中」。 */
 .grade-skeleton-label {
   font-size: var(--fs-sm);

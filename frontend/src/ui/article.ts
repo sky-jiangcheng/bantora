@@ -56,14 +56,19 @@ export async function reviewArticle(): Promise<void> {
       el(
         'div',
         'article-review-note',
-        t('chat.failed') + ' ' + errorMessage(e),
+        t('score.failed') + '：' + errorMessage(e),
       ),
     );
     const again = el('button', 'act-btn', t('article.review'));
     again.type = 'button';
     again.addEventListener('click', () => void reviewArticle());
     const actions = el('div', 'writing-card-actions');
-    actions.append(again);
+    const settings = el('button', 'act-btn', t('action.openSettings'));
+    settings.type = 'button';
+    settings.addEventListener('click', () => {
+      void import('./settings').then((m) => m.openSettings());
+    });
+    actions.append(again, settings);
     failed.append(actions);
     appendCard(failed);
   } finally {

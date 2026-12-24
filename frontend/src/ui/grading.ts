@@ -9,9 +9,10 @@
  * 补出来的分数照常进 scores 表，等级、皇冠、角色解锁都按同一份数据长。
  */
 import { api } from '../bridge';
+import { t } from '../i18n';
 import { store } from '../state/store';
 import { refreshAwards } from './family';
-import { refreshGradePanel } from './review-panel';
+import { refreshGradePanel, setScoringFailure } from './review-panel';
 
 /** 一次最多补几条：够快收工，也不会一口气占满并发与额度。 */
 const BATCH = 6;
@@ -20,6 +21,8 @@ const MAX_BATCHES = 3;
 
 /** 同一时刻只允许一个补分任务在跑，避免连说几句时互相叠加请求。 */
 let running = false;
+/** 跑批期间又来了新的补分请求：收尾后再补一次，别把刚说完的那轮漏掉。 */
+let queued = false;
 /** 启动时的补历史只做一次。 */
 let caughtUp = false;
 
@@ -31,23 +34,44 @@ let caughtUp = false;
  * 会让回复变慢，那就本末倒置了。
  */
 export async function backfillScores(): Promise<void> {
-  if (running || !store.config || store.busy) return;
+  // 已经在跑：记一笔，等这一轮收尾后再补一次，避免刚说完的那轮被漏掉。
+  if (running) {
+    queued = true;
+    return;
+  }
+  if (!store.config || store.busy) return;
   running = true;
   try {
     for (let i = 0; i < MAX_BATCHES; i += 1) {
       // 每一批之前重新确认：用户可能刚好在上一批跑的时候发了消息。
       if (store.busy) return;
       const report = await api.backfillScores(BATCH).catch(() => null);
-      // 后端不可用或这一批一条都没补上：继续空转只会白等，直接收手。
-      if (!report || report.scored === 0) return;
+      if (!report) {
+        // IPC 本身失败：把原因摆到批改栏，别让骨架一直转。
+        setScoringFailure(t('grade.failed'));
+        await refreshGradePanel();
+        return;
+      }
+      // 有失败就记下原因：最新一轮若已出分，批改栏会优先显示分数并清掉它。
+      if (report.failed > 0) {
+        setScoringFailure(report.error?.trim() || t('grade.failed'));
+      } else if (report.scored > 0) {
+        setScoringFailure(null);
+      }
+      // 每批都重画：最新一轮通常第一批就补上，不用等整段积压跑完。
+      await refreshGradePanel();
       if (report.remaining === 0) break;
+      // 一条都没补上还全部失败：端点多半不可用，继续空转只会白等。
+      if (report.scored === 0 && report.failed > 0) return;
     }
     // 分数变了：等级、皇冠与角色解锁都可能跟着变。
     await refreshAwards();
-    // 批改栏等的就是这批分数：它自己会重画，用户不用再点一次。
-    await refreshGradePanel();
   } finally {
     running = false;
+    if (queued) {
+      queued = false;
+      void backfillScores();
+    }
   }
 }
 

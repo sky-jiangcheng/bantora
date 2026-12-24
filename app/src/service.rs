@@ -578,9 +578,15 @@ impl CoachService {
                     item.ui_language,
                 )
                 .await;
-            let Ok(found) = scored else {
-                report.failed += 1;
-                continue;
+            let found = match scored {
+                Ok(found) => found,
+                Err(e) => {
+                    report.failed += 1;
+                    if report.error.is_none() {
+                        report.error = Some(e.to_string());
+                    }
+                    continue;
+                }
             };
             let now = now_millis();
             let record = ScoreRecord {
