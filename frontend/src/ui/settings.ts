@@ -702,6 +702,11 @@ function renderProviderHints(): void {
   keyHint.classList.toggle('hidden', needsKey);
   keyHint.textContent = needsKey ? '' : t('settings.apiKeyOptional');
   key.placeholder = needsKey ? 'sk-…' : t('settings.noKey');
+  // 不需要 Key 的时候，「加密保存在本机；留空表示保持原值不变」也无从谈起——
+  // 那行只对「要填一串密钥、填了会加密存下来」的场景有意义。
+  document
+    .querySelector<HTMLElement>('.field-sub[data-i18n="settings.apiKeyDesc"]')
+    ?.classList.toggle('hidden', !needsKey);
 }
 
 /** 已拉取的模型列表渲染成一排可点的标签。 */
