@@ -1,4 +1,4 @@
-/* OpenSay 设计令牌（Design Tokens）。
+/* SentenceCraft 设计令牌（Design Tokens）。
  *
  * 全局唯一的视觉常量来源：颜色、字号、间距、圆角、阴影、动效。
  * 页面与组件样式一律引用这里的变量，不允许再写死具体色值。

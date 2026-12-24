@@ -1,5 +1,5 @@
 /**
- * Rasterize the OpenSay mascot into the Tauri icon assets.
+ * Rasterize the SentenceCraft mascot into the Tauri icon assets.
  *
  * Usage:
  *   node scripts/render-brand.mjs            # write PNG/ICO into src-tauri/icons

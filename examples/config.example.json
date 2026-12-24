@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "app": {
-    "name": "开口 OpenSay",
+    "name": "SentenceCraft 磨句",
     "persona": "encouraging",
     "language": "en"
   },

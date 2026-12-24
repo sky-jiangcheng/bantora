@@ -1,12 +1,13 @@
-"""Render the OpenSay wordmark lockup as outlines (SVG paths, no font dependencies).
+"""Render the SentenceCraft wordmark lockup as outlines (SVG paths, no font dependencies).
 
 Inputs:
   brand/v3-concepts/mark-correction.svg  — the correction-mark symbol (copied inline)
   /tmp/inter-var.ttf                     — Inter variable font (Google Fonts repo)
-  /tmp/noto-sc.ttf                       — Noto Sans SC variable font (OFL, for 「开口」)
+  /tmp/noto-sc.ttf                       — Noto Sans SC variable font (OFL, for 「磨句」)
 
 Output:
-  brand/v3-concepts/opensay-lockup.svg   — mark + "OpenSay" + 「开口」, all outlined
+  brand/sentencraft-lockup.svg           — mark + "SentenceCraft" + 「磨句」, all outlined
+  brand/sentencraft-lockup-dark.svg      — 深色模式版本，字色改为暖白
 """
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -17,7 +18,10 @@ from fontTools.misc.transform import Transform
 
 LATIN = "/tmp/inter-var.ttf"
 CJK = "/tmp/noto-sc.ttf"
-OUT = "brand/v3-concepts/opensay-lockup.svg"
+OUT = "brand/sentencraft-lockup.svg"
+DARK_OUT = "brand/sentencraft-lockup-dark.svg"
+LATIN_TEXT = "SentenceCraft"
+CJK_TEXT = "磨句"
 
 MARK = '''  <g transform="translate({x},{y}) scale({s:.6f})" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <g stroke="#E8322A" stroke-width="26">
@@ -125,11 +129,11 @@ def main():
     size_cjk = 92.0
     tracking_latin = 1.5
 
-    ib = ink_box(inter, "OpenSay", size_latin, tracking_latin)
+    ib = ink_box(inter, LATIN_TEXT, size_latin, tracking_latin)
     cap_top = ib[1]           # most negative (highest ink)
     desc_bot = ib[3]          # lowest ink (y descender)
     cap_h = -cap_top          # positive height above baseline
-    cb = ink_box(noto, "开口", size_cjk)
+    cb = ink_box(noto, CJK_TEXT, size_cjk)
     cjk_top = cb[1]
     cjk_bot = cb[3]
 
@@ -142,8 +146,8 @@ def main():
     gap_mark = 22
     gap_cjk = 30
 
-    text_w = measure(inter, "OpenSay", size_latin, tracking_latin)
-    cjk_w = measure(noto, "开口", size_cjk)
+    text_w = measure(inter, LATIN_TEXT, size_latin, tracking_latin)
+    cjk_w = measure(noto, CJK_TEXT, size_cjk)
     total = mark_w + gap_mark + text_w + gap_cjk + cjk_w
     pad = 12
     W = total + pad * 2
@@ -160,19 +164,21 @@ def main():
 
     body = []
     body.append(MARK.format(x=round(mark_x, 2), y=round(mark_y, 2), s=mark_scale))
-    latin_paths, _ = string_paths(inter, "OpenSay", size_latin, pad + mark_w + gap_mark, baseline, tracking_latin)
+    latin_paths, _ = string_paths(inter, LATIN_TEXT, size_latin, pad + mark_w + gap_mark, baseline, tracking_latin)
     body.append(f'  <g fill="#1B2A41">\n{latin_paths}\n  </g>')
     cjk_x = pad + total - cjk_w
-    cjk_paths, _ = string_paths(noto, "开口", size_cjk, cjk_x, baseline)
+    cjk_paths, _ = string_paths(noto, CJK_TEXT, size_cjk, cjk_x, baseline)
     body.append(f'  <g fill="#1B2A41">\n{cjk_paths}\n  </g>')
 
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:.0f} {H:.0f}" '
            f'width="{W:.0f}" height="{H:.0f}" fill="none">\n'
-           f'  <title>OpenSay 开口 · 字标 lockup（轮廓已转曲）</title>\n'
+           f'  <title>SentenceCraft 磨句 · 字标 lockup（轮廓已转曲）</title>\n'
            + "\n".join(body) + "\n</svg>\n")
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(svg)
-    print(f"written {OUT} viewBox 0 0 {W:.0f} {H:.0f} cap_h={cap_h:.1f} mark_h={mark_h:.1f}")
+    with open(DARK_OUT, "w", encoding="utf-8") as f:
+        f.write(svg.replace("#1B2A41", "#F6F4F1"))
+    print(f"written {OUT} + {DARK_OUT} viewBox 0 0 {W:.0f} {H:.0f} cap_h={cap_h:.1f} mark_h={mark_h:.1f}")
 
 
 if __name__ == "__main__":

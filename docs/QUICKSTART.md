@@ -2,7 +2,7 @@
 
 > **English** · [简体中文](QUICKSTART.zh-CN.md)
 
-Install OpenSay from scratch, configure a model, then complete your first practice turn.
+Install SentenceCraft from scratch, configure a model, then complete your first practice turn.
 
 > Back to [README](../README.md) · For configuration details see [CONFIGURATION.md](CONFIGURATION.md) · For feature descriptions see [FEATURES.md](FEATURES.md)
 
@@ -10,7 +10,7 @@ Install OpenSay from scratch, configure a model, then complete your first practi
 
 ## 1. Choose an entry point
 
-OpenSay runs as a desktop app. Download an installer, or build from source — see below.
+SentenceCraft runs as a desktop app. Download an installer, or build from source — see below.
 
 ---
 
@@ -32,15 +32,15 @@ Go to [GitHub Releases](https://github.com/sky-jiangcheng/opensay/releases):
 
 | Platform | File |
 | :--- | :--- |
-| macOS (Apple Silicon / Intel) | `OpenSay_<version>_universal.dmg` |
-| Windows | `OpenSay_<version>_x64-setup.exe` or `*.msi` |
-| Linux | `OpenSay_<version>_amd64.AppImage` / `*.deb` |
+| macOS (Apple Silicon / Intel) | `SentenceCraft_<version>_universal.dmg` |
+| Windows | `SentenceCraft_<version>_x64-setup.exe` or `*.msi` |
+| Linux | `SentenceCraft_<version>_amd64.AppImage` / `*.deb` |
 
 Installers are unsigned by default:
 
-- macOS: right-click "Open", or `xattr -cr /Applications/OpenSay.app`;
+- macOS: right-click "Open", or `xattr -cr /Applications/SentenceCraft.app`;
 - Windows: in SmartScreen, choose "More info → Run anyway";
-- Linux: `chmod +x OpenSay*.AppImage`.
+- Linux: `chmod +x SentenceCraft*.AppImage`.
 
 ### 3.2 Build the desktop app from source
 
@@ -125,7 +125,7 @@ The input area also offers:
 | `HTTP 401: Token not provided` | The request did not carry Authorization: the API key was not filled in or not saved successfully, or the master key does not match the ciphertext. Re-enter the API key once in settings. |
 | `HTTP 401` even though the key is filled in | Confirm that `~/.config/opensay/master.key` exists with permissions 600; deleting that file and reconfiguring generates a new master key. |
 | 404 after switching services | Check whether `base_url` ends with `/v1` and whether the model name matches the provider console. |
-| macOS says the developer cannot be verified | Unsigned build: right-click "Open", or `xattr -cr /Applications/OpenSay.app`. |
+| macOS says the developer cannot be verified | Unsigned build: right-click "Open", or `xattr -cr /Applications/SentenceCraft.app`. |
 | Microphone does not respond | Browser recognition relies on the WebView's SpeechRecognition; if unsupported, change `asr.engine` to `http` in the configuration and fill in `base_url`. |
 | LAN address does not open | Confirm that the phone and computer are on the same subnet, the service is enabled, and the pairing code is correct; the service only accepts private addresses. |
 

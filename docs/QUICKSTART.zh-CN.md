@@ -2,7 +2,7 @@
 
 > **简体中文** · [English](QUICKSTART.md)
 
-从零安装 OpenSay，配置一个模型，然后完成第一轮练习。
+从零安装 SentenceCraft，配置一个模型，然后完成第一轮练习。
 
 > 返回 [README](../README.zh-CN.md) · 配置细节见 [CONFIGURATION.md](CONFIGURATION.zh-CN.md) · 功能说明见 [FEATURES.md](FEATURES.zh-CN.md)
 
@@ -10,7 +10,7 @@
 
 ## 1. 选择入口
 
-OpenSay 是桌面 App。下载安装包，或从源码构建——见下文。
+SentenceCraft 是桌面 App。下载安装包，或从源码构建——见下文。
 
 ---
 
@@ -32,15 +32,15 @@ OpenSay 是桌面 App。下载安装包，或从源码构建——见下文。
 
 | 平台 | 文件 |
 | :--- | :--- |
-| macOS（Apple Silicon / Intel） | `OpenSay_<version>_universal.dmg` |
-| Windows | `OpenSay_<version>_x64-setup.exe` 或 `*.msi` |
-| Linux | `OpenSay_<version>_amd64.AppImage` / `*.deb` |
+| macOS（Apple Silicon / Intel） | `SentenceCraft_<version>_universal.dmg` |
+| Windows | `SentenceCraft_<version>_x64-setup.exe` 或 `*.msi` |
+| Linux | `SentenceCraft_<version>_amd64.AppImage` / `*.deb` |
 
 安装包默认未签名：
 
-- macOS：右键「打开」，或 `xattr -cr /Applications/OpenSay.app`；
+- macOS：右键「打开」，或 `xattr -cr /Applications/SentenceCraft.app`；
 - Windows：SmartScreen 选择「更多信息 → 仍要运行」；
-- Linux：`chmod +x OpenSay*.AppImage`。
+- Linux：`chmod +x SentenceCraft*.AppImage`。
 
 ### 3.2 从源码构建桌面端
 
@@ -125,7 +125,7 @@ OpenSay 是桌面 App。下载安装包，或从源码构建——见下文。
 | `HTTP 401: Token not provided` | 请求没带 Authorization：API Key 没填、没保存成功，或主密钥与密文不匹配。重新在设置里填一次 API Key。 |
 | `HTTP 401` 且 Key 明明填了 | 确认 `~/.config/opensay/master.key` 存在且权限 600；删除该文件后重新配置会生成新主密钥。 |
 | 换服务后 404 | 检查 `base_url` 是否以 `/v1` 结尾、模型名与服务商控制台一致。 |
-| macOS 提示无法验证开发者 | 未签名版本：右键「打开」，或 `xattr -cr /Applications/OpenSay.app`。 |
+| macOS 提示无法验证开发者 | 未签名版本：右键「打开」，或 `xattr -cr /Applications/SentenceCraft.app`。 |
 | 麦克风无反应 | 浏览器识别依赖 WebView 的 SpeechRecognition；不支持时在配置中把 `asr.engine` 改为 `http` 并填写 `base_url`。 |
 | 局域网地址打不开 | 确认手机与电脑在同一网段、服务已开启、配对码正确；服务只接受私有地址。 |
 

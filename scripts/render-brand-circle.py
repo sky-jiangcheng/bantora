@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the v3 OpenSay app icon —— 圆形浅蓝底 + 头发探出圆边。
+"""Render the v3 SentenceCraft app icon —— 圆形浅蓝底 + 头发探出圆边。
 
 画法：以 brand/opensay-mascot-transparent.png（透明底吉祥物）为素材，
 在 1024 坐标系里拼出面盘，再导出各平台需要的尺寸：
