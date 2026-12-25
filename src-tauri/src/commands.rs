@@ -6,7 +6,8 @@ use opensay_app::{CoachService, StreamEvent};
 use opensay_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
     BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
-    Config, ErrorPayload, Language, LevelAssessment, MachineSnapshot, MemoryRecord, Persona,
+    Config, ErrorPayload, Language, LearningUnitInput, LearningUnitRecord, LevelAssessment,
+    MachineSnapshot, MemoryRecord, Persona,
     ProgressOverview, ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo,
     ScoreReport, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview,
     SessionSort, Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord,
@@ -135,6 +136,54 @@ pub async fn delete_memory(
 ) -> Result<Vec<MemoryRecord>, ErrorPayload> {
     let _ = state.service.delete_memory(id).await?;
     Ok(state.service.list_memories().await?)
+}
+
+// ---------------------------------------------------------------------------
+// 连续学习单元
+// ---------------------------------------------------------------------------
+
+/// 读取学习单元。`language` 为空表示全部语言（导出与备份用）。
+#[tauri::command]
+pub async fn list_learning_units(
+    state: State<'_, AppState>,
+    language: Option<String>,
+) -> Result<Vec<LearningUnitRecord>, ErrorPayload> {
+    Ok(state.service.list_learning_units(language).await?)
+}
+
+/// 写入一个学习单元。`expected_version` 为空表示只允许新建；
+/// 版本对不上时返回 conflict，界面应提示用户而不是覆盖别人的修改。
+#[tauri::command]
+pub async fn upsert_learning_unit(
+    state: State<'_, AppState>,
+    payload: String,
+    expected_version: Option<u64>,
+) -> Result<LearningUnitRecord, ErrorPayload> {
+    // 索引列从 payload 里核对，前端只传一份 JSON，不重复拼字段。
+    let unit = LearningUnitInput::from_payload(&payload).map_err(CoachError::from)?;
+    Ok(state
+        .service
+        .upsert_learning_unit(unit, expected_version)
+        .await?)
+}
+
+/// 整包替换学习单元（导入备份）：单事务，失败时原有记录不变。
+#[tauri::command]
+pub async fn replace_learning_units(
+    state: State<'_, AppState>,
+    payloads: Vec<String>,
+) -> Result<u64, ErrorPayload> {
+    let mut units = Vec::with_capacity(payloads.len());
+    for payload in &payloads {
+        units.push(LearningUnitInput::from_payload(payload).map_err(CoachError::from)?);
+    }
+    Ok(state.service.replace_learning_units(units).await?)
+}
+
+/// 清空全部语言的学习单元（用户确认后的重置与损坏恢复）。
+#[tauri::command]
+pub async fn clear_learning_units(state: State<'_, AppState>) -> Result<u64, ErrorPayload> {
+    Ok(state.service.clear_learning_units().await?)
 }
 
 /// AI 记录维护开关：关闭后不再提取，也不注入对话；已有记忆保留。

@@ -4,6 +4,7 @@
 //! 具体实现放在 `opensay-store`，测试时可用内存实现。
 
 use crate::config::{Language, UiLanguage};
+use crate::learning::{LearningUnitInput, LearningUnitRecord};
 use crate::roles::RoleId;
 use crate::scoring::{DimensionScore, Verdict};
 use crate::state::PracticeState;
@@ -356,6 +357,12 @@ pub enum RepoError {
     NotFound(String),
     #[error("存储后端错误: {0}")]
     Backend(String),
+    /// 乐观并发冲突：另一个视图先写过这一条，本次写入必须让用户看到而不是覆盖。
+    #[error("记录已被其他视图修改: {0}")]
+    Conflict(String),
+    /// 待写入的数据本身不合法（损坏记录、未知阶段、超体积）。
+    #[error("记录不合法: {0}")]
+    Invalid(String),
 }
 
 /// 新建会话所需的参数。
@@ -556,6 +563,41 @@ pub trait SessionRepo {
 
     /// 删除会话及其全部轮次、消息与打分；不存在返回 [`RepoError::NotFound`]。
     fn delete_session(&mut self, session_id: &str) -> Result<(), RepoError>;
+
+    // ----- 连续学习（本机学习单元） -----
+    //
+    // 默认实现报错而不是空返回：学习仓储没实现时，界面应该看到失败并提示，
+    // 而不是安静地当作「没有学习记录」再把用户草稿覆盖掉。
+
+    /// 全部学习单元，按更新时间倒序；给 `language` 时只返回该语言的单元。
+    fn list_learning_units(
+        &self,
+        _language: Option<&str>,
+    ) -> Result<Vec<LearningUnitRecord>, RepoError> {
+        Err(RepoError::Backend("学习仓储未实现".into()))
+    }
+
+    /// 写入一个单元，返回落库后的版本。
+    ///
+    /// `expected_version` 为 `Some(v)` 表示「只有当前版本是 v 才允许写」，
+    /// `None` 表示只允许新建。版本对不上时返回 [`RepoError::Conflict`]。
+    fn upsert_learning_unit(
+        &mut self,
+        _unit: &LearningUnitInput,
+        _expected_version: Option<u64>,
+    ) -> Result<LearningUnitRecord, RepoError> {
+        Err(RepoError::Backend("学习仓储未实现".into()))
+    }
+
+    /// 整包替换（导入备份）：单事务，要么全换要么一条都不动。返回写入条数。
+    fn replace_learning_units(&mut self, _units: &[LearningUnitInput]) -> Result<u64, RepoError> {
+        Err(RepoError::Backend("学习仓储未实现".into()))
+    }
+
+    /// 清空全部语言的学习单元（确认后的重置）；返回删除条数。
+    fn clear_learning_units(&mut self) -> Result<u64, RepoError> {
+        Err(RepoError::Backend("学习仓储未实现".into()))
+    }
 }
 
 #[cfg(test)]

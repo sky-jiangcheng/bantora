@@ -56,6 +56,9 @@ impl CoachError {
     pub fn code(&self) -> &'static str {
         match self {
             CoachError::Config(_) => "config",
+            // 并发冲突单独成码：界面据此提示「另一个窗口已改过」并保留草稿，
+            // 而不是当成笼统的存储失败让用户重试覆盖。
+            CoachError::Storage(RepoError::Conflict(_)) => "conflict",
             CoachError::Storage(_) => "storage",
             CoachError::State(_) => "state",
             CoachError::Scoring(_) => "scoring",
@@ -121,6 +124,18 @@ mod tests {
             }
             .code(),
             "network"
+        );
+    }
+
+    /// 冲突与普通存储失败要能分开：前者靠用户重新读取解决，重试写入只会再失败。
+    #[test]
+    fn conflict_has_its_own_code() {
+        let conflict = CoachError::Storage(RepoError::Conflict("u1".into()));
+        assert_eq!(conflict.code(), "conflict");
+        assert!(!conflict.is_retryable());
+        assert_eq!(
+            CoachError::Storage(RepoError::Backend("x".into())).code(),
+            "storage"
         );
     }
 

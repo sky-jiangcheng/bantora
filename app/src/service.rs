@@ -19,7 +19,8 @@ use opensay_core::{
     writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
     writing_translate_system_prompt, ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport,
     BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language, LevelAssessment,
-    MachineSnapshot, MemoryRecord, ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord,
+    LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord, ModelEndpoint,
+    ProgressOverview, ProgressScore, ScoreRecord,
     ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
     SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
 };
@@ -255,6 +256,34 @@ impl CoachService {
 
     pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {
         self.coach.delete_memory(id).await
+    }
+
+    // ----- 连续学习单元（纯本机读写，不经过模型） -----
+
+    pub async fn list_learning_units(
+        &self,
+        language: Option<String>,
+    ) -> Result<Vec<LearningUnitRecord>, CoachError> {
+        self.coach.list_learning_units(language).await
+    }
+
+    pub async fn upsert_learning_unit(
+        &self,
+        unit: LearningUnitInput,
+        expected_version: Option<u64>,
+    ) -> Result<LearningUnitRecord, CoachError> {
+        self.coach.upsert_learning_unit(unit, expected_version).await
+    }
+
+    pub async fn replace_learning_units(
+        &self,
+        units: Vec<LearningUnitInput>,
+    ) -> Result<u64, CoachError> {
+        self.coach.replace_learning_units(units).await
+    }
+
+    pub async fn clear_learning_units(&self) -> Result<u64, CoachError> {
+        self.coach.clear_learning_units().await
     }
 
     pub async fn set_session_pinned(

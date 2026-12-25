@@ -12,7 +12,8 @@ import { clock } from '../lib/format';
 import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, voiceCard } from './practice-entry';
 import { learningPanel } from './learning';
-import { captureChatUnit, LEARNING_KEY, readLearningUnits } from '../lib/learning';
+import { captureChatUnit } from '../lib/learning';
+import { loadLearningUnits, saveLearningUnit } from '../lib/learning-store';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
 import type { SessionHistory } from '../types/desktop';
@@ -327,12 +328,23 @@ export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): voi
       const save = el('button', 'act-btn', t('learning.capture'));
       save.type = 'button';
       save.addEventListener('click', () => {
-        try {
-          const units = readLearningUnits(localStorage.getItem(LEARNING_KEY));
-          const next = captureChatUnit(units, language, sessionId, goal, original, upgrade);
-          localStorage.setItem(LEARNING_KEY, JSON.stringify(next));
-          save.textContent = t('learning.captured'); save.disabled = true;
-        } catch { save.textContent = t('learning.captureFailed'); }
+        save.disabled = true;
+        void (async () => {
+          try {
+            // 回源读取：别的视图可能刚加过同一句，去重要在最新数据上做。
+            const units = await loadLearningUnits({ fresh: true });
+            const next = captureChatUnit(units, language, sessionId, goal, original, upgrade);
+            const created = next[next.length - 1];
+            if (created && !units.some((u) => u.id === created.id)) {
+              await saveLearningUnit(created);
+              window.dispatchEvent(new Event('opensay-learning-change'));
+            }
+            save.textContent = t('learning.captured');
+          } catch {
+            save.textContent = t('learning.captureFailed');
+            save.disabled = false;
+          }
+        })();
       });
       actions.append(save);
     }

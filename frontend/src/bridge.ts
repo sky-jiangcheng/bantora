@@ -44,6 +44,7 @@ import type {
 } from './types/desktop';
 import type { TtsRequest } from './types/tts';
 import type { UserAvatarStyle } from './lib/userAvatar';
+import type { StoredLearningUnit } from './lib/learning';
 
 type CommandArgs = Record<string, unknown>;
 
@@ -311,6 +312,23 @@ export const api = {
   setMemoryEnabled: (enabled: boolean) => call<Config>('set_memory_enabled', { enabled }),
   /** 保存用户化身形象风格；返回落盘后的完整配置。 */
   setAvatar: (avatar: UserAvatarStyle) => call<Config>('set_avatar', { avatar }),
+
+  // ----- 连续学习单元（本机 SQLite，不经过模型） -----
+
+  /** 读取学习单元；不传语言表示全部语言（导出、备份用）。 */
+  listLearningUnits: (language?: string) =>
+    call<StoredLearningUnit[]>('list_learning_units', { language: language ?? null }),
+  /** 写入一个单元。`expectedVersion` 为空表示只允许新建，版本不符会返回 conflict。 */
+  upsertLearningUnit: (payload: string, expectedVersion?: number) =>
+    call<StoredLearningUnit>('upsert_learning_unit', {
+      payload,
+      expectedVersion: expectedVersion ?? null,
+    }),
+  /** 整包替换（导入备份）：单事务，失败时原记录不变。 */
+  replaceLearningUnits: (payloads: string[]) =>
+    call<number>('replace_learning_units', { payloads }),
+  /** 清空全部语言的学习单元。 */
+  clearLearningUnits: () => call<number>('clear_learning_units'),
 
   /** 目标语言：连预设评分维度与音色 locale 一起切。 */
   saveTargetLanguage: (targetLanguage: Language) =>

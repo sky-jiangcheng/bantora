@@ -7,7 +7,7 @@
  * 3. **不碰过的字段不被改写**——供应商切换按家保留草稿，保存只写用户显式改过的项。
  */
 import { api } from '../bridge';
-import { LEARNING_KEY, readLearningUnits } from '../lib/learning';
+import { loadLearningUnits } from '../lib/learning-store';
 import { getLang, languageName, t } from '../i18n';
 import { byId, downloadFile, el } from '../lib/dom';
 import { partnerSample } from '../lib/langPreview';
@@ -1073,7 +1073,8 @@ export async function backupAllSessions(): Promise<void> {
     const all = await api.listSessions(1000, 'recent', 'all');
     // 接口当前没有分页游标；达到上限时不能把截断结果声称为全部备份。
     if (all.length >= 1000) throw new Error(t('learning.backupLimit'));
-    const learning = { version: 1, units: readLearningUnits(localStorage.getItem(LEARNING_KEY)) };
+    // 学习记录与聊天同源：统一备份要能一起搬走，读失败就整体不备份，不出残缺文件。
+    const learning = { version: 1, units: await loadLearningUnits({ fresh: true }) };
     const sessions: unknown[] = [];
     for (const s of all) {
       const data = await api.exportSession(s.id, 'json');

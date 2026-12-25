@@ -8,7 +8,8 @@
 
 use opensay_core::{
     is_released, state_after_score, ArticleScoreRecord, CoachError, ExportFormat, Language,
-    MachineSnapshot, MemoryRecord, MessageRecord, PendingMemory, PendingTurn, PracticeAction,
+    LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord, MessageRecord,
+    PendingMemory, PendingTurn, PracticeAction,
     PracticeMachine, PracticeState, RoleId, ScoreRecord, ScoreReport, ScoreWrite, Session,
     SessionExport, SessionFilter, SessionHistory, SessionMode, SessionRepo, SessionSort,
     SessionSpec, Thresholds, Transition, TurnRecord, TurnSpec, TurnWrite, UiLanguage,
@@ -165,6 +166,26 @@ pub enum CoachCommand {
     MarkMemoryScanned {
         turn_id: String,
         reply: Reply<()>,
+    },
+    /// 学习单元列表；给语言时只取该语言。不碰模型，纯本机读取。
+    ListLearningUnits {
+        language: Option<String>,
+        reply: Reply<Vec<LearningUnitRecord>>,
+    },
+    /// 写入一个学习单元，带期望版本（None = 只允许新建）。
+    UpsertLearningUnit {
+        unit: LearningUnitInput,
+        expected_version: Option<u64>,
+        reply: Reply<LearningUnitRecord>,
+    },
+    /// 整包替换学习单元（导入备份）：单事务。
+    ReplaceLearningUnits {
+        units: Vec<LearningUnitInput>,
+        reply: Reply<u64>,
+    },
+    /// 清空全部语言的学习单元。
+    ClearLearningUnits {
+        reply: Reply<u64>,
     },
     Restore {
         session_id: String,
@@ -351,6 +372,22 @@ impl CoachActor {
             }
             CoachCommand::MarkMemoryScanned { turn_id, reply } => {
                 let _ = reply.send(self.mark_memory_scanned(&turn_id));
+            }
+            CoachCommand::ListLearningUnits { language, reply } => {
+                let _ = reply.send(self.list_learning_units(language.as_deref()));
+            }
+            CoachCommand::UpsertLearningUnit {
+                unit,
+                expected_version,
+                reply,
+            } => {
+                let _ = reply.send(self.upsert_learning_unit(&unit, expected_version));
+            }
+            CoachCommand::ReplaceLearningUnits { units, reply } => {
+                let _ = reply.send(self.replace_learning_units(&units));
+            }
+            CoachCommand::ClearLearningUnits { reply } => {
+                let _ = reply.send(self.clear_learning_units());
             }
             CoachCommand::Restore { session_id, reply } => {
                 let _ = reply.send(self.restore(&session_id));
@@ -847,6 +884,33 @@ impl CoachActor {
         Ok(self.repo.mark_memory_scanned(turn_id, now_millis())?)
     }
 
+    // ----- 连续学习单元 -----
+
+    fn list_learning_units(
+        &self,
+        language: Option<&str>,
+    ) -> Result<Vec<LearningUnitRecord>, CoachError> {
+        Ok(self.repo.list_learning_units(language)?)
+    }
+
+    fn upsert_learning_unit(
+        &mut self,
+        unit: &LearningUnitInput,
+        expected_version: Option<u64>,
+    ) -> Result<LearningUnitRecord, CoachError> {
+        // 校验与版本比对都在仓储内完成，Actor 只负责串行化：
+        // 同一进程的多窗口写同一单元时，后到的那个会拿到 Conflict 而不是覆盖。
+        Ok(self.repo.upsert_learning_unit(unit, expected_version)?)
+    }
+
+    fn replace_learning_units(&mut self, units: &[LearningUnitInput]) -> Result<u64, CoachError> {
+        Ok(self.repo.replace_learning_units(units)?)
+    }
+
+    fn clear_learning_units(&mut self) -> Result<u64, CoachError> {
+        Ok(self.repo.clear_learning_units()?)
+    }
+
     fn rename_session(&mut self, session_id: &str, topic: &str) -> Result<Session, CoachError> {
         let topic = topic.trim();
         if topic.is_empty() {
@@ -1213,6 +1277,40 @@ impl CoachHandle {
 
     pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {
         self.call(|reply| CoachCommand::DeleteMemory { id, reply })
+            .await
+    }
+
+    pub async fn list_learning_units(
+        &self,
+        language: Option<String>,
+    ) -> Result<Vec<LearningUnitRecord>, CoachError> {
+        self.call(|reply| CoachCommand::ListLearningUnits { language, reply })
+            .await
+    }
+
+    pub async fn upsert_learning_unit(
+        &self,
+        unit: LearningUnitInput,
+        expected_version: Option<u64>,
+    ) -> Result<LearningUnitRecord, CoachError> {
+        self.call(|reply| CoachCommand::UpsertLearningUnit {
+            unit,
+            expected_version,
+            reply,
+        })
+        .await
+    }
+
+    pub async fn replace_learning_units(
+        &self,
+        units: Vec<LearningUnitInput>,
+    ) -> Result<u64, CoachError> {
+        self.call(|reply| CoachCommand::ReplaceLearningUnits { units, reply })
+            .await
+    }
+
+    pub async fn clear_learning_units(&self) -> Result<u64, CoachError> {
+        self.call(|reply| CoachCommand::ClearLearningUnits { reply })
             .await
     }
 

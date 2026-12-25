@@ -17,6 +17,7 @@ pub mod insight;
 pub mod json;
 pub mod keychain;
 pub mod language;
+pub mod learning;
 pub mod prompt;
 pub mod providers;
 pub mod roles;
@@ -44,6 +45,7 @@ pub use insight::{
     TranslateReply,
 };
 pub use json::extract_json;
+pub use learning::{LearningUnitInput, LearningUnitRecord, LEARNING_STAGES};
 pub use language::{
     cjk_count, cjk_ratio, deviates_from_target, is_cjk, is_kana, kana_count, looks_chinese,
 };

@@ -12,7 +12,7 @@
  * 不重复实现。备份会话属于数据管理，已挪到设置页，不在这里占位置。
  */
 import { api, desktopReady } from '../bridge';
-import { LEARNING_KEY, readLearningUnits } from '../lib/learning';
+import { loadLearningUnits } from '../lib/learning-store';
 import { learningPanel } from './learning';
 import { getLang, t } from '../i18n';
 import { byId, el } from '../lib/dom';
@@ -776,14 +776,21 @@ function refreshLearningSummary(): void {
   if (!host) return;
   const zh = getLang().startsWith('zh');
   host.replaceChildren(el('h3', '', zh ? '连续学习证据' : 'Continuous learning evidence'));
-  try {
-    const units = readLearningUnits(localStorage.getItem(LEARNING_KEY)).filter((u) => u.language === (store.config?.app.language ?? 'en'));
-    const reviews = units.flatMap((u) => u.reviews);
-    const due = units.filter((u) => u.stage === 'scheduled' && u.due <= Date.now()).length;
-    const delayed = reviews.filter((r) => r.transfer && r.independent).length;
-    host.append(el('p', '', zh ? `学习单元 ${units.length} · 到期复习 ${due} · 延迟回忆及迁移自评成功 ${delayed} 次` : `${units.length} units · ${due} due · ${delayed} self-reported delayed recall/transfer successes`));
-    host.append(el('p', 'entry-note', zh ? '这些是本机独立学习单元的记录，不是语言等级认证，也不与聊天评分混算。回到新对话欢迎页可继续当前步骤。' : 'Device-local learning evidence, not a proficiency certification. Continue from the new-chat welcome page.'));
-  } catch {
-    host.append(el('p', 'entry-note', zh ? '无法读取学习记录；未修改原始数据。' : 'Learning records unavailable; no data was modified.'));
-  }
+  void (async () => {
+    try {
+      // 桌面端读本机 SQLite（带缓存），浏览器预览退回 localStorage，见 lib/learning-store。
+      const all = await loadLearningUnits();
+      const units = all.filter((u) => u.language === (store.config?.app.language ?? 'en'));
+      const reviews = units.flatMap((u) => u.reviews);
+      const due = units.filter((u) => u.stage === 'scheduled' && u.due <= Date.now()).length;
+      const delayed = reviews.filter((r) => r.transfer && r.independent).length;
+      host.append(el('p', '', zh ? `学习单元 ${units.length} · 到期复习 ${due} · 延迟回忆及迁移自评成功 ${delayed} 次` : `${units.length} units · ${due} due · ${delayed} self-reported delayed recall/transfer successes`));
+      host.append(el('p', 'entry-note', zh ? '这些是本机独立学习单元的记录，不是语言等级认证，也不与聊天评分混算。回到新对话欢迎页可继续当前步骤。' : 'Local learning evidence, not a proficiency certification. Continue from the new-chat welcome page.'));
+    } catch {
+      host.append(el('p', 'entry-note', zh ? '无法读取学习记录；未修改原始数据。' : 'Learning records unavailable; no data was modified.'));
+    }
+  })();
 }
+
+/** 学习面板推进后刷新摘要：两个视图共用一份数据，计数不能各算各的。 */
+window.addEventListener('opensay-learning-change', () => refreshLearningSummary());

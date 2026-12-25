@@ -6,9 +6,10 @@
 //! - 时间戳统一用 Unix 毫秒，避免时区问题。
 
 use opensay_core::{
-    ArticleScoreRecord, Language, MemoryRecord, MessageRecord, PendingMemory, PersistedTurn,
-    PracticeState, RepoError, RoleId, ScoreRecord, Session, SessionFilter, SessionMode,
-    SessionRepo, SessionSort, TurnRecord, TurnWrite, UiLanguage, Verdict,
+    ArticleScoreRecord, Language, LearningUnitInput, LearningUnitRecord, MemoryRecord,
+    MessageRecord, PendingMemory, PersistedTurn, PracticeState, RepoError, RoleId, ScoreRecord,
+    Session, SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord, TurnWrite,
+    UiLanguage, Verdict,
 };
 use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -90,6 +91,21 @@ CREATE TABLE IF NOT EXISTS memory_scan (
   turn_id    TEXT PRIMARY KEY REFERENCES turns(id) ON DELETE CASCADE,
   scanned_at INTEGER NOT NULL
 );
+
+-- 连续学习单元：payload 是前端单元的完整 JSON，其余列只为筛选与并发控制。
+-- version 每次成功写入 +1，两个视图同时写同一条时靠它检测冲突，而不是静默覆盖。
+CREATE TABLE IF NOT EXISTS learning_units (
+  id       TEXT PRIMARY KEY,
+  language TEXT NOT NULL,
+  stage    TEXT NOT NULL,
+  due      INTEGER NOT NULL DEFAULT 0,
+  updated  INTEGER NOT NULL,
+  version  INTEGER NOT NULL DEFAULT 1,
+  payload  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_learning_language ON learning_units(language, updated);
+CREATE INDEX IF NOT EXISTS idx_learning_due      ON learning_units(stage, due);
 "#;
 
 pub struct SqliteRepo {
@@ -1169,6 +1185,168 @@ impl SessionRepo for SqliteRepo {
             .map_err(backend)?;
         tx.commit().map_err(backend)?;
         Ok(())
+    }
+
+    fn list_learning_units(
+        &self,
+        language: Option<&str>,
+    ) -> Result<Vec<LearningUnitRecord>, RepoError> {
+        // 两种查询共用一段列清单，避免以后加列时漏改一处。
+        const COLUMNS: &str = "id, language, stage, due, updated, version, payload";
+        let read = |row: &rusqlite::Row<'_>| -> rusqlite::Result<LearningUnitRecord> {
+            Ok(LearningUnitRecord {
+                id: row.get(0)?,
+                language: row.get(1)?,
+                stage: row.get(2)?,
+                due: row.get(3)?,
+                updated: row.get(4)?,
+                version: row.get::<_, i64>(5)?.max(1) as u64,
+                payload: row.get(6)?,
+            })
+        };
+        let mut collected = Vec::new();
+        match language {
+            Some(language) => {
+                let mut stmt = self
+                    .conn
+                    .prepare(&format!(
+                        "SELECT {COLUMNS} FROM learning_units WHERE language = ?1 ORDER BY updated DESC"
+                    ))
+                    .map_err(backend)?;
+                let rows = stmt.query_map(params![language], read).map_err(backend)?;
+                for row in rows {
+                    collected.push(row.map_err(backend)?);
+                }
+            }
+            None => {
+                let mut stmt = self
+                    .conn
+                    .prepare(&format!(
+                        "SELECT {COLUMNS} FROM learning_units ORDER BY updated DESC"
+                    ))
+                    .map_err(backend)?;
+                let rows = stmt.query_map([], read).map_err(backend)?;
+                for row in rows {
+                    collected.push(row.map_err(backend)?);
+                }
+            }
+        }
+        Ok(collected)
+    }
+
+    fn upsert_learning_unit(
+        &mut self,
+        unit: &LearningUnitInput,
+        expected_version: Option<u64>,
+    ) -> Result<LearningUnitRecord, RepoError> {
+        unit.validate()?;
+        // 读版本与写入同一个事务：另一个视图在两步之间提交也只会让它撞版本号，
+        // 不会出现「读到旧版本、覆盖掉新内容」的擦写。
+        let tx = self.conn.transaction().map_err(backend)?;
+        let current: Option<i64> = tx
+            .query_row(
+                "SELECT version FROM learning_units WHERE id = ?1",
+                params![&unit.id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(backend)?;
+
+        let next = match (current, expected_version) {
+            (None, None) => 1,
+            (None, Some(expected)) => {
+                return Err(RepoError::Conflict(format!(
+                    "{} 已被删除（期望版本 {expected}）",
+                    unit.id
+                )))
+            }
+            (Some(version), None) => {
+                return Err(RepoError::Conflict(format!(
+                    "{} 已存在（版本 {version}），新建写入被拒绝",
+                    unit.id
+                )))
+            }
+            (Some(version), Some(expected)) if version.max(1) as u64 != expected => {
+                return Err(RepoError::Conflict(format!(
+                    "{} 当前版本 {}，期望 {expected}",
+                    unit.id,
+                    version.max(1)
+                )))
+            }
+            (Some(version), Some(_)) => version.max(0) + 1,
+        };
+
+        tx.execute(
+            "INSERT INTO learning_units (id, language, stage, due, updated, version, payload)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT(id) DO UPDATE SET
+               language = excluded.language,
+               stage    = excluded.stage,
+               due      = excluded.due,
+               updated  = excluded.updated,
+               version  = excluded.version,
+               payload  = excluded.payload",
+            params![
+                &unit.id,
+                &unit.language,
+                &unit.stage,
+                unit.due,
+                unit.updated,
+                next,
+                &unit.payload
+            ],
+        )
+        .map_err(backend)?;
+        tx.commit().map_err(backend)?;
+
+        Ok(LearningUnitRecord {
+            id: unit.id.clone(),
+            language: unit.language.clone(),
+            stage: unit.stage.clone(),
+            due: unit.due,
+            updated: unit.updated,
+            version: next as u64,
+            payload: unit.payload.clone(),
+        })
+    }
+
+    fn replace_learning_units(&mut self, units: &[LearningUnitInput]) -> Result<u64, RepoError> {
+        // 先整批校验再动库：导入一份半好半坏的备份时，不能删掉旧记录却只写进一半。
+        for unit in units {
+            unit.validate()?;
+        }
+        let tx = self.conn.transaction().map_err(backend)?;
+        tx.execute("DELETE FROM learning_units", []).map_err(backend)?;
+        {
+            // 预编译语句借用事务，作用域收窄到提交之前。
+            let mut stmt = tx
+                .prepare(
+                    "INSERT INTO learning_units (id, language, stage, due, updated, version, payload)
+                     VALUES (?1, ?2, ?3, ?4, ?5, 1, ?6)",
+                )
+                .map_err(backend)?;
+            for unit in units {
+                stmt.execute(params![
+                    &unit.id,
+                    &unit.language,
+                    &unit.stage,
+                    unit.due,
+                    unit.updated,
+                    &unit.payload
+                ])
+                .map_err(backend)?;
+            }
+        }
+        tx.commit().map_err(backend)?;
+        Ok(units.len() as u64)
+    }
+
+    fn clear_learning_units(&mut self) -> Result<u64, RepoError> {
+        let removed = self
+            .conn
+            .execute("DELETE FROM learning_units", [])
+            .map_err(backend)?;
+        Ok(removed as u64)
     }
 }
 

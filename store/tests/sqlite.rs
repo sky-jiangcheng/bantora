@@ -1145,3 +1145,126 @@ fn upgrade_survives_a_round_trip() {
     );
     assert_eq!(scores[0].alternatives.len(), 1);
 }
+
+// ----- 连续学习单元：版本控制与整包替换 -----
+
+fn learning_unit(id: &str, stage: &str, updated: i64) -> opensay_core::LearningUnitInput {
+    opensay_core::LearningUnitInput {
+        id: id.to_string(),
+        language: "en".to_string(),
+        stage: stage.to_string(),
+        due: 0,
+        updated,
+        payload: format!(
+            r#"{{"id":"{id}","language":"en","scenario":"standup","goal":"g","stage":"{stage}","draft":"","original":"","reference":"","retry":"","recall":"","transfer":"","due":0,"interval":0,"reviews":[],"updated":{updated}}}"#
+        ),
+    }
+}
+
+#[test]
+fn learning_units_round_trip_with_version() {
+    let mut r = repo();
+    let unit = learning_unit("u1", "attempt", 10);
+    let saved = r.upsert_learning_unit(&unit, None).expect("首次写入");
+    assert_eq!(saved.version, 1);
+
+    let listed = r.list_learning_units(Some("en")).expect("列表");
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].payload, unit.payload);
+    assert_eq!(listed[0].version, 1);
+    // 别的语言查不到，语言隔离靠这里保证。
+    assert!(r.list_learning_units(Some("ja")).expect("列表").is_empty());
+}
+
+#[test]
+fn learning_unit_version_must_match_to_overwrite() {
+    let mut r = repo();
+    let first = learning_unit("u1", "attempt", 10);
+    r.upsert_learning_unit(&first, None).expect("首次写入");
+
+    let second = learning_unit("u1", "feedback", 20);
+    let bumped = r.upsert_learning_unit(&second, Some(1)).expect("版本匹配");
+    assert_eq!(bumped.version, 2);
+
+    // 旧视图拿着 version=1 再来写：必须冲突，不能把 feedback 覆盖回 attempt。
+    let stale = learning_unit("u1", "attempt", 30);
+    let err = r.upsert_learning_unit(&stale, Some(1)).expect_err("应冲突");
+    assert!(matches!(err, opensay_core::RepoError::Conflict(_)));
+    let listed = r.list_learning_units(None).expect("列表");
+    assert_eq!(listed[0].stage, "feedback");
+    assert_eq!(listed[0].version, 2);
+}
+
+#[test]
+fn learning_unit_insert_refuses_existing_id() {
+    let mut r = repo();
+    let unit = learning_unit("u1", "attempt", 10);
+    r.upsert_learning_unit(&unit, None).expect("首次写入");
+    let err = r
+        .upsert_learning_unit(&unit, None)
+        .expect_err("重复新建应拒绝");
+    assert!(matches!(err, opensay_core::RepoError::Conflict(_)));
+}
+
+#[test]
+fn learning_unit_unknown_stage_is_rejected_before_write() {
+    let mut r = repo();
+    let unit = learning_unit("u1", "mastered", 10);
+    let err = r.upsert_learning_unit(&unit, None).expect_err("阶段非法");
+    assert!(matches!(err, opensay_core::RepoError::Invalid(_)));
+    assert!(r.list_learning_units(None).expect("列表").is_empty());
+}
+
+#[test]
+fn replacing_learning_units_is_all_or_nothing() {
+    let mut r = repo();
+    r.upsert_learning_unit(&learning_unit("old", "attempt", 5), None)
+        .expect("旧记录");
+
+    // 一份合法备份：整包替换后只剩新内容，版本重置为 1。
+    let replaced = r
+        .replace_learning_units(&[
+            learning_unit("a", "scheduled", 100),
+            learning_unit("b", "recall", 101),
+        ])
+        .expect("替换");
+    assert_eq!(replaced, 2);
+    let listed = r.list_learning_units(None).expect("列表");
+    assert_eq!(listed.len(), 2);
+    assert!(listed.iter().all(|u| u.version == 1));
+
+    // 一份带重复 id 的坏备份：事务回滚，原有两条必须都在。
+    let err = r
+        .replace_learning_units(&[
+            learning_unit("c", "attempt", 200),
+            learning_unit("c", "attempt", 201),
+        ])
+        .expect_err("重复 id 应失败");
+    assert!(matches!(err, opensay_core::RepoError::Backend(_)));
+    let listed = r.list_learning_units(None).expect("列表");
+    assert_eq!(listed.len(), 2);
+    assert!(listed.iter().all(|u| u.id != "c"));
+}
+
+#[test]
+fn clearing_learning_units_keeps_sessions() {
+    let mut r = repo();
+    let session = r
+        .create_session(
+            "话题",
+            "1.0.0",
+            1,
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .expect("会话");
+    r.upsert_learning_unit(&learning_unit("u1", "attempt", 10), None)
+        .expect("写入");
+
+    assert_eq!(r.clear_learning_units().expect("清空"), 1);
+    assert!(r.list_learning_units(None).expect("列表").is_empty());
+    // 聊天与会话不受学习记录清空影响。
+    assert!(r.get_session(&session.id).expect("读取").is_some());
+}

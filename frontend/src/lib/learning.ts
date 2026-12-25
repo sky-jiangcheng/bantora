@@ -15,6 +15,19 @@ export interface LearningUnit {
   interval: number;
   reviews: Array<{ at: number; independent: boolean; transfer: boolean }>;
   updated: number;
+  /** 落库版本：每次成功写入 +1，用来发现「另一个视图先改过」。浏览器预览时可能缺省。 */
+  version?: number;
+}
+
+/** SQLite 里的学习单元记录：`payload` 是单元 JSON，其余列只为筛选与并发控制。 */
+export interface StoredLearningUnit {
+  id: string;
+  language: string;
+  stage: string;
+  due: number;
+  updated: number;
+  version: number;
+  payload: string;
 }
 export const LEARNING_KEY = 'opensay.learning.v1';
 const DAY = 86400000;

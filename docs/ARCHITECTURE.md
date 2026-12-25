@@ -36,7 +36,7 @@ opensay-app: CoachService + CoachActor (mpsc serialization)
 |---|---|---|
 | `core/` | Config contract, score parsing, state machine, ASR / TTS ports, export | GUI, network, persistence details |
 | `model/` | OpenAI-compatible client, SSE, retry, TTS / ASR engines | Business verdicts |
-| `store/` | SQLite repository: sessions / turns / messages / scores / article_scores | State advancement |
+| `store/` | SQLite repository: sessions / turns / messages / scores / article_scores / learning_units | State advancement |
 | `app/` | `CoachService` orchestration, `CoachActor` exclusive state, persistence rollback | UI copy, command parsing |
 | `src-tauri/` | Command forwarding, event push, read-only LAN service | Business rules |
 | `frontend/` | Rendering, input, command invocation, type mirror | Deciding business state |
@@ -238,6 +238,25 @@ CREATE TABLE article_scores (
   created_at      INTEGER NOT NULL
 );
 ```
+
+```sql
+-- 连续学习单元：payload 是前端单元的完整 JSON，其余列只用来筛选与并发控制。
+CREATE TABLE learning_units (
+  id       TEXT PRIMARY KEY,
+  language TEXT NOT NULL,
+  stage    TEXT NOT NULL,
+  due      INTEGER NOT NULL DEFAULT 0,
+  updated  INTEGER NOT NULL,
+  version  INTEGER NOT NULL DEFAULT 1,
+  payload  TEXT NOT NULL
+);
+```
+
+`learning_units` 不把单元拆成一列一字段的原因：单元的状态机在 TypeScript 里，
+字段每改一次都要同步改表、改序列化、改测试。这里只把 SQL 真正要筛的三样
+（语言 / 阶段 / 到期时间）提成列，正文留在 payload；读不出来就整条判为损坏，
+不静默丢弃。`version` 每次成功写入 +1，`upsert` 要求调用方带上期望版本，
+两个视图同时写同一单元时后到的会拿到 `Conflict`，而不是覆盖对方的修改。
 
 `article_scores` 不与 `scores` 合并的原因：`scores` 的主语是**轮次**（一句话），
 文章的主语是**会话**（一篇）。合并会让「一段」和「一篇」变成同一种记录，
