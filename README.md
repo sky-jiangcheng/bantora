@@ -1,10 +1,10 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/v3-concepts/opensay-lockup.svg" width="360" alt="OpenSay 开口" /></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sentencraft-lockup-dark.svg"><img src="brand/sentencraft-lockup.svg" width="420" alt="SentenceCraft 磨句" /></picture></a>
 </p>
 
-<h1 align="center">OpenSay</h1>
+<h1 align="center">SentenceCraft</h1>
 
 <p align="center">
   <b>A local-first expression practice app for English, Japanese, German and Spanish.</b><br/>
@@ -33,11 +33,11 @@
 
 ---
 
-## Why OpenSay?
+## Why SentenceCraft?
 
 Most tools stop at input. What learners lack is a loop that **forces output, gives one specific correction, and makes them rewrite it until they would actually say it**.
 
-| The problem today | What OpenSay does |
+| The problem today | What SentenceCraft does |
 | :--- | :--- |
 | 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Typing trains expression**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
 | 🗣️ **Input without output**: vocabulary and sample answers do not make you write or speak. | **A forced output loop**: every turn requires a line; you submit once and get a rubric score with an upgrade expression and commentary, then move on. |
@@ -69,7 +69,7 @@ Get the installer for your platform from [GitHub Releases](https://github.com/sk
 | Windows | `*.msi` or `*-setup.exe` |
 | Linux | `*.AppImage` or `*.deb` |
 
-Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/OpenSay.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
+Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/SentenceCraft.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
 
 ### Option B: build from source
 
@@ -241,7 +241,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## Contributing
 
-- If OpenSay helps you, a **Star** or a share with someone practicing speaking is appreciated.
+- If SentenceCraft helps you, a **Star** or a share with someone practicing speaking is appreciated.
 - Open an issue for bugs; before a PR, run `cargo test` and `node scripts/check-parity.mjs`.
 - By contributing, you agree that your contribution is released under the MIT License.
 
@@ -249,7 +249,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## License
 
-OpenSay is released under the [MIT License](LICENSE). In plain English:
+SentenceCraft is released under the [MIT License](LICENSE). In plain English:
 
 | You can | You must | You don't have to |
 | :--- | :--- | :--- |
@@ -260,7 +260,7 @@ OpenSay is released under the [MIT License](LICENSE). In plain English:
 - **Forks can stay closed-source**, as long as the original copyright and license notice are kept.
 - Third-party dependencies keep their own licenses; the full terms are in [LICENSE](LICENSE).
 
-Copyright © 2026 OpenSay contributors.
+Copyright © 2026 SentenceCraft contributors.
 
 ---
 

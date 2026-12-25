@@ -2,8 +2,8 @@
 
 export const zh = {
   // 窗口标题跟系统层（macOS 菜单栏 productName、原生窗口标题）保持同一个名字：
-  // 屏幕上再写一遍「开口 OpenSay」就是同一个品牌摆两处。
-  'app.title': 'OpenSay',
+  // 屏幕上再写一遍就是同一个品牌摆两处。
+  'app.title': 'SentenceCraft 磨句',
 
   'side.collapse': '收起侧栏',
   'side.expand': '展开侧栏',

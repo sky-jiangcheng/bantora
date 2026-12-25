@@ -87,6 +87,9 @@ jobs:
       - name: CLI / App 能力对齐检查
         run: npm run check:parity
 
+      - name: 品牌一致性巡检
+        run: node ../scripts/check-brand.mjs
+
   dependencies:
     name: 依赖门禁（许可证 / 来源 / 漏洞）
     runs-on: ubuntu-latest

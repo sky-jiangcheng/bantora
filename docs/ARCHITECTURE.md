@@ -1,4 +1,4 @@
-# Architecture · OpenSay
+# Architecture · SentenceCraft
 
 > **English** · [简体中文](ARCHITECTURE.zh-CN.md)
 

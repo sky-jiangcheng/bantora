@@ -2,7 +2,7 @@
 
 > **English** · [简体中文](CONFIGURATION.zh-CN.md)
 
-OpenSay's desktop app and LAN sync share the same configuration contract.
+SentenceCraft's desktop app and LAN sync share the same configuration contract.
 
 > Authoritative definition: [`config.schema.json`](../config.schema.json) · TS mirror: [`frontend/src/config/schema.ts`](../frontend/src/config/schema.ts) · Rust implementation: [`core/src/config.rs`](../core/src/config.rs)
 
@@ -26,7 +26,7 @@ The desktop app persists immediately after saving. If the configuration fails to
 {
   "version": "1.0.0",
   "app": {
-    "name": "OpenSay",
+    "name": "SentenceCraft 磨句",
     "persona": "encouraging",     // encouraging | strict
     "language": "en",             // target language: en | en-US | en-GB | ja | de | es
     "ui_language": "zh-CN",       // UI + coach-note language: zh-CN | en-US | ja-JP | de-DE | es-ES

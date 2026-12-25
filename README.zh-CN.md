@@ -1,10 +1,10 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><img src="brand/v3-concepts/opensay-lockup.svg" width="360" alt="OpenSay 开口" /></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sentencraft-lockup-dark.svg"><img src="brand/sentencraft-lockup.svg" width="420" alt="SentenceCraft 磨句" /></picture></a>
 </p>
 
-<h1 align="center">OpenSay 开口</h1>
+<h1 align="center">SentenceCraft 磨句</h1>
 
 <p align="center">
   <b>本地优先的英文表达练习：写一句 → 逐句批改 → 改一遍 → 说出来。</b><br/>
@@ -33,11 +33,11 @@
 
 ---
 
-## 为什么是 OpenSay？
+## 为什么是 SentenceCraft？
 
 大多数工具停在「看和听」，真正缺的是**写下来、被具体纠正、再改一遍**的闭环。
 
-| 今天的问题 | OpenSay 的做法 |
+| 今天的问题 | SentenceCraft 的做法 |
 | :--- | :--- |
 | 🎙️ **语音工具只练发音**：说不地道，多半不是因为音不准，而是因为没想好怎么说。 | **打字练表达**：文字能逐句打分、逐句对比、逐句回滚；改完再朗读出来，发音交给最后一步。 |
 | 🗣️ **只输入不输出**：背单词、看范文，临场还是写不出也说不出。 | **强制输出闭环**：每轮必须提交一句，提交一次就给出打分、升级表达与点评，然后接着下一轮。 |
@@ -69,7 +69,7 @@
 | Windows | `*.msi` 或 `*-setup.exe` |
 | Linux | `*.AppImage` 或 `*.deb` |
 
-安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/OpenSay.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
+安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/SentenceCraft.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
 
 ### 方式 B：从源码构建
 
@@ -241,7 +241,7 @@ npm --prefix frontend run build
 
 ## 参与贡献
 
-- 如果 OpenSay 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
+- 如果 SentenceCraft 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
 - 遇到问题请开 Issue；提交 PR 前建议跑一遍 `cargo test` 与 `node scripts/check-parity.mjs`。
 - 贡献代码即表示同意以 MIT 许可发布。
 
@@ -249,7 +249,7 @@ npm --prefix frontend run build
 
 ## 许可证
 
-OpenSay 以 [MIT License](LICENSE) 发布。简单说：
+SentenceCraft 以 [MIT License](LICENSE) 发布。简单说：
 
 | 你可以 | 你需要 | 你不必 |
 | :--- | :--- | :--- |
@@ -260,7 +260,7 @@ OpenSay 以 [MIT License](LICENSE) 发布。简单说：
 - **二次开发可以闭源**，只要保留原始版权与许可声明。
 - 第三方依赖分别遵循各自许可证；完整条款以 [LICENSE](LICENSE) 为准。
 
-Copyright © 2026 OpenSay contributors.
+Copyright © 2026 SentenceCraft contributors.
 
 ---
 

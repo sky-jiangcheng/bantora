@@ -1,8 +1,10 @@
-# 开口 OpenSay · 品牌手册 v3
+# SentenceCraft 磨句 · 品牌手册 v4
 
 > 一句话：**给不敢开口的人，一个每天都想打开的英语陪练。**
 >
 > **v3（2026-12-24）定位升级落地**：UI 主色切换为批改橙 `#FF6B4A`（本手册 §5 自此与代码一致）、声波青复活为达标专用色、新增「批改痕」符号系统与字标、吉祥物改为「会改句子」姿态体系。决策记录见 [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md)。
+>
+> **v4（2026-12-24）命名迁移**：展示名改为 **SentenceCraft / 磨句**。原因：OpenSay 的 “Say” 与中文「开口」都把第一预期指向口语，而产品优势是「写一句 → 逐句批改 → 改写」。TalkMe 已排除：同名 AI 口语产品已存在于 App Store 与 talkme.ai。技术标识保持 `opensay`（bundle id、配置目录、仓库、crate），不属于展示层；本手册 v3 章节中的旧名与旧资产文件名按历史记录理解。
 
 ## 1. 命名决策（含查重结论）
 
@@ -14,9 +16,11 @@
 | Parley | `parley.app` 已有同名录音 App；`parley.ai` 挂牌 18 万美元 | ❌ 冲突 |
 | Patter | `patter.com` 为真实公司；`patter.ai` 挂牌 28 万美元 | ❌ 冲突 |
 | Voca | `voca.app` / `voca.ai` 均为待售域名 | ⚠️ 需高价收购 |
-| **OpenSay** | `opensay.app` 无 DNS 解析，可注册 | ✅ **采用** |
+| **OpenSay** | `opensay.app` 无 DNS 解析，可注册 | ⚠️ v3 采用，v4 退役（名字偏口语） |
+| **TalkMe** | 已有同名 AI 口语产品与 talkme.ai | ❌ 直接竞品，排除 |
+| **SentenceCraft** | `sentencraft.com` / `.app` 初查无解析；GitHub/npm/PyPI 未占用 | ✅ **v4 采用** |
 
-**最终命名：中文「开口」 / 英文「OpenSay」 / 域名 `opensay.app`**
+**最终命名（v4）：中文「磨句」 / 英文「SentenceCraft」 / 域名 `sentencraft.app`（待注册）**
 
 > 商标仍需在**第 9 类（软件）+ 第 41 类（教育）**做正式检索，线上核查不能替代商标查询。
 
@@ -207,19 +211,19 @@ macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底
 
 ### 7.6 字标（v3 新增）
 
-- **组合**：批改痕 mark + "OpenSay" + 「开口」，横版 lockup；**定稿已入库**：[`v3-concepts/opensay-lockup.svg`](v3-concepts/opensay-lockup.svg)，Inter SemiBold + 思源黑体 Medium 全轮廓转曲（墨蓝字 + 批改橙/鲜红 mark），由 `scripts/render-lockup.py` 生成、改字体或文案后重跑即可。
+- **组合**：批改痕 mark + "SentenceCraft" + 「磨句」，横版 lockup；**v4 定稿**：[`sentencraft-lockup.svg`](sentencraft-lockup.svg)，深色模式用 [`sentencraft-lockup-dark.svg`](sentencraft-lockup-dark.svg)；Inter SemiBold + 思源黑体 Medium 全轮廓转曲（墨蓝字 + 批改橙/鲜红 mark），由 `scripts/render-lockup.py` 一次生成两版，改字体或文案后重跑即可。v3 的 `v3-concepts/opensay-lockup.svg` 仅作历史留档。
 - **字体决策**：拉丁字 Inter（2026-12-24 拍板，备选 Manrope/Nunito 弃用）；中文用思源黑体（Noto Sans SC，OFL 可商用）。
 - **应用位**：README 头部（已换 SVG 定稿）、App Store 截图模板、官网、启动页；单 mark 用于 favicon（已换，≤32px 只用橙箭头）、水印、加载动画（描边动画 = 批改笔写字，与产品动作同构）。
 
 ## 8. 产品文案
 
 **App Store**
-- 名称：开口 OpenSay — 英文表达练习
+- 名称：SentenceCraft 磨句 — 英文表达练习
 - 副标题：写一句，改一句，说出来
 - 首句：每天 15 分钟，把想说的话写成英文。它会指出最值得改的一句，陪你改到能说出口。
 
 **一句话介绍**
-> 开口 OpenSay 是一个先把话写对、再陪你开口的桌面练习台。
+> SentenceCraft 磨句 是一个先把话写对、再陪你把它说出来的桌面练习台。
 
 **空状态文案**
 - 还没有练习记录 →「今天还没写。写一句，就算开始。」
@@ -228,8 +232,11 @@ macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底
 
 ## 9. 命名检查清单（待办）
 
-- [x] 域名 `opensay.app` 可用性（无解析）
+- [x] `opensay.app` 可用性（v3 记录）
+- [x] `sentencraft.com` / `.app` 初查无解析（DNS/HTTP），GitHub/npm/PyPI 未占用
+- [ ] 在注册商确认 `sentencraft.com` / `.app` 可注册并完成注册
 - [ ] 中国商标网 第 9 类 / 第 41 类检索
+- [ ] UKIPO 第 41 类检索（英国已有一家教师备课平台使用 SentenceCraft）
 - [ ] USPTO 第 9 类 / 第 41 类检索
-- [ ] App Store 搜 "OpenSay" 确认无同名教育应用
-- [ ] 口播测试：让 3 位非英语专业朋友听写 "OpenSay"
+- [ ] App Store / Google Play 搜 "SentenceCraft" 确认无同名教育应用
+- [ ] 口播测试：让 3 位非英语专业朋友听写 "SentenceCraft"

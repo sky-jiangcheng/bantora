@@ -1,4 +1,4 @@
-# 架构设计 · 开口 OpenSay
+# 架构设计 · SentenceCraft 磨句
 
 > **简体中文** · [English](ARCHITECTURE.md)
 

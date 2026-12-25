@@ -1,5 +1,5 @@
 /**
- * 「开口家族」的文案：角色会说话，所以文案也归家族管。
+ * 「磨句家族」的文案：角色会说话，所以文案也归家族管。
  *
  * 单独成文件而不是塞进 zh.ts / en.ts，是为了和界面文案解耦：
  * 家族成员增减时只改这里，不动主字典。
@@ -28,7 +28,7 @@ export const familyZh: Record<string, string> = {
   'family.who.dad': '爸爸',
   'family.who.pulu': '噗噜',
   'family.who.yi': '小译',
-  'family.who.hint': '开口家族',
+  'family.who.hint': '磨句家族',
 
   'family.role.kou': '就是你——整个产品里的主角',
   'family.role.grey': '帮你纠错的严谨老师',
@@ -42,8 +42,8 @@ export const familyZh: Record<string, string> = {
   'family.role.pulu': '窗台上的小鹦鹉，天真好逗',
   'family.role.yi': '坐在旁边的中文提示助手',
 
-  'family.settings.title': '陪练与辅助角色',
-  'family.settings.note': '按沟通对象选择陪练；提示助手提供表达参考。',
+  'family.settings.title': '磨句家族',
+  'family.settings.note': '界面里的每个角色都有分工，认脸比记图标快。',
 
   // --- 等级与奖牌 ---
   'profile.name': '阿叩',
@@ -103,7 +103,7 @@ export const familyEn: Record<string, string> = {
   'family.who.dad': 'Dad',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'The OpenSay family',
+  'family.who.hint': 'The SentenceCraft family',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -120,7 +120,7 @@ export const familyEn: Record<string, string> = {
   'family.role.pulu': 'The little parrot on the windowsill',
   'family.role.yi': 'The Chinese-tutoring buddy sitting next to you',
 
-  'family.settings.title': 'The OpenSay family',
+  'family.settings.title': 'The SentenceCraft family',
   'family.settings.note': 'Every character has a job — recognising faces is faster than reading icons.',
 
   // --- level & medals ---
@@ -180,7 +180,7 @@ export const familyJa: Record<string, string> = {
   'family.who.dad': 'お父さん',
   'family.who.pulu': 'プル',
   'family.who.yi': 'イー',
-  'family.who.hint': '開口ファミリー',
+  'family.who.hint': 'SentenceCraft ファミリー',
   'family.who.emma': 'エマ',
   'family.who.vince': 'ヴィンス',
   'family.who.daniel': 'ダニエル',
@@ -197,7 +197,7 @@ export const familyJa: Record<string, string> = {
   'family.role.pulu': '窓辺の小さなインコ。無邪気で可愛い',
   'family.role.yi': '隣に座っている中国語のヒント役',
 
-  'family.settings.title': '開口ファミリー',
+  'family.settings.title': 'SentenceCraft ファミリー',
   'family.settings.note': '画面の登場人物にはそれぞれ役割があります。アイコンより顔で覚えるほうが早いです。',
 
   'profile.name': 'コウ',
@@ -256,7 +256,7 @@ export const familyDe: Record<string, string> = {
   'family.who.dad': 'Papa',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'Die OpenSay-Familie',
+  'family.who.hint': 'Die SentenceCraft-Familie',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -273,7 +273,7 @@ export const familyDe: Record<string, string> = {
   'family.role.pulu': 'Der kleine Papagei auf der Fensterbank',
   'family.role.yi': 'Der Chinesisch-Helfer an deiner Seite',
 
-  'family.settings.title': 'Die OpenSay-Familie',
+  'family.settings.title': 'Die SentenceCraft-Familie',
   'family.settings.note': 'Jede Figur hat eine Aufgabe — Gesichter merkt man sich schneller als Symbole.',
 
   'profile.name': 'Kou',
@@ -332,7 +332,7 @@ export const familyEs: Record<string, string> = {
   'family.who.dad': 'Papá',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'La familia OpenSay',
+  'family.who.hint': 'La familia SentenceCraft',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -349,7 +349,7 @@ export const familyEs: Record<string, string> = {
   'family.role.pulu': 'El lorito de la ventana',
   'family.role.yi': 'El ayudante de chino sentado a tu lado',
 
-  'family.settings.title': 'La familia OpenSay',
+  'family.settings.title': 'La familia SentenceCraft',
   'family.settings.note': 'Cada personaje tiene su papel: las caras se recuerdan antes que los iconos.',
 
   'profile.name': 'Kou',

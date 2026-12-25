@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一键构建 OpenSay 桌面 App（Tauri v2）。
+# 一键构建 SentenceCraft 桌面 App（Tauri v2）。
 #
 #   ./scripts/build-desktop.sh              # 构建并安装 tauri-cli（如缺失）
 #   ./scripts/build-desktop.sh --check      # 只检查依赖，不构建
@@ -106,11 +106,11 @@ make_dmg_fallback() {
   cp -R "$APP_DIR" "$STAGE/"
   ln -s /Applications "$STAGE/Applications"
   cat > "$STAGE/首次打开请右键.txt" <<'README'
-OpenSay 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
+SentenceCraft 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
 
-安装：把这个窗口里的 OpenSay.app 拖到右边的 Applications 文件夹。
-打开：在「应用程序」里按住 Control 点 OpenSay → 打开 → 再点一次「打开」。
-      或者执行：xattr -cr /Applications/OpenSay.app
+安装：把这个窗口里的 SentenceCraft.app 拖到右边的 Applications 文件夹。
+打开：在「应用程序」里按住 Control 点 SentenceCraft → 打开 → 再点一次「打开」。
+      或者执行：xattr -cr /Applications/SentenceCraft.app
 README
   hdiutil create -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO \
     "$DMG_DIR/${APP_NAME}_${VERSION}_${ARCH}.dmg" >/dev/null

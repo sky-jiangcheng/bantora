@@ -2,7 +2,7 @@
 
 > **简体中文** · [English](CONFIGURATION.md)
 
-OpenSay 的桌面端与局域网同步共用同一份配置契约。
+SentenceCraft 的桌面端与局域网同步共用同一份配置契约。
 
 > 权威定义：[`config.schema.json`](../config.schema.json) · TS 镜像：[`frontend/src/config/schema.ts`](../frontend/src/config/schema.ts) · Rust 实现：[`core/src/config.rs`](../core/src/config.rs)
 
@@ -26,7 +26,7 @@ OpenSay 的桌面端与局域网同步共用同一份配置契约。
 {
   "version": "1.0.0",
   "app": {
-    "name": "OpenSay",
+    "name": "SentenceCraft 磨句",
     "persona": "encouraging",     // encouraging | strict
     "language": "en",             // 目标语言：en | en-US | en-GB | ja | de | es
     "ui_language": "zh-CN",       // 界面与讲评语言：zh-CN | en-US | ja-JP | de-DE | es-ES

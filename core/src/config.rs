@@ -1360,7 +1360,7 @@ impl Default for Config {
         Config {
             version: CONFIG_VERSION.to_string(),
             app: AppConfig {
-                name: "开口 OpenSay".to_string(),
+                name: "SentenceCraft 磨句".to_string(),
                 persona: Persona::Encouraging,
                 language: Language::En,
                 ui_language: UiLanguage::ZhCn,

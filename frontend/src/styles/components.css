@@ -1,4 +1,4 @@
-/* OpenSay 组件层（Design System Components）。
+/* SentenceCraft 组件层（Design System Components）。
  *
  * 所有页面共用的界面原语：按钮、面板、卡片、表单控件、开关、分段选择、步进器、徽标。
  * 规则：组件只引用 tokens.css 里的变量，不写死色值；
