@@ -166,7 +166,9 @@ pub fn parse_criteria_reply(raw: &str, expected: usize) -> Result<CriteriaAssess
     let json = extract_json(raw).ok_or_else(|| "输出里没有 JSON 对象".to_string())?;
     let value: serde_json::Value =
         serde_json::from_str(json).map_err(|e| format!("JSON 解析失败：{e}"))?;
-    let object = value.as_object().ok_or_else(|| "结果必须是对象".to_string())?;
+    let object = value
+        .as_object()
+        .ok_or_else(|| "结果必须是对象".to_string())?;
     let list = ["criteria", "checks", "results", "items"]
         .iter()
         .find_map(|key| object.get(*key))
@@ -230,7 +232,9 @@ pub fn parse_criteria_reply(raw: &str, expected: usize) -> Result<CriteriaAssess
 fn parse_met_word(word: &str) -> Option<bool> {
     match word.trim().to_lowercase().as_str() {
         "yes" | "true" | "met" | "covered" | "是" | "有" | "满足" | "已覆盖" => Some(true),
-        "no" | "false" | "missing" | "not met" | "未满足" | "没" | "无" | "缺失" => Some(false),
+        "no" | "false" | "missing" | "not met" | "未满足" | "没" | "无" | "缺失" => {
+            Some(false)
+        }
         _ => None,
     }
 }

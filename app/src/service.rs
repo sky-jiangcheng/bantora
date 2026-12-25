@@ -9,24 +9,21 @@ use opensay_core::{
     coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
     coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
     hint_system_prompt, hint_user_message, language_retry_hint, learning_criteria_system_prompt,
-    learning_criteria_user_message, level_assessment_prompt,
-    level_assessment_user_message, memory_block, memory_extract_system_prompt,
-    memory_extract_user_message, parse_boost_reply, parse_coach_turn, parse_criteria_reply,
-    parse_level_assessment,
-    parse_memory_drafts, parse_report, parse_session_review, parse_translate_reply,
-    parse_word_entry, passage_translation_prompt, passage_translation_user_message,
-    score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
+    learning_criteria_user_message, level_assessment_prompt, level_assessment_user_message,
+    memory_block, memory_extract_system_prompt, memory_extract_user_message, parse_boost_reply,
+    parse_coach_turn, parse_criteria_reply, parse_level_assessment, parse_memory_drafts,
+    parse_report, parse_session_review, parse_translate_reply, parse_word_entry,
+    passage_translation_prompt, passage_translation_user_message, score_system_prompt,
+    score_user_message, session_review_prompt, session_review_user_message,
     translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
     translation_prompt, translation_user_message, writing_polish_system_prompt,
     writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
     writing_translate_system_prompt, ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport,
     BackfillReport, BoostReply, CoachError, CoachTurn, Config, CriteriaAssessment, Language,
-    LevelAssessment, LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord,
-    ModelEndpoint,
-    ProgressOverview, ProgressScore, ScoreRecord,
-    ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
-    SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
-    LEARNING_CRITERIA_MAX,
+    LearningUnitInput, LearningUnitRecord, LevelAssessment, MachineSnapshot, MemoryRecord,
+    ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session,
+    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds,
+    TranslateReply, TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -276,7 +273,9 @@ impl CoachService {
         unit: LearningUnitInput,
         expected_version: Option<u64>,
     ) -> Result<LearningUnitRecord, CoachError> {
-        self.coach.upsert_learning_unit(unit, expected_version).await
+        self.coach
+            .upsert_learning_unit(unit, expected_version)
+            .await
     }
 
     pub async fn replace_learning_units(

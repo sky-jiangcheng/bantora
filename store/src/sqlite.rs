@@ -1316,7 +1316,8 @@ impl SessionRepo for SqliteRepo {
             unit.validate()?;
         }
         let tx = self.conn.transaction().map_err(backend)?;
-        tx.execute("DELETE FROM learning_units", []).map_err(backend)?;
+        tx.execute("DELETE FROM learning_units", [])
+            .map_err(backend)?;
         {
             // 预编译语句借用事务，作用域收窄到提交之前。
             let mut stmt = tx

@@ -749,7 +749,8 @@ pub fn learning_criteria_user_message(
 }
 
 /// User message carrying the article topic, accepted paragraphs and the new draft.
-pub fn writing_polish_user_message(topic: &str, previous: &[String], draft: &str) -> String {    let context = if previous.is_empty() {
+pub fn writing_polish_user_message(topic: &str, previous: &[String], draft: &str) -> String {
+    let context = if previous.is_empty() {
         "(none)".to_string()
     } else {
         previous
@@ -1538,7 +1539,8 @@ mod tests {
     }
 
     #[test]
-    fn writing_prompt_labels_topic_context_and_draft() {        let message = writing_polish_user_message(
+    fn writing_prompt_labels_topic_context_and_draft() {
+        let message = writing_polish_user_message(
             "My hometown",
             &[
                 "I grew up near a river.".to_string(),

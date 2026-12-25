@@ -4,15 +4,21 @@
  * SentenceCraft / 磨句。技术标识（bundle id、配置目录、crate 名）不在此检查范围。
  */
 import { readFileSync, existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
+// 巡检脚本在 frontend/ 下被 npm 调起，也被 CI 从仓库根直接跑；
+// 路径一律相对仓库根解析，不看当前工作目录。
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
 
 function read(path) {
-  if (!existsSync(path)) {
+  const full = resolve(ROOT, path);
+  if (!existsSync(full)) {
     failures.push(`缺少文件：${path}`);
     return '';
   }
-  return readFileSync(path, 'utf8');
+  return readFileSync(full, 'utf8');
 }
 
 function expectIncludes(path, needle, label) {

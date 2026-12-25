@@ -7,11 +7,10 @@ use opensay_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
     BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
     Config, ErrorPayload, Language, LearningUnitInput, LearningUnitRecord, LevelAssessment,
-    MachineSnapshot, MemoryRecord, Persona,
-    ProgressOverview, ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo,
-    ScoreReport, Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview,
-    SessionSort, Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord,
-    UiLanguage, WordEntry,
+    MachineSnapshot, MemoryRecord, Persona, ProgressOverview, ProviderConfigRequest, ProviderId,
+    ProviderInfo, RoleId, RoleInfo, ScoreReport, Session, SessionExport, SessionFilter,
+    SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
+    TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
 };
 use opensay_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
@@ -211,7 +210,10 @@ pub async fn set_memory_enabled(
 /// 只改这一个字段，与 set_memory_enabled 同模式：低频小改动不碰设置面板草稿。
 /// 未知值在 core 的 avatar_style() 里回落职场青年，不必在此严格校验。
 #[tauri::command]
-pub async fn set_avatar(state: State<'_, AppState>, avatar: String) -> Result<Config, ErrorPayload> {
+pub async fn set_avatar(
+    state: State<'_, AppState>,
+    avatar: String,
+) -> Result<Config, ErrorPayload> {
     let mut config = {
         let slot = state.config.lock().map_err(lock_err)?;
         slot.clone()

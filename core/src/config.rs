@@ -804,9 +804,12 @@ fn default_avatar() -> String {
 impl UserProfile {
     /// 化身风格；未知值回落职场青年，避免手改配置把头像改丢。
     pub fn avatar_style(&self) -> &str {
-        matches!(self.avatar.as_str(), "office" | "executive" | "cat" | "classic")
-            .then_some(self.avatar.as_str())
-            .unwrap_or("office")
+        matches!(
+            self.avatar.as_str(),
+            "office" | "executive" | "cat" | "classic"
+        )
+        .then_some(self.avatar.as_str())
+        .unwrap_or("office")
     }
 }
 
