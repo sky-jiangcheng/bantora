@@ -1,0 +1,23 @@
+import { launch, newPage, goto, settle } from './lib.mjs';
+
+const browser = await launch();
+const page = await newPage(browser, { viewport: { width: 960, height: 720 } });
+page.on('crash', () => console.log('!! PAGE CRASH'));
+page.on('pageerror', (e) => console.log('!! pageerror:', String(e).slice(0, 300)));
+page.on('console', (m) => { if (m.type() === 'error') console.log('!! console.error:', m.text().slice(0, 300)); });
+await goto(page);
+await settle(page, 500);
+await page.evaluate(() => { window.__opensayMock.controls.nextTotals = [84]; });
+await page.evaluate(() => document.querySelector('.welcome-more')?.setAttribute('open', ''));
+await page.click('.chip >> nth=0', { timeout: 8000 });
+await page.fill('#input', 'Last weekend I go to park with friend and eat sandwich.');
+console.log('before enter');
+await page.press('#input', 'Enter');
+await settle(page, 900);
+console.log('after enter + settle');
+await page.screenshot({ path: 'shots/probe-send.png' });
+console.log('shot saved');
+await settle(page, 1500);
+console.log('longer settle done');
+await browser.close();
+console.log('closed cleanly');

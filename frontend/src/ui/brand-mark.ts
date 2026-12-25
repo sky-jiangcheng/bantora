@@ -1,23 +1,88 @@
 /**
- * 轻条纹标识（Ease Bars）的界面内联版本。
+ * 品牌标识（v7「茶话泡 Bubble Bars」）与轻条纹 Ease Bars 的界面内联版本。
  *
- * 与 brand/ 下的 SVG 资产同一套模数：完整版 3 条（条宽 18/15/12、条长 76/56/38）、
- * 紧凑版 2 条（22/18）、超小版 2 条加粗（24/20）。颜色走 CSS 变量
- * （--brand-talk / --brand-learn / --brand-grow），因此深浅主题自动跟随，
+ * 两套东西并存，各有分工：
+ * - **茶话泡（brandMark）** 是品牌的脸：一条正在说话的对话气泡，里面是三条
+ *   正在打字的圆头杠。它出现在首屏、字标、应用图标——凡是「这是 Bantora」
+ *   该被认出来的地方。
+ * - **轻条纹（brandBars）** 是模块化零件系统：打字指示、进度、等级里程碑。
+ *   它不再单独承担品牌识别，只做进度与节奏。
+ *
+ * 几何的唯一权威来源是 `scripts/render-bubble.py`；下面的路径数据与
+ * `brand/bantora-mark*.svg` 逐值一致，改动必须两边一起改
+ * （`scripts/check-brand.mjs` 会校验）。
+ *
+ * 颜色走 CSS 变量（--brand-mark / --brand-mark-bar），深浅主题自动跟随，
  * 不需要为暗色再准备一份反色版——反色只用于蓝底图标，不用于界面内符号。
- *
- * 约束（brand/BRAND.md「八条红线」）：恒水平、左对齐、纯色、由粗到细、不加描边/投影/渐变。
  */
 type Tier = 'full' | 'compact' | 'mini';
 
 interface Bar {
+  y: number;
+  width: number;
+  length: number;
+}
+
+/** 气泡身体：柔和超椭圆，左下角留小半径给尾巴。 */
+const MARK_BODY =
+  'M 44 16 H 88 A 28 28 0 0 1 116 44 V 64 A 28 28 0 0 1 88 92 H 22 A 6 6 0 0 1 16 86 V 44 A 28 28 0 0 1 44 16 Z';
+
+/** 尾巴：外缘与身体左缘齐平，向左下扫出，尖端圆润。 */
+const MARK_TAIL = 'M 16 68 C 16 86, 13 94, 12 108 C 28 98, 44 86, 50 80 C 52 70, 44 68, 38 68 Z';
+
+const MARK_BARS: Record<Tier, Bar[]> = {
+  full: [
+    { y: 32, width: 12, length: 60 },
+    { y: 55, width: 10, length: 43 },
+    { y: 76, width: 8, length: 26 },
+  ],
+  compact: [
+    { y: 33, width: 13, length: 54 },
+    { y: 56, width: 11, length: 38 },
+  ],
+  mini: [{ y: 37, width: 14, length: 46 }],
+};
+
+const BAR_X = 34;
+
+/**
+ * 茶话泡：品牌符号的界面内联版本。
+ *
+ * 气泡与条杠用 CSS 变量取色，因此深浅主题自动跟随。
+ * 装饰性品牌符号不承载信息，role="presentation" 而不是 img。
+ */
+export function brandMark(tier: Tier = 'full'): string {
+  const bars = MARK_BARS[tier]
+    .map(
+      (bar) =>
+        `<rect x="${BAR_X}" y="${bar.y}" width="${bar.length}" height="${bar.width}" ` +
+        `rx="${bar.width / 2}" fill="var(--brand-mark-bar)"/>`,
+    )
+    .join('');
+  return (
+    `<svg class="brand-mark brand-mark--${tier}" viewBox="0 0 128 128" ` +
+    `role="presentation" aria-hidden="true" focusable="false">` +
+    `<path d="${MARK_BODY}" fill="var(--brand-mark)"/>` +
+    `<path d="${MARK_TAIL}" fill="var(--brand-mark)"/>` +
+    bars +
+    `</svg>`
+  );
+}
+
+/**
+ * 轻条纹 Ease Bars：模块化零件（打字节奏、进度、里程碑）。
+ *
+ * 约束（brand/BRAND.md「八条红线」）：恒水平、左对齐、纯色、由粗到细、
+ * 不加描边/投影/渐变。
+ */
+interface EaseBar {
   y: number;
   x2: number;
   width: number;
   color: string;
 }
 
-const TIERS: Record<Tier, Bar[]> = {
+const TIERS: Record<Tier, EaseBar[]> = {
   full: [
     { y: 44, x2: 102, width: 18, color: 'var(--brand-talk)' },
     { y: 68, x2: 82, width: 15, color: 'var(--brand-learn)' },

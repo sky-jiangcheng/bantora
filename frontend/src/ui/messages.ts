@@ -11,15 +11,14 @@ import { extractSayLine } from '../lib/sayline';
 import { clock } from '../lib/format';
 import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, voiceCard } from './practice-entry';
-import { brandBars } from './brand-mark';
-import { learningPanel } from './learning';
+import { brandMark } from './brand-mark';
 import { captureChatUnit } from '../lib/learning';
 import { loadLearningUnits, saveLearningUnit } from '../lib/learning-store';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
 import type { SessionHistory } from '../types/desktop';
 import { setIcon } from '../icons';
-import { setToolsOpen, updateSendState } from './shell';
+import { updateSendState } from './shell';
 import {
   coachLabel,
   currentRole,
@@ -589,6 +588,18 @@ function roleLabel(role: MessageRole): string {
 }
 
 /**
+ * 清空对话流。
+ *
+ * 换情境要开一段新会话，旧对话必须先清掉：两段对话叠在同一个滚动区里，
+ * 用户会以为「换情境之后模型还在回答上一段」。
+ */
+export function clearMessages(): void {
+  const box = byId('messages');
+  box.replaceChildren();
+  box.classList.remove('welcome-mode');
+}
+
+/**
  * 角色选择器：挑一个跟你说话的人。
  *
  * 换人不是换个头像而已——后端会换掉整套语气与场景话题，
@@ -598,7 +609,6 @@ export function showWelcome(): void {
   const box = byId('messages');
   box.replaceChildren();
   box.classList.add('welcome-mode');
-  setToolsOpen(true);
   const wrap = el('div', 'welcome');
 
   if (store.mode === 'writing') {
@@ -606,10 +616,11 @@ export function showWelcome(): void {
     return;
   }
 
-  // 品牌符号（轻条纹完整版）压在最上方：首屏是品牌落地最贵的一屏，
-  // 三条杠同时读作「打字中的对话节奏」，正好接住「写一句，改一句」。
+  // 品牌符号（茶话泡）压在最上方：首屏是品牌落地最贵的一屏，
+  // 一个正在说话的对话气泡 + 三条正在打字的圆头杠，
+  // 正好接住「写一句，改一句」。
   const brand = el('div', 'welcome-brand');
-  brand.innerHTML = brandBars('full');
+  brand.innerHTML = brandMark('full');
   wrap.append(brand);
 
   const role = currentRole();
@@ -646,11 +657,6 @@ export function showWelcome(): void {
   // 阶段一 P0-1：降低开口门槛。主行动只有「开始 3 分钟口语练习」一个，
   // 下面三级入口按难度递进，每个带一句说明，点一下把起步话填进输入框。
   wrap.append(startLadder());
-
-  // 回访钩子（P1-3）放首屏、不进折叠区：它是「回来就看到的入口」，
-  // 藏进「更多玩法」就勾不回来了。横幅内部已判断无历史返回 null，
-  // 新用户看不到、不被打扰；回访用户一进来就见到「上次那句，今天再说一次」。
-  if (store.mode === 'coach' && store.inputLang === 'target') wrap.append(learningPanel());
 
   // 渐进披露：角色 / 话题 / 场景 / 语音这些「探索区」收进可展开区，
   // 默认收起——新手首屏一屏放得下、不被术语淹没；想深挖的人点开就有。

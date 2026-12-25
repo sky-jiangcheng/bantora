@@ -1,0 +1,251 @@
+{
+  "startedAt": "2026-12-25T11:55:13.885Z",
+  "shots": [
+    {
+      "name": "s1-scene-popover",
+      "file": "s1-scene-popover.png",
+      "note": "场景选择器：13 个场景，按开放度分三组",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s2-filled-input",
+      "file": "s2-filled-input.png",
+      "note": "还没开口：任务填进输入框",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s3-before-switch",
+      "file": "s3-before-switch.png",
+      "note": "换情境之前",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s4-after-switch",
+      "file": "s4-after-switch.png",
+      "note": "换完情境：新会话 + 情境条显示场景名",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "h1#topic-title \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s5-context-detail",
+      "file": "s5-context-detail.png",
+      "note": "本轮详情：任务正文 + 评分维度",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "h1#topic-title \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s6-english-popover",
+      "file": "s6-english-popover.png",
+      "note": "英文界面的场景选择器",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "h1#topic-title \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s7-narrow-popover",
+      "file": "s7-narrow-popover.png",
+      "note": "窄窗下的场景选择器",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "h1#topic-title \"Weekly progress report to your manag\" \"Weekly progress report to your manager — Summarize this week\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "s8-dark-popover",
+      "file": "s8-dark-popover.png",
+      "note": "暗色主题 · 场景选择器",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    }
+  ],
+  "steps": [
+    {
+      "label": "A1 点「换情境」弹出场景清单",
+      "ok": true
+    },
+    {
+      "label": "A2 点空白处收起",
+      "ok": true
+    },
+    {
+      "label": "A3 Esc 也能收起",
+      "ok": true
+    },
+    {
+      "label": "B1 还没开口时挑场景 → 任务填进输入框",
+      "ok": true
+    },
+    {
+      "label": "C1 先说一句，把会话开起来",
+      "ok": true
+    },
+    {
+      "label": "C2 在会话里换情境 → 开一段新会话",
+      "ok": true
+    },
+    {
+      "label": "C3 从侧栏重开：情境不串台",
+      "ok": true
+    },
+    {
+      "label": "D1 「本轮详情」展开的是任务正文",
+      "ok": true
+    },
+    {
+      "label": "D2 再点一次收起",
+      "ok": true
+    },
+    {
+      "label": "E1 在设置里切到英文，场景名跟着换",
+      "ok": true
+    },
+    {
+      "label": "E2 窄窗下弹出层不越界",
+      "ok": true
+    },
+    {
+      "label": "E3 暗色主题下的场景选择器",
+      "ok": true
+    }
+  ],
+  "scenarios": []
+}

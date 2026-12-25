@@ -14,8 +14,10 @@ import { thresholds, store } from '../state/store';
 import { t, languageName, uiLanguageName } from '../i18n';
 import { icon, setIcon } from '../icons';
 import { mascotImg } from '../mascots';
-import type { InputLang, Mode, PracticeTab, Theme, View } from '../lib/types';
+import { SCENARIOS, taskFor, type Scenario } from '../lib/scenarios';
+import type { InputLang, Mode, Theme, View } from '../lib/types';
 import { bindNameEdit, profileBlock, renderAwards } from './family';
+import { bindRail, rail, selectRail } from './nav';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
 
 export const THEME_KEY = 'opensay.theme';
@@ -59,12 +61,35 @@ export function setTheme(next: Theme): void {
   applyTheme();
 }
 
-/** 展开或收起输入区的「更多工具」分组。 */
+/**
+ * 展开或收起输入区的「更多工具」菜单。
+ *
+ * 工具（模板 / 语音 / 朗读 / 查词 / 批改这篇）收进一个下拉菜单，
+ * 工具行上只留「更多」与「发送」两颗按钮——一行五个按钮在窄窗口里会折行，
+ * 折行后发送键被挤到第二行，输入区的重心就散了。
+ */
 export function setToolsOpen(open: boolean): void {
-  byId('composer-extra').classList.toggle('open', open);
+  byId('tools-menu').classList.toggle('hidden', !open);
   const btn = byId('btn-tools');
   btn.classList.toggle('on', open);
   btn.setAttribute('aria-expanded', String(open));
+}
+
+/**
+ * 右侧批改抽屉的开合。
+ *
+ * 抽屉默认收起：写第一句之前它只有一句占位，白占两成屏宽。
+ * 需要看批改时从顶栏唤出来，看完就收回去。
+ */
+export function setDrawerOpen(open: boolean): void {
+  byId('drawer').classList.toggle('hidden', !open);
+  const btn = byId('btn-drawer');
+  btn.setAttribute('aria-expanded', String(open));
+  btn.classList.toggle('on', open);
+}
+
+export function toggleDrawer(): void {
+  setDrawerOpen(byId('drawer').classList.contains('hidden'));
 }
 
 /**
@@ -247,19 +272,30 @@ export function mountShell(): void {
             ${icon('search', 'search-icon')}
             <input id="session-search" type="search" data-i18n-placeholder="session.search" data-i18n-aria-label="session.searchLabel" autocomplete="off" />
           </div>
-          <div class="side-selects">
-            <select id="session-sort" data-i18n-aria-label="session.sortLabel">
-              <option value="recent" data-i18n="session.sortRecent">最近</option>
-              <option value="oldest" data-i18n="session.sortOldest">最早</option>
-              <option value="topic" data-i18n="session.sortTopic">名称</option>
-            </select>
-            <select id="session-filter" data-i18n-aria-label="session.filterLabel">
-              <option value="all" data-i18n="session.filterAll">全部</option>
-              <option value="pinned" data-i18n="session.filterPinned">置顶</option>
-              <option value="low_score" data-i18n="session.filterLow">有低分</option>
-              <option value="recent" data-i18n="session.filterRecent">最近7天</option>
-              <option value="translate" data-i18n="session.filterTranslate">翻译会话</option>
-            </select>
+          <!-- 排序与筛选收进一颗「筛选」按钮 + 弹出菜单：
+               两个原生下拉并排时，侧栏顶上一排六个控件，挤得跟正文抢地方。 -->
+          <div class="side-filter">
+            <button class="side-filter-btn" id="btn-session-filter" type="button" aria-haspopup="true" aria-expanded="false"
+              data-i18n-title="session.filterLabel" data-i18n-aria-label="session.filterLabel">
+              ${icon('chevron-down')}
+              <span data-i18n="session.filterLabel">筛选</span>
+            </button>
+            <div class="side-filter-menu hidden" id="session-filter-menu" role="menu" data-i18n-aria-label="session.filterLabel">
+              <div class="side-filter-group">
+                <div class="side-filter-group-title" data-i18n="session.filterGroup">筛选</div>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="true" data-filter="all"><span data-i18n="session.filterAll">全部</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-filter="pinned"><span data-i18n="session.filterPinned">置顶</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-filter="low_score"><span data-i18n="session.filterLow">有低分</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-filter="recent"><span data-i18n="session.filterRecent">最近7天</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-filter="translate"><span data-i18n="session.filterTranslate">翻译会话</span></button>
+              </div>
+              <div class="side-filter-group">
+                <div class="side-filter-group-title" data-i18n="session.sortGroup">排序</div>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="true" data-sort="recent"><span data-i18n="session.sortRecent">最近</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-sort="oldest"><span data-i18n="session.sortOldest">最早</span></button>
+                <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-sort="topic"><span data-i18n="session.sortTopic">名称</span></button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -274,22 +310,11 @@ export function mountShell(): void {
 
       <main class="main">
         <header class="topbar">
-          <div class="topbar-left" id="topbar-left">
-            <div class="role-switch" id="role-switch">
-              <button class="role-switch-btn" id="btn-role" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-title="role.switchTitle" data-i18n-aria-label="role.switchLabel">
-                <span class="role-switch-art" id="role-switch-art"></span>
-                <span class="role-switch-name" id="role-switch-name"></span>
-                <span class="role-switch-caret" id="role-switch-caret"></span>
-              </button>
-              <div class="role-popover hidden" id="role-popover" role="menu"></div>
-            </div>
-          </div>
-          <nav class="viewtabs" role="tablist" data-i18n-aria-label="view.switcher">
-            <button class="viewtab active" id="tab-practice" role="tab" aria-selected="true">${icon('chat')}<span data-i18n="nav.practice">练习</span></button>
-            <button class="viewtab" id="tab-insights" role="tab" aria-selected="false">${icon('chart')}<span data-i18n="view.insights">洞察</span></button>
-            <button class="viewtab" id="tab-settings" role="tab" aria-selected="false">${icon('settings')}<span data-i18n="nav.settings">设置</span></button>
-          </nav>
+          <div class="topbar-left" id="topbar-left"></div>
+          <nav class="rail rail--horizontal viewtabs" id="viewtabs" role="tablist" data-i18n-aria-label="view.switcher"></nav>
           <div class="run-status">
+            <button class="tb-btn" id="btn-drawer" type="button" aria-haspopup="true" aria-expanded="false"
+              data-i18n-title="drawer.open" data-i18n-aria-label="drawer.open">${icon('panel-right')}</button>
             <span class="model-chip" id="model-chip" data-i18n="model.loading">模型加载中…</span>
             <span class="pill" id="state-pill" aria-live="polite" data-i18n="state.ready">就绪</span>
           </div>
@@ -299,75 +324,98 @@ export function mountShell(): void {
 
         <div class="views">
           <section class="view view--practice" id="view-practice">
-            <!-- 主屏三块：情境（这一轮在问什么）/ 稿纸（你写的）/ 批改（写得怎么样）。
-                 情境与稿纸同在一列——问题紧挨着答案才读得顺；批改单独一列，
-                 因为它要一直留在视野里，改一句就能回头看分数动没动。 -->
+            <!-- 练习屏只有四层：
+                 ① 情境条（谁在陪、这轮问什么、达标线、换人换情境）
+                 ② 对话流（逐句批改内联在对应那句话下面）
+                 ③ 输入区（模式行 / 输入框 / 工具行）
+                 ④ 右侧抽屉（默认收起，唤出后看本轮汇总与逐句批改） -->
             <div class="practice">
-              <section class="work">
-                <header class="practice-head">
-                  <div class="task-card" id="task-card">
-                    <div class="task-kicker" id="task-kicker"></div>
-                    <h2 class="task-title" id="task-title"></h2>
-                    <div class="top-sub" id="topic-sub" data-i18n="top.defaultSub">设定一个话题，开始开口练习</div>
+              <div class="work">
+                <header class="context-bar" id="context-bar">
+                  <div class="ctx-role" id="role-switch">
+                    <button class="ctx-role-btn" id="btn-role" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-title="role.switchTitle" data-i18n-aria-label="role.switchLabel">
+                      <span class="ctx-role-art" id="role-switch-art"></span>
+                      <span class="ctx-role-name" id="role-switch-name"></span>
+                      <span class="ctx-role-caret" id="role-switch-caret"></span>
+                    </button>
+                    <div class="role-popover hidden" id="role-popover" role="menu"></div>
                   </div>
-                  <div class="subtabs" role="tablist" data-i18n-aria-label="practice.tabs">
-                    <button class="subtab active" id="tab-chat" role="tab" aria-selected="true">${icon('chat')}<span data-i18n="view.chat">对话</span></button>
-                    <button class="subtab" id="tab-timeline" role="tab" aria-selected="false">${icon('history')}<span data-i18n="view.trail">轨迹</span></button>
+                  <span class="ctx-sep" id="ctx-sep" aria-hidden="true"></span>
+                  <h2 class="ctx-title" id="context-title"></h2>
+                  <span class="ctx-score" id="context-score"></span>
+                  <div class="ctx-actions">
+                    <button class="ctx-btn" id="btn-switch-partner" type="button" data-i18n="context.switchPartner">换搭子</button>
+                    <!-- 「换情境」弹场景选择器；「本轮详情」是另一件事（副标题与评分维度），
+                         曾经两颗按钮都叫「换情境」，点开才发现是展开详情——名字和行为必须对上。 -->
+                    <div class="ctx-scene" id="scene-switch">
+                      <button class="ctx-btn" id="btn-switch-scene" type="button" aria-haspopup="true" aria-expanded="false" data-i18n="context.switchScene">换情境</button>
+                      <div class="scene-popover hidden" id="scene-popover"></div>
+                    </div>
+                    <button class="ctx-btn ctx-btn--icon" id="btn-context-detail" type="button" aria-expanded="false" aria-controls="context-detail" data-i18n-title="context.detailTitle" data-i18n-aria-label="context.detailTitle">${icon('target')}</button>
                   </div>
                 </header>
 
-                <div class="goal-bar" id="goal-bar"></div>
+                <div class="context-detail hidden" id="context-detail"></div>
 
                 <div class="messages" id="messages" data-mode="sheet"></div>
-                <div class="timeline hidden" id="timeline"></div>
 
                 <div class="composer-wrap" id="composer-wrap">
+                  <div class="template-host" id="template-host"></div>
                   <div class="composer">
-                <!-- 模式是这一屏的「我在干什么」，独占一行放在文本框上方：
-                     跟工具行挤在一起时，多语言下会折行并压住工具按钮。 -->
-                <div class="composer-head">
-                  <div class="mode-switch" id="mode-switch" role="radiogroup" data-i18n-aria-label="mode.label">
-                    <button id="mode-coach" class="active" type="button" role="radio" aria-checked="true" data-i18n="mode.coach" data-i18n-title="mode.coachTip">陪练</button>
-                    <button id="mode-writing" type="button" role="radio" aria-checked="false" data-i18n="mode.writing" data-i18n-title="mode.writingTip">写作</button>
+                    <!-- 第一行：这一屏在干什么——对话/写作 与 输入语言。
+                         两者合成一行：它们都在回答「我现在要说什么」，拆成两行
+                         会把输入框推离视线，也把工具行挤到屏幕外。 -->
+                    <div class="composer-head">
+                      <div class="mode-switch" id="mode-switch" role="radiogroup" data-i18n-aria-label="mode.label">
+                        <button id="mode-coach" class="active" type="button" role="radio" aria-checked="true" data-i18n="mode.coach" data-i18n-title="mode.coachTip">陪练</button>
+                        <button id="mode-writing" type="button" role="radio" aria-checked="false" data-i18n="mode.writing" data-i18n-title="mode.writingTip">写作</button>
+                      </div>
+                      <!-- 陪练与翻译已合并：只用目标语言还是母语输入之别，用一组轻量开关表达，
+                           不再占一个模式位。写作模式下这一组决定草稿卡的动作是「润色」还是「翻译」。 -->
+                      <div class="input-lang-switch" id="input-lang-switch" role="radiogroup" data-i18n-aria-label="inputlang.label">
+                        <button id="inputlang-target" class="active" type="button" role="radio" aria-checked="true" data-i18n="inputlang.target" data-i18n-title="inputlang.targetTip">目标语言</button>
+                        <button id="inputlang-native" type="button" role="radio" aria-checked="false" data-i18n="inputlang.native" data-i18n-title="inputlang.nativeTip">母语</button>
+                      </div>
+                      <span class="mode-hint" id="mode-hint"></span>
+                    </div>
+                    <textarea id="input" rows="1" data-i18n-placeholder="input.topicPlaceholder"></textarea>
+                    <div class="composer-tools">
+                      <!-- 工具收进一个下拉菜单，工具行上只留「更多」与「发送」：
+                           五颗工具按钮在窄窗口里会折行，发送键被挤到第二行。 -->
+                      <div class="tools-wrap">
+                        <button class="tool-btn tools-toggle" id="btn-tools" type="button" aria-haspopup="menu" aria-expanded="false" data-i18n-title="tools.label" data-i18n-aria-label="tools.label">${icon('more')}</button>
+                        <div class="tools-menu hidden" id="tools-menu" role="menu" data-i18n-aria-label="tools.label">
+                          <button class="tools-item" id="btn-templates" type="button" role="menuitem" data-i18n-title="tools.templates" data-i18n-aria-label="tools.templates">${icon('template')}<span data-i18n="tools.templates">模板</span></button>
+                          <button class="tools-item hidden" id="btn-mic" type="button" role="menuitem" data-i18n-title="tools.micTitle" data-i18n-aria-label="tools.micTitle" aria-pressed="false">${icon('mic')}<span data-i18n="tools.mic">语音</span></button>
+                          <button class="tools-item" id="btn-speak" type="button" role="menuitem" data-i18n-title="tools.speakTitle" data-i18n-aria-label="tools.speakTitle" aria-pressed="false">${icon('volume')}<span data-i18n="tools.speak">朗读</span></button>
+                          <button class="tools-item" id="btn-dict" type="button" role="menuitem" data-i18n-title="dict.open" data-i18n-aria-label="dict.open">${icon('book')}<span data-i18n="tools.dict">查词</span></button>
+                          <!-- 写作模式专属：整篇批改。只在有已采用的正文时出现。 -->
+                          <button class="tools-item hidden" id="btn-article" type="button" role="menuitem" data-i18n-title="article.reviewTip" data-i18n-aria-label="article.review">${icon('check')}<span data-i18n="article.review">批改这篇</span></button>
+                        </div>
+                      </div>
+                      <button class="send" id="btn-send" data-i18n-title="send.title" data-i18n-aria-label="send.label">${icon('send')}</button>
+                    </div>
                   </div>
-                  <!-- 陪练与翻译已合并：只用目标语言还是母语输入之别，用一组轻量开关表达，
-                       不再占一个模式位。写作模式下这一组隐藏（写作不分输入语言）。 -->
-                  <div class="input-lang-switch" id="input-lang-switch" role="radiogroup" data-i18n-aria-label="inputlang.label">
-                    <button id="inputlang-target" class="active" type="button" role="radio" aria-checked="true" data-i18n="inputlang.target" data-i18n-title="inputlang.targetTip">目标语言</button>
-                    <button id="inputlang-native" type="button" role="radio" aria-checked="false" data-i18n="inputlang.native" data-i18n-title="inputlang.nativeTip">母语</button>
-                  </div>
-                  <span class="mode-hint" id="mode-hint"></span>
-                </div>
-                <textarea id="input" rows="1" data-i18n-placeholder="input.topicPlaceholder"></textarea>
-                <div class="composer-tools">
-                  <button class="tool-btn tools-toggle" id="btn-tools" data-i18n-title="tools.label" data-i18n-aria-label="tools.label" aria-expanded="false">${icon('more')}</button>
-                  <div class="composer-extra" id="composer-extra">
-                    <button class="tool-btn" id="btn-templates" data-i18n-title="tools.templates" data-i18n-aria-label="tools.templates">${icon('template')}<span data-i18n="tools.templates">模板</span></button>
-                    <button class="tool-btn hidden" id="btn-mic" data-i18n-title="tools.micTitle" data-i18n-aria-label="tools.micTitle" aria-pressed="false">${icon('mic')}<span data-i18n="tools.mic">语音</span></button>
-                    <button class="tool-btn" id="btn-speak" data-i18n-title="tools.speakTitle" data-i18n-aria-label="tools.speakTitle" aria-pressed="false">${icon('volume')}<span data-i18n="tools.speak">朗读</span></button>
-                    <button class="tool-btn" id="btn-dict" data-i18n-title="dict.open" data-i18n-aria-label="dict.open">${icon('book')}<span data-i18n="tools.dict">查词</span></button>
-                  </div>
-                  <!-- 写作模式专属：整篇批改。只在有已采用的正文时出现，
-                       与「发送」（继续写下一段）是两件事，所以单独一个按钮。 -->
-                  <button class="tool-btn hidden" id="btn-article" data-i18n-title="article.reviewTip" data-i18n-aria-label="article.review">${icon('check')}<span data-i18n="article.review">批改这篇</span></button>
-                  <button class="send" id="btn-send" data-i18n-title="send.title" data-i18n-aria-label="send.label">${icon('send')}</button>
                 </div>
               </div>
-            </div>
-              </section>
 
-              <aside class="grade" id="grade" aria-live="polite">
-                <div class="grade-head">
-                  <h3 class="grade-title" data-i18n="grade.title">批改</h3>
-                  <span class="grade-line" id="grade-line"></span>
+              <aside class="drawer hidden" id="drawer" aria-label="批改">
+                <div class="drawer-head">
+                  <h3 class="drawer-title" data-i18n="grade.title">批改</h3>
+                  <span class="drawer-line" id="grade-line"></span>
+                  <button class="icon-btn" id="btn-close-drawer" type="button" data-i18n-aria-label="drawer.close">${icon('close')}</button>
                 </div>
-                <div class="grade-body" id="grade-body"></div>
+                <div class="drawer-body" id="grade-body"></div>
               </aside>
             </div>
           </section>
 
-          <section class="view view--insights hidden" id="view-insights">
-            <div class="insights" id="insights"></div>
+          <section class="view view--review hidden" id="view-review">
+            <div class="review-view" id="review-view"></div>
+          </section>
+
+          <section class="view view--growth hidden" id="view-growth">
+            <div class="growth" id="growth"></div>
           </section>
 
           <section class="view view--settings hidden" id="view-settings">
@@ -403,13 +451,40 @@ export function mountShell(): void {
 
   mountProfile();
   mountRoleSwitch();
+  mountViewNav();
 }
 
 /**
- * 顶栏常驻的角色切换器。
+ * 一级导航：练习 / 复盘 / 成长 / 设置。
+ *
+ * 与设置页内轨、侧栏筛选入口共用 `ui/nav.ts` 的 rail 组件：
+ * 同一个产品里只有一套导航语言，用户不用每处重新学一遍。
+ */
+function mountViewNav(): void {
+  const nav = byId('viewtabs');
+  nav.replaceChildren(
+    ...Array.from(
+      rail(
+        [
+          { id: 'practice', label: t('nav.practice'), labelKey: 'nav.practice', icon: 'chat', controls: 'view-practice' },
+          { id: 'review', label: t('nav.review'), labelKey: 'nav.review', icon: 'history', controls: 'view-review' },
+          { id: 'growth', label: t('nav.growth'), labelKey: 'nav.growth', icon: 'chart', controls: 'view-growth' },
+          { id: 'settings', label: t('nav.settings'), labelKey: 'nav.settings', icon: 'settings', controls: 'view-settings' },
+        ],
+        { direction: 'horizontal', label: t('view.switcher'), active: 'practice' },
+      ).childNodes,
+    ),
+  );
+  bindRail(nav, (id) => {
+    document.dispatchEvent(new CustomEvent('opensay:view', { detail: id }));
+  });
+}
+
+/**
+ * 情境条常驻的角色切换器。
  *
  * 换角色是高频操作（换人=换语气+话题），不能只在欢迎页出现。
- * 这里用「当前角色的脸 + 名」做按钮，点开弹出整排选择器，
+ * 这里是「当前角色的脸 + 名」，点开弹出整排选择器，
  * 与欢迎页、设置面板共用同一个 `rolePicker()`。
  */
 export function mountRoleSwitch(): void {
@@ -423,8 +498,13 @@ export function mountRoleSwitch(): void {
 
   btn.addEventListener('click', (event) => {
     event.stopPropagation();
-    const open = pop?.classList.toggle('hidden');
-    btn.setAttribute('aria-expanded', String(!open));
+    toggleRolePopover();
+  });
+
+  // 情境条上的「换搭子」与脸按钮指向同一个弹出层。
+  byId('btn-switch-partner')?.addEventListener('click', (event) => {
+    event.stopPropagation();
+    toggleRolePopover(true);
   });
 
   // 点空白处收起：弹出层不能靠再次点击同一颗按钮才能关掉。
@@ -448,6 +528,16 @@ export function mountRoleSwitch(): void {
     pop.classList.add('hidden');
     btn.setAttribute('aria-expanded', 'false');
   });
+}
+
+/** 开合角色弹出层；`open` 为真时只开不关。 */
+export function toggleRolePopover(open?: boolean): void {
+  const pop = byId('role-popover');
+  const btn = byId('btn-role');
+  if (!pop || !btn) return;
+  const next = open ?? pop.classList.contains('hidden');
+  pop.classList.toggle('hidden', !next);
+  btn.setAttribute('aria-expanded', String(next));
 }
 
 /** 语言切换或角色变化后，重绘顶栏角色切换器（脸、名、选中态）。 */
@@ -485,11 +575,14 @@ export function applyMode(next: Mode): void {
     btn.setAttribute('aria-checked', String(on));
   }
   const writing = next === 'writing';
-  byId('tab-timeline').classList.toggle('hidden', writing);
+  // 写作没有陪练对象：情境条里的角色徽章与「换搭子」一起收起来。
   byId('role-switch').classList.toggle('hidden', writing);
+  byId('btn-switch-partner').classList.toggle('hidden', writing);
+  // 写作是写一篇文章，不存在「练哪个情境」，情境选择器一起收起来。
+  byId('scene-switch').classList.toggle('hidden', writing);
+  byId('ctx-sep').classList.toggle('hidden', writing);
   // 输入语言开关写作模式也显示：母语草稿→翻译、目标语言草稿→润色，
   // 两种动作共用同一段文章，切换不丢已采用的段落。
-  if (writing && store.practiceTab === 'timeline') applyPracticeTab('chat');
   renderModeHint();
   renderGoal();
   renderHeader();
@@ -574,24 +667,7 @@ function mountProfile(): void {
 
 export function renderHeader(): void {
   byId('topic-title').textContent = store.session?.topic ?? t('top.defaultTitle');
-  renderTaskCard();
-  const sub = byId('topic-sub');
-  sub.replaceChildren();
-
-  // 写作模式这一行留空：段数与「写作」都在上面的情境卡里说过了，
-  // 这里再写一遍就是同一句话在两张卡上各出现一次。
-  const parts: string[] = [];
-  if (store.mode !== 'writing') {
-    // 现在是谁在跟你说话——换角色后这一行会跟着变。
-    parts.push(t('header.partner', { name: coachLabel() }));
-  }
-  parts.forEach((text, i) => {
-    if (i > 0) sub.append(el('span', 'sep', '·'));
-    sub.append(el('span', undefined, text));
-  });
-  if (parts.length === 0 && store.mode !== 'writing') {
-    sub.append(el('span', undefined, t('top.defaultSub')));
-  }
+  renderContextBar();
 
   const pill = byId('state-pill');
   pill.textContent = store.busy
@@ -610,6 +686,54 @@ export function renderHeader(): void {
   renderModeHint();
   syncArticleButton();
   updateSendState();
+}
+
+/**
+ * 情境条：这一轮在跟谁练、问什么、达标线多少。
+ *
+ * 以前这里是「任务卡」一行 + 「目标行」一行，两行常驻占掉屏幕上四分之一。
+ * 现在合成一行：角色徽章 + 陪练名 + 任务标题 + 达标线胶囊 + 两个动作。
+ * 副标题与评分维度收进「本轮详情」的展开区——新手看不到，老手点开就有。
+ */
+/**
+ * 当前会话对应的情境；不是从情境开的会话就是 undefined。
+ *
+ * 情境条用它显示场景名，「本轮详情」用它显示任务正文。
+ */
+function activeScenario(): Scenario | undefined {
+  const id = store.activeScenario;
+  if (!id) return undefined;
+  return SCENARIOS.find((s) => s.id === id);
+}
+
+/**
+ * 情境条的重画入口：模式、输入语言、角色、情境变了都要调它。
+ */
+function renderContextBar(): void {
+  const title = byId('context-title');
+  if (!title) return;
+
+  const writing = store.mode === 'writing';
+  const scenario = activeScenario();
+  if (writing) {
+    title.textContent = store.session?.topic ?? t('writing.articleTopic');
+  } else if (scenario) {
+    // 情境会话：标题写场景名（「茶水间闲聊」），不写一长串任务正文。
+    // 任务正文在「本轮详情」里，用户要读随时能读。
+    title.textContent = t(scenario.sceneKey);
+  } else if (store.session) {
+    title.textContent = store.snapshot?.prompt?.trim() || store.session.topic;
+  } else {
+    title.textContent = t('task.title.idle');
+  }
+
+  // 达标线胶囊：只在「有会话、陪练、目标语言输入」时出现——
+  // 别的组合下这个数字没有意义（翻译不打分，写作评的是整篇）。
+  const pill = byId('context-score');
+  const limits = thresholds(store.config);
+  const showScore = !writing && !!store.session && store.inputLang === 'target';
+  pill.classList.toggle('hidden', !showScore);
+  if (showScore) pill.textContent = t('goal.pass', { score: limits.confirm });
 }
 
 /**
@@ -640,59 +764,37 @@ function inputPlaceholder(): string {
 }
 
 /**
- * 一级视图互斥的纯 DOM 切换：练习 / 洞察 / 设置。
+ * 一级视图互斥的纯 DOM 切换：练习 / 复盘 / 成长 / 设置。
  *
  * 只动容器与顶栏导航的 active 态，不做任何数据刷新——数据刷新由调用方
  * 按视图类型补上（app.ts 的 switchView、sessions.ts 打开会话回到练习）。
  * 放在 shell 里而不是 app 里，是为了让 sessions.ts 也能调用而不形成循环引用。
  *
- * 练习是**会话内**的工作台（对话 + 轨迹），洞察与设置是**全局**视图，
- * 三者属于同一层级，顶栏一组 tab 就能分清；会话内的两段收在练习视图内部，
- * 不再和全局视图平级占导航位。
+ * 四者同一层级但尺度不同：练习是这一轮，复盘是这一段会话，
+ * 成长是全部历史，设置为全局配置。
  */
 export function applyViewDom(next: View): void {
   store.view = next;
-  const views = ['practice', 'insights', 'settings'] as const;
+  const views = ['practice', 'review', 'growth', 'settings'] as const;
   for (const id of views) {
     byId(`view-${id}`).classList.toggle('hidden', id !== next);
-    const tab = byId(`tab-${id}`);
-    const on = id === next;
-    tab.classList.toggle('active', on);
-    tab.setAttribute('aria-selected', String(on));
   }
+  selectRail(byId('viewtabs'), next);
+  // 批改抽屉只在练习视图里有意义：别的视图没有「这一轮」可批。
+  byId('btn-drawer').classList.toggle('hidden', next !== 'practice');
   syncComposerVisibility();
 }
 
-/**
- * 练习视图内部的子分段：对话 / 轨迹。
- *
- * 两者都是当前这一段会话的内容，切换不丢话题上下文，所以收在练习视图里，
- * 不上升为一级导航。输入区只属于对话分段，切到轨迹时收起来。
- */
-export function applyPracticeTab(next: PracticeTab): void {
-  store.practiceTab = next;
-  const containers: Record<PracticeTab, string> = { chat: 'messages', timeline: 'timeline' };
-  for (const id of ['chat', 'timeline'] as const) {
-    byId(containers[id]).classList.toggle('hidden', id !== next);
-    const tab = byId(`tab-${id}`);
-    const on = id === next;
-    tab.classList.toggle('active', on);
-    tab.setAttribute('aria-selected', String(on));
-  }
-  syncComposerVisibility();
-}
-
-/** 输入区只在「练习视图 + 对话分段」里出现：别的分段或全局视图用不上，别白占一屏。 */
+/** 输入区只在练习视图里出现：别的视图用不上，别白占一屏。 */
 function syncComposerVisibility(): void {
   const wrap = byId('composer-wrap');
   if (!wrap) return;
-  wrap.classList.toggle('hidden', store.view !== 'practice' || store.practiceTab !== 'chat');
+  wrap.classList.toggle('hidden', store.view !== 'practice');
 }
 
-/** 打开会话 / 新建会话时回到练习视图的对话分段：侧栏、错题行跳回、模式切换都会用到。 */
+/** 打开会话 / 新建会话时回到练习视图：侧栏、错题行跳回、模式切换都会用到。 */
 export function showChatView(): void {
   applyViewDom('practice');
-  applyPracticeTab('chat');
 }
 
 /** 进入设置一级视图（由设置模块在开合时调用，避免它反向依赖 app）。 */
@@ -725,40 +827,45 @@ export function updateSendState(): void {
 }
 
 /**
- * 情境卡：这一轮到底在问什么。
+ * 情境详情：副标题、评分维度、已尝试次数。
  *
- * 以前这个问题藏在聊天流的最上面，往下滚两屏就看不见了——用户写着写着
- * 就忘了题目，只好往上翻。现在它固定在最上面一行，和稿纸同处一列。
+ * 这些话以前常驻在情境卡下面，现在收进「换情境」的展开区：
+ * 新手首屏不必先读一遍打分标准，练起来之后点开就有。
  */
-function renderTaskCard(): void {
-  const kicker = byId('task-kicker');
-  const title = byId('task-title');
-  if (!kicker || !title) return;
-
-  const round = store.snapshot?.round ?? 1;
-  if (store.mode === 'writing') {
-    kicker.textContent = t('task.kicker.writing', { n: store.articleParagraphs.length });
-    title.textContent = store.session?.topic ?? t('writing.articleTopic');
-  } else if (store.session) {
-    kicker.textContent = t('task.kicker.round', { n: round });
-    title.textContent = store.snapshot?.prompt?.trim() || store.session.topic;
-  } else {
-    kicker.textContent = t('task.kicker.idle');
-    title.textContent = t('task.title.idle');
-  }
-}
-
 export function renderGoal(): void {
-  const bar = byId('goal-bar');
-  bar.replaceChildren();
+  const box = byId('context-detail');
+  if (!box) return;
+  box.replaceChildren();
   const dims = store.config?.correction?.rubric.dimensions ?? [];
   const dimsText =
     dims.map((d) => dimensionLabel(d.name)).join(' / ') || t('goal.dimsFallback');
+  const limits = thresholds(store.config);
 
-  // Writing has no score or partner: the bar only states how a draft becomes body text.
-  // 「写作」由上面的情境卡说过了，这里不再复述模式名。
+  // 一行说明：这一轮是什么（第几轮 / 写作第几段 / 还没开始）。
+  const kicker = el('div', 'ctx-kicker');
+  const round = store.snapshot?.round ?? 1;
   if (store.mode === 'writing') {
-    bar.append(
+    kicker.textContent = t('task.kicker.writing', { n: store.articleParagraphs.length });
+  } else if (store.session) {
+    kicker.textContent = t('task.kicker.round', { n: round });
+  } else {
+    kicker.textContent = t('task.kicker.idle');
+  }
+  box.append(kicker);
+
+  const body = el('div', 'ctx-detail-body');
+
+  // 情境会话：把任务正文摆出来——它是这一轮要说的那句话，
+  // 情境条只写场景名，正文收在这里。
+  const scenario = activeScenario();
+  if (scenario && store.mode !== 'writing') {
+    body.append(el('span', 'ctx-task', taskFor(scenario, store.config?.app?.language ?? 'en')));
+  }
+
+  // Writing has no score or partner: the detail only states how a draft becomes body text.
+  // 「写作」由上面的情境条说过了，这里不再复述模式名。
+  if (store.mode === 'writing') {
+    body.append(
       el(
         'span',
         undefined,
@@ -767,20 +874,22 @@ export function renderGoal(): void {
           : t('writing.goalNote'),
       ),
     );
+    box.append(body);
     return;
   }
 
   // 母语输入（翻译）不打分，而且它有一句更该被看见的说明：谁说什么语言。
   if (store.mode === 'coach' && store.inputLang === 'native') {
-    bar.append(el('span', undefined, t('mode.translate')));
-    bar.append(el('span', 'sep', '·'));
-    bar.append(
+    body.append(el('span', undefined, t('mode.translate')));
+    body.append(el('span', 'sep', '·'));
+    body.append(
       el(
         'span',
         undefined,
         t('goal.translateNote', { target: languageName(store.config?.app?.language) }),
       ),
     );
+    box.append(body);
     return;
   }
 
@@ -788,20 +897,20 @@ export function renderGoal(): void {
     // 新手首屏只给一句轻引导，规则后置：不摆「评分维度 / 语法 / 用词地道性…」——
     // 还没开口就先讲打分标准会劝退，也会和欢迎页的说明重复。
     // 维度清单在练起来之后（有 session 的分支）才出现，那时它才有意义。
-    bar.append(el('span', undefined, t('goal.beforeStart')));
+    body.append(el('span', undefined, t('goal.beforeStart')));
+    box.append(body);
     return;
   }
 
-  const limits = thresholds(store.config);
-  bar.append(el('span', undefined, t('goal.target')));
-  bar.append(el('b', undefined, t('goal.answer', { lang: languageName(store.config?.app?.language) })));
-  bar.append(el('span', 'sep', '·'));
-  bar.append(el('b', undefined, t('goal.pass', { score: limits.confirm })));
-  bar.append(el('span', 'sep goal-dim-sep', '·'));
-  bar.append(el('span', 'goal-dims', t('goal.dims', { dims: dimsText })));
+  body.append(el('span', undefined, t('goal.target')));
+  body.append(el('b', undefined, t('goal.answer', { lang: languageName(store.config?.app?.language) })));
+  body.append(el('span', 'sep', '·'));
+  body.append(el('b', undefined, t('goal.pass', { score: limits.confirm })));
+  body.append(el('span', 'sep goal-dim-sep', '·'));
+  body.append(el('span', 'goal-dims', t('goal.dims', { dims: dimsText })));
   if (store.snapshot && store.snapshot.attempts > 0) {
-    bar.append(el('span', 'sep', '·'));
-    bar.append(
+    body.append(el('span', 'sep', '·'));
+    body.append(
       el(
         'span',
         undefined,
@@ -809,6 +918,19 @@ export function renderGoal(): void {
       ),
     );
   }
+  box.append(body);
+}
+
+/**
+ * 「本轮详情」展开区的开合。
+ *
+ * 展开区里是本轮的任务正文与评分维度——平时不占高度，想看的人点一下就有。
+ * 这颗按钮以前叫「换情境」，和真正的换情境挤在同一颗按钮上，
+ * 名字对不上行为；现在它有自己的图标按钮与自己的名字。
+ */
+export function setContextDetailOpen(open: boolean): void {
+  byId('context-detail').classList.toggle('hidden', !open);
+  byId('btn-context-detail').setAttribute('aria-expanded', String(open));
 }
 
 export function renderModel(): void {

@@ -5,7 +5,7 @@
  */
 import type { BrowserAsr } from '../asr/browser';
 import type { Recorder } from '../asr/recorder';
-import type { InputLang, MicState, Mode, PracticeTab, Theme, View } from '../lib/types';
+import type { InputLang, MicState, Mode, Theme, View } from '../lib/types';
 import type { Config } from '../types/config';
 import type {
   ChatMessage,
@@ -50,10 +50,8 @@ export interface StoreState {
   mode: Mode;
   /** 对话模式里这一句用目标语言还是母语输入（决定走陪练还是翻译链路）。 */
   inputLang: InputLang;
-  /** 当前一级视图：练习 / 洞察 / 设置。 */
+  /** 当前一级视图：练习 / 复盘 / 成长 / 设置。 */
   view: View;
-  /** 练习视图内的子分段：对话 / 轨迹。 */
-  practiceTab: PracticeTab;
   /** 是否自动朗读老师反馈。 */
   autoSpeak: boolean;
   /** 侧栏是否收起。 */
@@ -84,6 +82,14 @@ export interface StoreState {
   lanStatus: LanStatus | null;
   /** 长期进步汇总：等级、奖牌、最高分的来源。 */
   progress: ProgressOverview | null;
+  /**
+   * 当前会话对应的情境 id（`lib/scenarios.ts` 的 Scenario.id）。
+   *
+   * 情境决定「这一轮练什么」，比会话标题更能说明白在练哪件事：
+   * 情境条据此显示场景名，而不是一长串任务正文。
+   * 不是从情境开的会话（用户自己写的话题）为 null。
+   */
+  activeScenario: string | null;
 }
 
 export const store: StoreState = {
@@ -96,7 +102,6 @@ export const store: StoreState = {
   mode: 'coach',
   inputLang: 'target',
   view: 'practice',
-  practiceTab: 'chat',
   autoSpeak: false,
   collapsed: false,
   searchTimer: undefined,
@@ -112,6 +117,7 @@ export const store: StoreState = {
   recorder: null,
   lanStatus: null,
   progress: null,
+  activeScenario: null,
 };
 
 export interface Thresholds {

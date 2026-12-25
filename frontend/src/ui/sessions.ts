@@ -6,10 +6,11 @@ import { getLang, t } from '../i18n';
 import { mascotEmpty } from '../mascots';
 import { el, byId, downloadFile, scrollBottom } from '../lib/dom';
 import { clockOf, isSameDay, monthDayLabel, shortTopic } from '../lib/format';
+import { scenarioByTopic } from '../lib/scenarios';
 import { setIcon } from '../icons';
 import { isSnapshot, store, thresholds } from '../state/store';
 import type { Language } from '../types/config';
-import type { MessageRecord, Session, SessionExport, SessionSort } from '../types/desktop';
+import type { MessageRecord, Session, SessionExport, SessionFilter, SessionSort } from '../types/desktop';
 import {
   announce,
   currentPromptCard,
@@ -35,6 +36,63 @@ import { refreshGradePanel } from './review-panel';
 
 export const ACTIVE_KEY = 'opensay.activeSession';
 export const SORT_KEY = 'opensay.sessionSort';
+
+/**
+ * 侧栏的「筛选」按钮 + 弹出菜单。
+ *
+ * 排序与筛选原本是两个原生下拉，并排贴在搜索框下面：侧栏顶上一排六个控件，
+ * 挤得跟正文抢地方。现在收成一颗按钮 + 一张菜单，
+ * 五个筛选项与三个排序项一个不少，行为也不变。
+ */
+export function bindSessionFilterMenu(): void {
+  const btn = byId('btn-session-filter');
+  const menu = byId('session-filter-menu');
+  if (!btn || !menu) return;
+
+  btn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    const open = menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', String(open));
+    syncFilterMenuState();
+  });
+
+  // 点菜单外面就收起。
+  document.addEventListener('mousedown', (event) => {
+    if (menu.classList.contains('hidden')) return;
+    if (menu.contains(event.target as Node) || btn.contains(event.target as Node)) return;
+    menu.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
+  });
+
+  menu.addEventListener('click', (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>('.side-filter-item');
+    if (!item) return;
+    if (item.dataset.filter) {
+      store.sessionFilter = item.dataset.filter as SessionFilter;
+      store.sessionLimit = 50;
+      void refreshSessions();
+    } else if (item.dataset.sort) {
+      store.sortMode = item.dataset.sort as SessionSort;
+      localStorage.setItem(SORT_KEY, store.sortMode);
+      store.sessionLimit = 50;
+      void refreshSessions();
+    }
+    syncFilterMenuState();
+  });
+
+  syncFilterMenuState();
+}
+
+/** 把菜单里的选中态对齐到当前筛选与排序。 */
+function syncFilterMenuState(): void {
+  for (const item of Array.from(document.querySelectorAll<HTMLElement>('.side-filter-item'))) {
+    const filter = item.dataset.filter;
+    const sort = item.dataset.sort;
+    const on = filter ? filter === store.sessionFilter : sort === store.sortMode;
+    item.setAttribute('aria-checked', String(on));
+  }
+}
 
 
 /** 会话分组的日期标题：今天 / 昨天 / 具体日期。 */
@@ -404,6 +462,9 @@ export async function openSession(s: Session): Promise<void> {
     store.chatHistory = [];
     store.articleParagraphs = [];
     store.lastAnswerRow = null;
+    // 情境会话重新打开时仍认得出是哪个情境：情境条据此写场景名，
+    // 而不是留上一段会话的情境（那是另一件事，用户看着会以为搞错了）。
+    store.activeScenario = scenarioByTopic(s.topic)?.id ?? null;
     localStorage.setItem(ACTIVE_KEY, s.id);
     // 会话自带模式决定恢复到哪种界面：
     // - writing 会话 → 写作模式；
@@ -455,7 +516,8 @@ export async function openSession(s: Session): Promise<void> {
     }
     system(t('restore.done', { topic: shortTopic(s.topic), round: restored.round }));
     // 切了会话就换一批批改：右边那一栏必须跟着这段历史走，不能留着上一段的分数。
-    void refreshGradePanel();
+    // **必须放在 busy 解除之后**：refreshGradePanel 看到 busy=true 会直接摆「正在批改」
+    // 骨架然后返回，等于把这一轮的分数卡永远卡在骨架上，内联批改也永远不会画出来。
     if (store.mode === 'coach' && restored.state !== 'turn_complete') {
       const prompt = restored.prompt.trim() || s.topic.trim();
       if (prompt) currentPromptCard(prompt);
@@ -472,5 +534,7 @@ export async function openSession(s: Session): Promise<void> {
     store.busy = false;
     renderHeader();
     updateSendState();
+    // busy 解除后再刷批改：抽屉与内联批改这时才拿得到历史。
+    void refreshGradePanel();
   }
 }

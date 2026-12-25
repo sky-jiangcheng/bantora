@@ -15,20 +15,17 @@ export type Role = 'user' | 'coach' | 'hint' | 'system';
 export type MessageRole = Role | 'translation';
 
 /**
- * 一级视图：练习、洞察、设置。
+ * 一级视图：练习、复盘、成长、设置。
  *
- * 练习是**会话内的**工作台（对话 + 轨迹），洞察与设置是**全局**的。
- * 会话内视图不再与全局视图平级占一级导航位，避免「这一段 vs 全部」混在一组 tab 里。
- */
-export type View = 'practice' | 'insights' | 'settings';
-
-/**
- * 练习视图内的子分段：对话画布与练习轨迹。
+ * 四者同一层级，但讲的是不同尺度：
+ * - 练习：这一轮在跟谁练、说了什么；
+ * - 复盘：这一段会话的回看（得分轨迹与状态机明细）；
+ * - 成长：全部历史的学习计划、能力评估、错题本与练习趋势；
+ * - 设置：全局配置。
  *
- * 两者都是当前这一段会话的内容，切换时不丢话题上下文，
- * 因此收在练习视图内部，而不是上升为一级导航。
+ * 「这一段」与「全部」分属两级导航，不再混在同一组 tab 里。
  */
-export type PracticeTab = 'chat' | 'timeline';
+export type View = 'practice' | 'review' | 'growth' | 'settings';
 
 /**
  * 输入区模式：对话（陪练）与写作。

@@ -1,11 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bantora 应用图标">
   <title>Bantora 应用图标</title>
-  <!-- 蓝底反白：底 #0F62FE，条纹 #FFFFFF / #BFD6FF / #FFC9AD（与蓝底对比 ≥3:1）。
-       满幅无内边距，圆角由系统遮罩生成；不描边、不投影、不加渐变。 -->
-  <rect width="1024" height="1024" fill="#0F62FE"/>
-  <g transform="translate(121.57,106.32) scale(6.100425531914894)">
-    <line x1="26" y1="44" x2="102" y2="44" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
-    <line x1="26" y1="68" x2="82" y2="68" stroke="#BFD6FF" stroke-width="15" stroke-linecap="round"/>
-    <line x1="26" y1="92" x2="64" y2="92" stroke="#FFC9AD" stroke-width="12" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4A93FF"/>
+      <stop offset="0.55" stop-color="#1467FE"/>
+      <stop offset="1" stop-color="#0C50D6"/>
+    </linearGradient>
+    <!-- 茶水间的暖意：右下角一团极淡的暖橙，不破主色也不抢形状 -->
+    <radialGradient id="warm" cx="0.82" cy="0.88" r="0.62">
+      <stop offset="0" stop-color="#FFB27F" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#FFB27F" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="180%">
+      <feDropShadow dx="0" dy="18" stdDeviation="26" flood-color="#06245C" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#plate)"/>
+  <rect width="1024" height="1024" fill="url(#warm)"/>
+  <g filter="url(#lift)">
+    <g transform="translate(512 470) scale(6.05) translate(-64 -58)">
+      <path d="M 44.0 16.0 H 88.0 A 28.0 28.0 0 0 1 116.0 44.0 V 64.0 A 28.0 28.0 0 0 1 88.0 92.0 H 22.0 A 6.0 6.0 0 0 1 16.0 86.0 V 44.0 A 28.0 28.0 0 0 1 44.0 16.0 Z" fill="#FFFFFF"/>
+      <path d="M 16.0 68.0 C 16.0 86.0, 13.0 94.0, 12.0 108.0 C 28.0 98.0, 44.0 86.0, 50.0 80.0 C 52.0 70.0, 44.0 68.0, 38.0 68.0 Z" fill="#FFFFFF"/>
+    </g>
+  </g>
+  <g transform="translate(512 470) scale(6.05) translate(-64 -58)">
+    <rect x="34.0" y="32.0" width="60.0" height="12.0" rx="6.0" fill="#0F62FE"/><rect x="34.0" y="55.0" width="43.0" height="10.0" rx="5.0" fill="#0F62FE"/><rect x="34.0" y="76.0" width="26.0" height="8.0" rx="4.0" fill="#0F62FE"/>
+    <rect x="34.0" y="55.0" width="43.0" height="10.0" rx="5.0" fill="#4C8DFF"/>
+    <rect x="34.0" y="76.0" width="26.0" height="8.0" rx="4.0" fill="#F28C5A"/>
   </g>
 </svg>

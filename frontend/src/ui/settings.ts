@@ -1,10 +1,12 @@
 /**
- * 设置面板：分区导航 + 卡片式表单。
+ * 设置页：分区导航 + 表单。
  *
  * 三条硬规则：
- * 1. **改了什么都能看见**——面板分五个分区，每个分区是��张卡片，字段有标题、说明与校验提示。
+ * 1. **改了什么都能看见**——页面分六个分区，每个分区是若干张卡片，字段有标题、说明与校验提示。
  * 2. **没保存的东西不会丢**——任何改动都会标记「未保存」，关闭时拦截并让用户选择。
  * 3. **不碰过的字段不被改写**——供应商切换按家保留草稿，保存只写用户显式改过的项。
+ *
+ * 它是**一级视图**，不是盖在应用上的模态卡片：占满主区，没有卡片阴影与外边距。
  */
 import { api } from '../bridge';
 import { loadLearningUnits } from '../lib/learning-store';
@@ -33,10 +35,11 @@ import { errorMessage, system } from './messages';
 import { refreshLan } from './lan';
 import { renderGoal, renderHeader, renderModel, showPracticeView, showSettingsView, setTheme } from './shell';
 import { renderMic } from './voice';
-import { icon } from '../icons';
+import { icon, type IconName } from '../icons';
 import { FAMILY_MEMBERS, familyMemberHtml } from '../mascots';
 import { growthPanel } from './family';
 import { coachLabel, currentRole, rolePicker, roleRelation, setRoleInfos } from './roles';
+import { bindRail, rail, selectRail } from './nav';
 
 type SectionId = 'model' | 'practice' | 'voice' | 'appearance' | 'sync' | 'data';
 
@@ -157,42 +160,23 @@ export function refreshLangPreviewInSettings(): void {
 
 function settingsMarkup(): string {
   return `
-    <div class="panel panel--split" role="dialog" aria-modal="true" aria-labelledby="settings-title" tabindex="-1" id="settings-panel">
-      <header class="panel-head">
-        <div class="panel-head-text">
-          <h2 class="panel-title" id="settings-title" data-i18n="settings.title">设置</h2>
-          <span class="panel-sub" data-i18n="settings.subtitle">模型连接、练习策略与界面偏好</span>
+    <div class="settings-page" id="settings-page">
+      <header class="settings-head">
+        <div class="settings-head-text">
+          <h2 class="settings-title" id="settings-title" data-i18n="settings.title">设置</h2>
+          <span class="settings-sub" data-i18n="settings.subtitle">模型连接、练习策略与界面偏好</span>
         </div>
-        <button class="icon-btn" id="btn-close-settings" data-i18n-aria-label="settings.close">${icon('close')}</button>
+        <button class="icon-btn" id="btn-close-settings" type="button" data-i18n-aria-label="settings.close">${icon('close')}</button>
       </header>
 
-      <div class="panel-split">
-        <nav class="panel-split-rail" id="settings-rail" role="tablist" data-i18n-aria-label="settings.sections">
-          <button class="rail-item active" type="button" role="tab" data-section="model" aria-selected="true">
-            ${icon('plug')}<span class="rail-item-label" data-i18n="settings.sectionModel">模型连接</span>
-          </button>
-          <button class="rail-item" type="button" role="tab" data-section="practice" aria-selected="false">
-            ${icon('target')}<span class="rail-item-label" data-i18n="settings.sectionPractice">练习</span>
-          </button>
-          <button class="rail-item" type="button" role="tab" data-section="voice" aria-selected="false">
-            ${icon('volume')}<span class="rail-item-label" data-i18n="settings.sectionVoice">语音</span>
-          </button>
-          <button class="rail-item" type="button" role="tab" data-section="appearance" aria-selected="false">
-            ${icon('sun')}<span class="rail-item-label" data-i18n="settings.sectionAppearance">外观</span>
-          </button>
-          <button class="rail-item" type="button" role="tab" data-section="sync" aria-selected="false">
-            ${icon('link')}<span class="rail-item-label" data-i18n="settings.sectionSync">同步</span>
-          </button>
-          <button class="rail-item" type="button" role="tab" data-section="data" aria-selected="false">
-            ${icon('book')}<span class="rail-item-label" data-i18n="settings.sectionData">数据</span>
-          </button>
-        </nav>
+      <div class="settings-split">
+        <nav class="rail rail--vertical" id="settings-rail" role="tablist" data-i18n-aria-label="settings.sections"></nav>
 
-        <div class="panel-split-content" id="settings-content">
+        <div class="settings-content" id="settings-content">
           <div class="form-error hidden" id="f-error" role="alert"></div>
 
           <!-- 模型连接 -->
-          <section class="settings-section" data-section="model">
+          <section class="settings-section" id="settings-section-model" data-section="model">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.modelTitle">模型连接</h3>
               <p class="page-desc" data-i18n="settings.modelDesc">填好端点与密钥，就能开始打分。</p>
@@ -277,7 +261,7 @@ function settingsMarkup(): string {
           </section>
 
           <!-- 练习 -->
-          <section class="settings-section hidden" data-section="practice">
+          <section class="settings-section hidden" id="settings-section-practice" data-section="practice">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.practiceTitle">练习策略</h3>
               <p class="page-desc" data-i18n="settings.practiceDesc">决定老师什么时候放行、每轮允许你提交几次。</p>
@@ -371,7 +355,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
           </section>
 
           <!-- 语音 -->
-          <section class="settings-section hidden" data-section="voice">
+          <section class="settings-section hidden" id="settings-section-voice" data-section="voice">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.voiceTitle">语音</h3>
               <p class="page-desc" data-i18n="settings.voiceDesc">朗读与识别；关闭后对应入口会在界面上隐藏。</p>
@@ -455,7 +439,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
           </section>
 
           <!-- 外观 -->
-          <section class="settings-section hidden" data-section="appearance">
+          <section class="settings-section hidden" id="settings-section-appearance" data-section="appearance">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.appearanceTitle">外观</h3>
               <p class="page-desc" data-i18n="settings.appearanceDesc">只影响本机界面，不写入共享配置。</p>
@@ -556,7 +540,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
           </section>
 
           <!-- 同步 -->
-          <section class="settings-section hidden" data-section="sync">
+          <section class="settings-section hidden" id="settings-section-sync" data-section="sync">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.syncTitle">局域网同步</h3>
               <p class="page-desc" data-i18n="settings.syncDesc">让手机上的客户端读取本机配置，默认关闭。</p>
@@ -591,7 +575,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
             </div>
           </section>
           <!-- 数据 -->
-          <section class="settings-section hidden" data-section="data">
+          <section class="settings-section hidden" id="settings-section-data" data-section="data">
             <div class="page-head">
               <h3 class="page-title" data-i18n="settings.dataTitle">数据管理</h3>
               <p class="page-desc" data-i18n="settings.dataDesc">导出本机练习记录，便于迁移或留档。</p>
@@ -623,16 +607,30 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
         </div>
       </div>
 
-      <footer class="panel-foot">
+      <footer class="settings-foot">
         <span class="badge badge--warn hidden" id="settings-dirty" data-i18n="settings.dirty">未保存</span>
         <span class="note" id="settings-foot-note" data-i18n="settings.footNote">配置与 CLI 共用同一份文件</span>
-        <div class="panel-foot-actions">
+        <div class="settings-foot-actions">
           <button class="btn btn--ghost" id="btn-cancel-settings" data-i18n="settings.cancel">取消</button>
           <button class="btn btn--primary" id="btn-save-settings" data-i18n="settings.save">保存设置</button>
         </div>
       </footer>
     </div>`;
 }
+
+/** 设置页内轨的六个分区：与顶栏一级导航、成长页子页同一套 rail 组件。 */
+const SECTION_DEFS: Array<{
+  id: SectionId;
+  labelKey: string;
+  icon: IconName;
+}> = [
+  { id: 'model', labelKey: 'settings.sectionModel', icon: 'plug' },
+  { id: 'practice', labelKey: 'settings.sectionPractice', icon: 'target' },
+  { id: 'voice', labelKey: 'settings.sectionVoice', icon: 'volume' },
+  { id: 'appearance', labelKey: 'settings.sectionAppearance', icon: 'sun' },
+  { id: 'sync', labelKey: 'settings.sectionSync', icon: 'link' },
+  { id: 'data', labelKey: 'settings.sectionData', icon: 'book' },
+];
 
 // ---------------------------------------------------------------------------
 // 取值
@@ -905,11 +903,9 @@ function refreshDirty(): void {
 
 function selectSection(section: SectionId): void {
   currentSection = section;
-  for (const item of document.querySelectorAll<HTMLElement>('.rail-item')) {
-    const on = item.dataset.section === section;
-    item.classList.toggle('active', on);
-    item.setAttribute('aria-selected', String(on));
-  }
+  // 只动设置页自己的内轨：顶栏一级导航也是 .rail-item，
+  // 用全局选择器会把一级导航的高亮一起改掉。
+  selectRail(byId('settings-rail'), section);
   for (const node of document.querySelectorAll<HTMLElement>('.settings-section')) {
     node.classList.toggle('hidden', node.dataset.section !== section);
   }
@@ -1132,6 +1128,25 @@ async function fetchModels(): Promise<void> {
 
 export function mountSettingsPanel(): void {
   byId('settings-root').innerHTML = settingsMarkup();
+  // 内轨用与顶栏一级导航、成长页子页同一套 rail 组件：
+  // 同一个产品里只有一种导航长相。
+  const railEl = rail(
+    SECTION_DEFS.map((def) => ({
+      id: def.id,
+      label: t(def.labelKey),
+      labelKey: def.labelKey,
+      icon: def.icon,
+      controls: `settings-section-${def.id}`,
+      data: { section: def.id },
+    })),
+    {
+      direction: 'vertical',
+      label: t('settings.sections'),
+      active: currentSection,
+      idPrefix: 'settings-tab-',
+    },
+  );
+  byId('settings-rail').replaceChildren(...Array.from(railEl.childNodes));
   bindSettingsEvents();
   // 在别处换了角色，设置面板里的选择器要跟着变（只在设置视图可见时重绘）。
   document.addEventListener('opensay:role-change', () => {
@@ -1187,15 +1202,14 @@ export function openSettings(section?: SectionId): void {
   fillRoleCard();
   baseline = fingerprint(readValues());
   byId('settings-unsaved').classList.add('hidden');
-  // 设置已提升为一级视图：进设置就是切到设置视图，不再是盖一层模态。
+  // 设置是一级视图：进设置就是切到设置视图，不再是盖一层模态。
   showSettingsView();
   // 指定分区时直接落过去（模型芯片点击直达「模型连接」），否则沿用上次停留的分区。
   selectSection(section ?? currentSection);
   refreshDirty();
   void refreshLan();
   void refreshMemoryCard();
-  // 不自动聚焦输入框：落在文本框上会让用户以为那里有错误提示。
-  byId('settings-panel').focus();
+  // 不自动聚焦任何控件：落在文本框上会让用户以为那里有错误提示。
 }
 
 /**
@@ -1304,10 +1318,9 @@ function bindSettingsEvents(): void {
     }
   });
 
-  byId('settings-rail').addEventListener('click', (e) => {
-    const item = (e.target as HTMLElement).closest<HTMLElement>('.rail-item');
-    if (item?.dataset.section) selectSection(item.dataset.section as SectionId);
-  });
+  // 内轨的分区切换：与顶栏一级导航同一套 rail 组件，行为也一致
+  // （点哪一项切哪一项，方向键在组内移动）。
+  bindRail(byId('settings-rail'), (id) => selectSection(id as SectionId));
 
   byId<HTMLSelectElement>('f-provider').addEventListener('change', (e) => {
     onProviderChange((e.target as HTMLSelectElement).value as ProviderId);

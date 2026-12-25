@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="role-badge">
+  <!-- 噗噜 Pulu：小鹦鹉好友。青绿底 + 冠羽 + 喙（是鸟，不是人）。 -->
+  <circle cx="32" cy="32" r="32" fill="#12A594" />
+  <g fill="#FFFFFF">
+    <path d="M32 30C41 30 46.5 36 46.5 42.5C46.5 49 40 54 32 54C24 54 17.5 49 17.5 42.5C17.5 36 23 30 32 30Z" />
+    <circle cx="32" cy="21" r="11.5" />
+  </g>
+  <g fill="#0A6E62">
+    <path d="M39 14L52 19.5C51 23 48 26 44 26.5L39 22Z" />
+    <path d="M27 11L23.5 6L30.5 8.5Z" />
+    <path d="M30.5 8.5L32 5.5L36 9Z" />
+    <path d="M35 9.5L40 6L39 12Z" />
+    <circle cx="35" cy="16.5" r="3" />
+  </g>
+</svg>

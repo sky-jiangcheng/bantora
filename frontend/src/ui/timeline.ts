@@ -1,9 +1,12 @@
 /**
- * 练习轨迹视图：得分折线图 + 可折叠的状态机明细。
+ * 复盘视图：这一段会话的得分折线图 + 可折叠的状态机明细。
  *
  * 数据来自后端快照的转移历史，前端不重算判定：
  * 折线画的是「每一轮答得怎么样」（X 轴轮次、Y 轴总分），
  * 状态机日志退到可展开的明细区，想看原始转移再打开。
+ *
+ * 它讲的是**这一段会话**；全部历史的学习计划、能力评估、错题本与练习趋势
+ * 在「成长」页，两者不同层级，所以复盘是一级导航而不是练习里的子标签。
  */
 import { t } from '../i18n';
 import { mascotEmpty } from '../mascots';
@@ -126,9 +129,22 @@ function statsRow(points: ScorePoint[], confirm: number): HTMLElement {
 }
 
 export function renderTimeline(): void {
-  const box = byId('timeline');
+  const box = byId('review-view');
+  if (!box) return;
   box.replaceChildren();
   const rows = store.snapshot?.history ?? [];
+
+  // 页头：这一屏在讲什么、讲到哪一层。一级导航里「复盘」与「成长」的区别
+  // 就写在这一行——一个看这一段，一个看全部。
+  const head = el('header', 'page-head page-head--review');
+  const title = el('h2', 'page-title', t('review.pageTitle'));
+  title.dataset.i18n = 'review.pageTitle';
+  head.append(title);
+  const scope = el('p', 'page-desc', t('review.scope'));
+  scope.dataset.i18n = 'review.scope';
+  head.append(scope);
+  box.append(head);
+
   if (rows.length === 0) {
     box.append(mascotEmpty('ka-blank', t('family.empty.timeline'), 'lg'));
     return;
@@ -141,14 +157,14 @@ export function renderTimeline(): void {
     const chartWrap = el('div', 'tl-chart-wrap');
     const chartHead = el('div', 'tl-chart-head');
     chartHead.append(el('h3', 'tl-chart-title', t('timeline.chartTitle')));
-    // 明确这一段统计的口径：轨迹只讲当前这一段会话，全局趋势在洞察页。
+    // 明确这一段统计的口径：复盘只讲当前这一段会话，全局趋势在成长页。
     chartHead.append(el('span', 'tl-scope', t('timeline.scopeSession')));
-    // 一键跳到洞察的长期进步：轨迹与洞察各说各的，但要能互通。
+    // 一键跳到成长的练习趋势：复盘与成长各说各的，但要能互通。
     const globalLink = el('button', 'tl-global-link');
     globalLink.type = 'button';
     globalLink.append(el('span', undefined, t('timeline.viewGlobal')));
     globalLink.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('opensay:insights-progress'));
+      document.dispatchEvent(new CustomEvent('opensay:growth-progress'));
     });
     chartHead.append(globalLink);
     chartWrap.append(chartHead);
@@ -184,11 +200,11 @@ export function renderTimeline(): void {
   const detail = el('div', 'tl-detail hidden');
   detail.id = 'tl-detail';
 
-  const head = el('div', 'tl-head');
+  const detailHead = el('div', 'tl-head');
   for (const label of [t('timeline.seq'), t('timeline.action'), t('timeline.state'), t('timeline.score')]) {
-    head.append(el('div', undefined, label));
+    detailHead.append(el('div', undefined, label));
   }
-  detail.append(head);
+  detail.append(detailHead);
 
   for (const r of rows) {
     const row = el('div', 'tl-row');

@@ -1,9 +1,12 @@
 /**
- * 洞察视图：三个独立模块的 Tab 工作台——智能评估 / 智能评分 / 长期进步。
+ * 成长视图：全部历史的学习工作台——学习计划 / 能力评估 / 错题本 / 练习趋势。
  *
- * 三个模块各自是完整的一屏内容，堆在一页里时「智能评分」点一次「加载更多」
- * 就会把「长期进步」顶出视野；拆成互斥 Tab 后各看各的，互不干扰。
- * Tab 样式复用练习页的 .subtabs 分段控件，视觉上与「对话 / 轨迹」一致。
+ * 四个子页各自是完整的一屏内容，堆在一页里时「错题本」点一次「加载更多」
+ * 就会把「练习趋势」顶出视野；拆成互斥 Tab 后各看各的，互不干扰。
+ * Tab 用的是 `ui/nav.ts` 的 rail 组件，与顶栏一级导航、设置页内轨同一套样式。
+ *
+ * 「这一段会话」的回看不在这里，而在「复盘」页：复盘讲当前这段，
+ * 成长讲全部历史，两者不同层级。
  *
  * 错题不再是独立模块：它和打分记录是同一份数据的两种看法（低于达标线的
  * 记录自动带上「错题」标记），分成两块只会让人看不出区别。
@@ -33,6 +36,7 @@ import type {
 } from '../types/desktop';
 import { mascotEmpty } from '../mascots';
 import { updateSendState } from './shell';
+import { bindRail, rail } from './nav';
 import {
   currentAssessment,
   mountAssessment,
@@ -42,13 +46,13 @@ import {
 import { errorMessage } from './messages';
 import { scoreDetails } from './score';
 
-/** 洞察页的三个模块；顺序就是 Tab 的排列顺序，默认落在评估上。 */
-type InsightsTab = 'learning' | 'assessment' | 'records' | 'progress';
+/** 成长页的四个子页；顺序就是 Tab 的排列顺序，默认落在学习计划上。 */
+type GrowthTab = 'learning' | 'assessment' | 'records' | 'progress';
 
-/** 当前展示的模块。Tab 是互斥的：切走的面板只隐藏不销毁。 */
-let activeTab: InsightsTab = 'learning';
+/** 当前展示的子页。Tab 是互斥的：切走的面板只隐藏不销毁。 */
+let activeTab: GrowthTab = 'learning';
 
-/** 最近的小译提示（「长期进步」模块底部汇总区）。 */
+/** 最近的小译提示（「练习趋势」子页底部汇总区）。 */
 interface HintRow {
   topic: string;
   round: number;
@@ -56,112 +60,97 @@ interface HintRow {
 }
 let recentHints: HintRow[] = [];
 
-const TAB_DEFS: Array<{ id: InsightsTab; labelKey: string }> = [
-  { id: 'learning', labelKey: 'insights.learning' },
-  { id: 'assessment', labelKey: 'insights.sectionAssessment' },
-  { id: 'records', labelKey: 'insights.sectionRecords' },
-  { id: 'progress', labelKey: 'insights.sectionProgress' },
+const TAB_DEFS: Array<{ id: GrowthTab; labelKey: string }> = [
+  { id: 'learning', labelKey: 'growth.tab.learning' },
+  { id: 'assessment', labelKey: 'growth.tab.assessment' },
+  { id: 'records', labelKey: 'growth.tab.records' },
+  { id: 'progress', labelKey: 'growth.tab.progress' },
 ];
 
 // ---------------------------------------------------------------------------
 // 视图挂载
 // ---------------------------------------------------------------------------
 
-/** 把洞察视图挂到主区的 #insights 容器上。 */
-export function mountInsights(): void {
-  const host = byId('insights');
+/** 把成长视图挂到主区的 #growth 容器上。 */
+export function mountGrowth(): void {
+  const host = byId('growth');
   host.replaceChildren();
-  host.classList.add('insights-view');
+  host.classList.add('growth-view');
 
-  // 顶部：标题 + 刷新 + 模块 Tab。Tab 挂 data-i18n，切语言时随全局 applyI18n 一起重刷。
-  const head = el('div', 'insights-head');
-  const headRow = el('div', 'insights-head-row');
-  const title = el('h2', 'insights-title', t('insights.title'));
-  title.dataset.i18n = 'insights.title';
-  headRow.append(title);
-  const actions = el('div', 'insights-actions');
-  const refreshBtn = el('button', 'btn btn--ghost btn--sm', t('progress.refresh'));
-  refreshBtn.id = 'btn-refresh-insights';
-  refreshBtn.type = 'button';
-  refreshBtn.dataset.i18n = 'progress.refresh';
-  refreshBtn.addEventListener('click', () => void refreshInsightsAll());
-  actions.append(refreshBtn);
-  headRow.append(actions);
-  head.append(headRow);
+  // 一条 sticky 头：标题 + 子页 Tab + 刷新。
+  // 以前标题一行、Tab 一行、刷新孤零零挂在右上角，三样东西占了三层高度；
+  // 现在合成一行，内容区从这一行下面直接开始。
+  const head = el('header', 'growth-head');
+  const title = el('h2', 'growth-title', t('growth.title'));
+  title.dataset.i18n = 'growth.title';
+  head.append(title);
 
-  // 模块 Tab：互斥展示。复用练习页的 .subtabs 分段控件——同一个产品里
-  // 「段内切换」长一个样子，用户不用重新学一遍。
-  const tabs = el('nav', 'subtabs insights-tabs');
-  tabs.setAttribute('aria-label', t('insights.navLabel'));
-  tabs.setAttribute('role', 'tablist');
-  for (const def of TAB_DEFS) {
-    const tab = el('button', 'subtab');
-    tab.type = 'button';
-    tab.id = `insights-tab-${def.id}`;
-    tab.dataset.tab = def.id;
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', 'false');
-    tab.setAttribute('aria-controls', `insights-panel-${def.id}`);
-    tab.addEventListener('keydown', (event) => {
-      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
-      if (!keys.includes(event.key)) return;
-      event.preventDefault();
-      const index = TAB_DEFS.findIndex((item) => item.id === def.id);
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? TAB_DEFS.length - 1
-        : (index + (event.key === 'ArrowRight' ? 1 : -1) + TAB_DEFS.length) % TAB_DEFS.length;
-      switchInsightsTab(TAB_DEFS[next].id);
-      byId(`insights-tab-${TAB_DEFS[next].id}`).focus();
-    });
-    tab.dataset.i18n = def.labelKey;
-    tab.textContent = t(def.labelKey);
-    tab.addEventListener('click', () => switchInsightsTab(def.id));
-    tabs.append(tab);
-  }
+  // 子页 Tab：与顶栏一级导航同一套 rail 组件——同一个产品里
+  // 「一组里只亮一个」只有一种长相，用户不用重新学一遍。
+  const tabs = rail(
+    TAB_DEFS.map((def) => ({
+      id: def.id,
+      label: t(def.labelKey),
+      labelKey: def.labelKey,
+      controls: `growth-panel-${def.id}`,
+    })),
+    { direction: 'horizontal', label: t('growth.navLabel'), active: activeTab, className: 'growth-tabs', idPrefix: 'growth-tab-' },
+  );
+  bindRail(tabs, (id) => switchGrowthTab(id as GrowthTab));
   head.append(tabs);
 
+  const actions = el('div', 'growth-actions');
+  const refreshBtn = el('button', 'btn btn--ghost btn--sm', t('progress.refresh'));
+  refreshBtn.id = 'btn-refresh-growth';
+  refreshBtn.type = 'button';
+  refreshBtn.dataset.i18n = 'progress.refresh';
+  refreshBtn.addEventListener('click', () => void refreshGrowthAll());
+  actions.append(refreshBtn);
+  head.append(actions);
+
   // 评估面板：评估卡复用 assessment.ts 的渲染，它会把内容写进 #assessment-host。
-  const assessmentPanel = el('section', 'insights-section');
-  assessmentPanel.id = 'insights-panel-assessment';
+  const assessmentPanel = el('section', 'growth-section');
+  assessmentPanel.id = 'growth-panel-assessment';
   const assessHost = el('div', 'assessment');
   assessHost.id = 'assessment-host';
   assessmentPanel.append(assessHost);
 
-  // 智能评分面板：每一轮的原话、分数与更好的说法，点开才展开；低于达标线的
+  // 错题本面板：每一轮的原话、分数与更好的说法，点开才展开；低于达标线的
   // 记录自动带「错题」标记（原错题本已并入这里，不再单独占一块）。
-  const recordsPanel = el('section', 'insights-section');
-  recordsPanel.id = 'insights-panel-records';
-  const recordsWrap = el('div', 'insights-records');
-  recordsWrap.id = 'insights-records-list';
-  const recordsNote = el('div', 'note insights-note');
-  recordsNote.id = 'insights-records-note';
+  const recordsPanel = el('section', 'growth-section');
+  recordsPanel.id = 'growth-panel-records';
+  const recordsWrap = el('div', 'growth-records');
+  recordsWrap.id = 'growth-records-list';
+  const recordsNote = el('div', 'note growth-note');
+  recordsNote.id = 'growth-records-note';
   recordsWrap.append(recordsNote);
   recordsPanel.append(recordsWrap);
 
-  // 长期进步面板：趋势与维度均分。
-  const progressPanel = el('section', 'insights-section');
-  progressPanel.id = 'insights-panel-progress';
-  const progressBody = el('div', 'insights-progress-body');
-  progressBody.id = 'insights-progress-body';
+  // 练习趋势面板：趋势与维度均分。
+  const progressPanel = el('section', 'growth-section');
+  progressPanel.id = 'growth-panel-progress';
+  const progressBody = el('div', 'growth-progress-body');
+  progressBody.id = 'growth-progress-body';
   const learning = el('div', 'entry-section');
-  learning.id = 'insights-learning-summary';
+  learning.id = 'growth-learning-summary';
   progressPanel.append(learning, progressBody);
 
-  const learningSection = el('section', 'insights-section');
-  learningSection.id = 'insights-panel-learning';
+  const learningSection = el('section', 'growth-section');
+  learningSection.id = 'growth-panel-learning';
   learningSection.append(learningPanel());
   host.append(head, learningSection, assessmentPanel, recordsPanel, progressPanel);
 
   mountAssessment();
   refreshLearningSummary();
   applyActiveTab();
-  void refreshInsightsAll();
+  void refreshGrowthAll();
 }
 
 /** 把 Tab 高亮与面板显隐对齐到当前 activeTab。 */
 function applyActiveTab(): void {
   for (const def of TAB_DEFS) {
-    const panel = byId(`insights-panel-${def.id}`);
-    const tab = byId(`insights-tab-${def.id}`);
+    const panel = byId(`growth-panel-${def.id}`);
+    const tab = byId(`growth-tab-${def.id}`);
     if (!panel || !tab) continue;
     const on = def.id === activeTab;
     panel.classList.toggle('hidden', !on);
@@ -181,12 +170,12 @@ function applyActiveTab(): void {
  * 都原样保留，切回来还是离开时的样子。容器滚回顶部，避免上一屏的滚动位置
  * 把新面板的开头顶出视野。
  */
-export function switchInsightsTab(tab: InsightsTab): void {
+export function switchGrowthTab(tab: GrowthTab): void {
   activeTab = tab;
-  if (tab === 'learning') byId('insights-panel-learning').replaceChildren(learningPanel());
+  if (tab === 'learning') byId('growth-panel-learning').replaceChildren(learningPanel());
   refreshLearningSummary();
   applyActiveTab();
-  byId('insights').scrollTo({ top: 0 });
+  byId('growth').scrollTo({ top: 0 });
 }
 
 // ---------------------------------------------------------------------------
@@ -202,11 +191,11 @@ let recordLimit = 20;
  * 分数放在这里而不是聊天窗口，是因为两者的阅读目的不同：回看对话时想知道
  * 「当时聊了什么」，看成绩时想知道「这句差在哪、该怎么说」。混在一起两边都别扭。
  */
-async function refreshInsightsRecords(
+async function refreshGrowthRecords(
   pending: Promise<ProgressOverview | null>,
 ): Promise<void> {
-  const list = byId('insights-records-list');
-  const note = byId('insights-records-note');
+  const list = byId('growth-records-list');
+  const note = byId('growth-records-note');
   if (!list || !note) return;
   // 老内容先留着：刷新是「后台换新」，不该让列表先闪成一片空白。
   const hadContent = list.childElementCount > 1;
@@ -239,12 +228,12 @@ async function refreshInsightsRecords(
       fragment.append('score' in row ? recordRow(row.score) : articleRow(row.article));
     }
     if (rows.length > recordLimit) {
-      const more = el('button', 'btn btn--ghost btn--sm insights-more', t('common.loadMore'));
+      const more = el('button', 'btn btn--ghost btn--sm growth-more', t('common.loadMore'));
       more.type = 'button';
       more.addEventListener('click', () => {
         recordLimit += 20;
         // 数据已经拿过了，加载更多只是多渲染几行，不再打一次请求。
-        void refreshInsightsRecords(Promise.resolve(store.progress));
+        void refreshGrowthRecords(Promise.resolve(store.progress));
       });
       fragment.append(more);
     }
@@ -397,10 +386,10 @@ function reportOf(score: ProgressScore): ScoreReport {
 // 长期进步
 // ---------------------------------------------------------------------------
 
-async function refreshInsightsProgress(
+async function refreshGrowthProgress(
   pending: Promise<ProgressOverview | null>,
 ): Promise<void> {
-  const body = byId('insights-progress-body');
+  const body = byId('growth-progress-body');
   // 首练闭环指标来自本机埋点，与后端数据无关：无论有没有评分记录都先画出来。
   // 每次刷新重建这一张卡，保证数字跟着最新埋点走。
   body.querySelector('.loop-metrics')?.remove();
@@ -474,7 +463,7 @@ function levelChip(current: { assessment: LevelAssessment; at: number }): HTMLEl
   }
   const open = el('button', 'progress-level-link', t('progress.levelOpen'));
   open.type = 'button';
-  open.addEventListener('click', () => switchInsightsTab('assessment'));
+  open.addEventListener('click', () => switchGrowthTab('assessment'));
   box.append(open);
   return box;
 }
@@ -717,9 +706,9 @@ function fillInput(text: string): void {
 // 对外 API：供 app.ts 调用
 // ---------------------------------------------------------------------------
 
-/** 打开洞察视图时刷新三个分节；容器的显隐由 app.ts 的 applyViewDom 统一处理。 */
-export function openInsights(): void {
-  void refreshInsightsAll();
+/** 打开成长视图时刷新四个分节；容器的显隐由 app.ts 的 applyViewDom 统一处理。 */
+export function openGrowth(): void {
+  void refreshGrowthAll();
 }
 
 /**
@@ -730,8 +719,8 @@ export function openInsights(): void {
  */
 let refreshPromise: Promise<void> = Promise.resolve();
 
-/** 刷新洞察页三个模块的数据。评分与进步读同一份汇总，评估单独走模型。 */
-export function refreshInsightsAll(): Promise<void> {
+/** 刷新成长页四个模块的数据。评分与进步读同一份汇总，评估单独走模型。 */
+export function refreshGrowthAll(): Promise<void> {
   // 记录与进步读的是同一份数据：只请求一次，两处共用，失败也只是两处一起报错。
   const progress: Promise<ProgressOverview | null> = api
     .progressOverview(200)
@@ -742,8 +731,8 @@ export function refreshInsightsAll(): Promise<void> {
     })
     .catch(() => null);
   refreshPromise = Promise.all([
-    refreshInsightsRecords(progress),
-    refreshInsightsProgress(progress),
+    refreshGrowthRecords(progress),
+    refreshGrowthProgress(progress),
     // 评估复用同一份汇总算素材指纹：不重复查询，也不会因为它先到/后到而算出不同的指纹。
     progress.then((overview) => refreshAssessment({ silent: true, overview })),
   ]).then(() => undefined);
@@ -751,28 +740,28 @@ export function refreshInsightsAll(): Promise<void> {
 }
 
 /**
- * 语言切换后重绘洞察页。
+ * 语言切换后重绘成长页。
  *
- * 先无条件重刷静态文案：洞察视图在切语言时通常是隐藏的，若先判可见性再返回，
+ * 先无条件重刷静态文案：成长视图在切语言时通常是隐藏的，若先判可见性再返回，
  * 标题与导航会停在旧语言，等用户切过去才看到没翻译的字。
  * 数据刷新才按可见性跳过——隐藏时没必要重新拉请求。
  */
-export function refreshInsights(): void {
-  document.querySelectorAll<HTMLElement>('#insights [data-i18n]').forEach((node) => {
+export function refreshGrowth(): void {
+  document.querySelectorAll<HTMLElement>('#growth [data-i18n]').forEach((node) => {
     const key = node.dataset.i18n;
     if (key) node.textContent = t(key);
   });
-  const nav = document.querySelector<HTMLElement>('.insights-tabs');
-  if (nav) nav.setAttribute('aria-label', t('insights.navLabel'));
+  const nav = document.querySelector<HTMLElement>('.growth-tabs');
+  if (nav) nav.setAttribute('aria-label', t('growth.navLabel'));
 
-  if (byId('view-insights').classList.contains('hidden')) return;
+  if (byId('view-growth').classList.contains('hidden')) return;
   rerenderAssessment();
-  void refreshInsightsAll();
+  void refreshGrowthAll();
 }
 
 /** 独立练习证据不混入聊天均分，切页时重新读取，避免显示旧计数。 */
 function refreshLearningSummary(): void {
-  const host = document.getElementById('insights-learning-summary');
+  const host = document.getElementById('growth-learning-summary');
   if (!host) return;
   host.replaceChildren(el('h3', '', t('insights.learningEvidence.title')));
   void (async () => {

@@ -74,7 +74,7 @@ expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品�
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
 // 品牌手册与安装提示
-expectIncludes('brand/BRAND.md', '品牌手册 v6', '品牌手册版本');
+expectIncludes('brand/BRAND.md', '品牌手册 v7', '品牌手册版本');
 expectIncludes('src-tauri/Info.macos.plist', 'Bantora uses the microphone', 'macOS 麦克风说明');
 expectExcludes('.github/workflows/release.yml', '/Applications/OpenSay.app', 'Release 安装提示仍含旧包名');
 expectExcludes('.github/workflows/release.yml', '/Applications/SentenceCraft.app', 'Release 安装提示仍含 v4 包名');
@@ -89,7 +89,51 @@ for (const lockup of ['brand/bantora-lockup.svg', 'brand/bantora-lockup-dark.svg
   }
 }
 
-// 轻条纹三档规格：完整版 3 条、紧凑版 / 超小版 2 条
+// 茶话泡（v7 品牌符号）：形状与资产都必须对得上
+const MARK = 'brand/bantora-mark.svg';
+expectIncludes(MARK, '茶话泡', '茶话泡符号标题');
+// 符号本体：身体 + 尾巴两条路径，条杠是圆角矩形
+if ((read(MARK).match(/<path /g) ?? []).length !== 2) {
+  failures.push(`${MARK}：茶话泡必须是「身体 + 尾巴」两条路径`);
+}
+if ((read(MARK).match(/<rect /g) ?? []).length !== 3) failures.push(`${MARK}：完整版必须是 3 条杠`);
+if (/Gradient|gradient/.test(read(MARK))) failures.push(`${MARK}：符号里出现了渐变（红线 05）`);
+if (/stroke="/.test(read(MARK))) failures.push(`${MARK}：符号里出现了描边（红线 02）`);
+
+for (const mark of ['brand/bantora-mark-compact.svg', 'brand/bantora-mark-mini.svg']) {
+  const rects = (read(mark).match(/<rect /g) ?? []).length;
+  if (mark.includes('compact') && rects !== 2) failures.push(`${mark}：紧凑版必须是 2 条杠`);
+  if (mark.includes('mini') && rects !== 1) failures.push(`${mark}：超小版必须是 1 条杠`);
+}
+
+// 单色版必须真镂空（mask），不能只是涂成另一种颜色
+for (const mono of ['brand/bantora-mark-mono-black.svg', 'brand/bantora-mark-mono-white.svg', 'brand/bantora-mark-mono-gray.svg']) {
+  if (!read(mono).includes('<mask')) failures.push(`${mono}：单色版必须用 mask 真镂空`);
+}
+
+// 应用图标：底板允许渐变与投影，但必须有气泡与三色条杠
+const APPICON = 'brand/bantora-appicon.svg';
+const appicon = read(APPICON);
+if (!/linearGradient/.test(appicon)) failures.push(`${APPICON}：应用图标底板应有品牌渐变`);
+if ((appicon.match(/<rect x="34/g) ?? []).length < 3) failures.push(`${APPICON}：应用图标应有 3 条条杠`);
+
+// 界面内联版本与 SVG 资产的几何必须一致（同一套模数，不能各画各的）
+const inline = read('frontend/src/ui/brand-mark.ts');
+if (!inline.includes('export function brandMark')) {
+  failures.push('frontend/src/ui/brand-mark.ts：缺少 brandMark()（茶话泡符号）');
+}
+const bodyMatch = read(MARK).match(/<path d="(M 44[^"]+)"/);
+if (!bodyMatch) {
+  failures.push(`${MARK}：找不到气泡身体路径`);
+} else {
+  // 资产里是带小数位的路径，内联版去掉了小数；按去零后的字符串比对
+  const normalized = bodyMatch[1].replace(/(\d+)\.\d+/g, '$1');
+  if (!inline.includes(normalized)) {
+    failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/bantora-mark.svg 不一致（几何只有一处权威）');
+  }
+}
+
+// 轻条纹零件系统仍在（打字节奏 / 进度 / 里程碑）
 expectIncludes('brand/bantora-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
 for (const mark of ['brand/bantora-bars-full.svg', 'brand/bantora-bars-full-dark.svg']) {
   const svg = read(mark);
@@ -105,9 +149,21 @@ for (const mark of ['brand/bantora-bars-compact.svg', 'brand/bantora-bars-mini.s
 expectIncludes('frontend/src/styles/tokens.css', '--brand-talk: #0f62fe', '聊条主色');
 expectIncludes('frontend/src/styles/tokens.css', '--brand-learn: #4c8dff', '学条天蓝');
 expectIncludes('frontend/src/styles/tokens.css', '--brand-grow: #f28c5a', '进条暖橙');
+// 茶话泡的界面内取色令牌
+expectIncludes('frontend/src/styles/tokens.css', '--brand-mark:', '茶话泡气泡色令牌');
+expectIncludes('frontend/src/styles/tokens.css', '--brand-mark-bar:', '茶话泡条杠负形色令牌');
 
 // 标识与图标资产
 for (const asset of [
+  'brand/bantora-mark.svg',
+  'brand/bantora-mark-dark.svg',
+  'brand/bantora-mark-compact.svg',
+  'brand/bantora-mark-compact-dark.svg',
+  'brand/bantora-mark-mini.svg',
+  'brand/bantora-mark-mini-dark.svg',
+  'brand/bantora-mark-mono-black.svg',
+  'brand/bantora-mark-mono-white.svg',
+  'brand/bantora-mark-mono-gray.svg',
   'brand/bantora-bars-full.svg',
   'brand/bantora-bars-full-dark.svg',
   'brand/bantora-bars-full-solid.svg',
@@ -130,4 +186,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log('品牌巡检通过：Bantora 轻条纹 在窗口、界面、场景表、字标、图标与安装提示中一致。');
+console.log('品牌巡检通过：Bantora 茶话泡 在窗口、界面、场景表、字标、图标与安装提示中一致。');

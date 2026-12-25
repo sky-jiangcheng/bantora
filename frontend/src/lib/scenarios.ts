@@ -590,6 +590,48 @@ export function scenariosUpTo(maxOpenness: Openness): Scenario[] {
   return SCENARIOS.filter((s) => s.openness <= maxOpenness);
 }
 
+/** 开放度分组：选择器按「照着说 / 短答 / 自由展开」分档展示。 */
+export interface OpennessGroup {
+  openness: Openness;
+  items: Scenario[];
+}
+
+/**
+ * 把场景按开放度分档，档位从低到高。
+ *
+ * 开放度在这里只是**建议**不是门槛：用户始终可以手动挑更自由的任务
+ * （见 {@link suggestedOpenness} 的说明），所以这里只分组，不裁剪也不禁用。
+ * 真要按进度锁住任务，就得先有后端的判定口径——前端不自己发明。
+ */
+export function groupByOpenness(
+  scenarios: readonly Scenario[] = SCENARIOS,
+): OpennessGroup[] {
+  const groups: OpennessGroup[] = [];
+  for (const openness of [1, 2, 3] as const) {
+    const items = scenarios.filter((s) => s.openness === openness);
+    if (items.length > 0) groups.push({ openness, items });
+  }
+  return groups;
+}
+
+/**
+ * 从会话话题反查它是不是从某个情境开出来的。
+ *
+ * 情境会话的话题是「语境种子 — 任务正文」（见 {@link scenarioPrompt}），
+ * 种子在所有目标语言里唯一，所以拿话题开头那一截就能认回来：
+ * 从侧栏重新打开一段情境会话时，情境条仍能写对场景名，
+ * 而不是退化成「上一段随机的话题」。
+ *
+ * 认不出来就返回 undefined：用户自己写的话题不是情境，不硬套。
+ */
+export function scenarioByTopic(topic: string): Scenario | undefined {
+  const head = topic.split('—')[0]?.trim().toLowerCase();
+  if (!head) return undefined;
+  return SCENARIOS.find((s) =>
+    Object.values(s.text).some((txt) => txt.seed.trim().toLowerCase() === head),
+  );
+}
+
 /**
  * 把场景语境与任务拼成要填进输入框的开场话。
  * 语境用与任务同一门目标语言（喂给模型），用户看到的是一句带场景的任务，

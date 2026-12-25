@@ -1,8 +1,8 @@
-# Bantora 伴叨 · 品牌手册 v6
+# Bantora 伴叨 · 品牌手册 v7
 
 > 一句话：**办公室里的英语搭子 —— 每天去茶水间叨五分钟，把闲聊练成底气。**
 >
-> **v6（2026-12-25）标识换向「轻条纹 Ease Bars」**：名称、叙事、场景体系沿用 v5，视觉符号从「B 双气泡 + 森林绿」换成 **三条圆头杠（蓝 → 天蓝 → 暖橙）＋ 蓝底反白应用图标**，配色改为 **信心蓝 / 天蓝 / 暖橙 / 银灰 / 墨黑**。依据是同日定稿的《Bantora 轻条纹品牌视觉规范（终稿 · 方向 C）》。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
+> **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
 > **技术标识不随品牌改名**：bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`、crate 名 `opensay-*` 一律保留。它们属于实现层，不属于展示层。仓库与本地工作目录已随品牌迁移（2026-12-25 用户决定）：GitHub 仓库为 `sky-jiangcheng/bantora`（旧地址 `sky-jiangcheng/opensay` 自动重定向），本地目录 `bantora`。
 
@@ -14,7 +14,8 @@
 | v3（2026-12-24） | OpenSay | 批改橙 + 暖纸，批改痕符号 | 写一句、改一句 |
 | v4（2026-12-24） | SentenceCraft / 磨句 | 同上，字标换名 | 英文表达练习（打字） |
 | v5（2026-12-25） | Bantora / 伴叨 | 森林绿 → 天青蓝，B 双气泡 | 茶水间职场闲聊（首次换名） |
-| **v6（2026-12-25）** | **Bantora / 伴叨** | **轻条纹 Ease Bars（三条圆头杠）+ 蓝底反白图标** | **茶水间职场闲聊（标识换向）** |
+| v6（2026-12-25） | Bantora / 伴叨 | 轻条纹 Ease Bars（三条圆头杠）+ 蓝底反白图标 | 茶水间职场闲聊（标识换向） |
+| **v7（2026-12-25）** | **Bantora / 伴叨** | **茶话泡 Bubble Bars（气泡 + 三条打字杠）+ 渐变底板应用图标** | **茶水间职场闲聊（标识再换向）** |
 
 v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/sentencraft-lockup*.svg`、`brand/v3-concepts/`，按历史理解，不再作为现行口径。
 
@@ -120,6 +121,8 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 只服务标识与应用图标：浅色版 `#0F62FE / #4C8DFF / #F28C5A`；深色专用 `#4589FF / #6EA6FF / #FFA06B`；蓝底反白 `#FFFFFF / #BFD6FF / #FFC9AD`；单色版纯黑 `#17181C`、纯白、三档灰（`#17181C / #55565C / #AEAEB2`）。
 
+**茶话泡（v7 符号）自身两色**：气泡底 + 条杠负形，成对出现——浅底版 `#0F62FE` 气泡 + `#FFFFFF` 条杠；深底版 `#4589FF` 气泡 + `#0B1220` 条杠（界面内由 `--brand-mark` / `--brand-mark-bar` 两个 CSS 变量承载，深浅主题自动跟随）。**应用图标底板**另有一组渐变与暖光，见 §7.4；底板不属于符号，符号永远纯色。
+
 ## 6. 字体
 
 - 拉丁字标：**手绘圆头几何无衬线**（全小写 `bantora`，13 单位等线，端点与条纹同为圆头——图形与文字同血脉）。资产里已全部转曲，构建期不需要字体文件，也就没有授权问题。
@@ -127,64 +130,77 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 - UI 正文：系统字体栈（PingFang SC / SF Pro / Segoe UI）不变——界面要快、要稳。
 - 分数 / 数字：等宽字体（JetBrains Mono / SF Mono），保留「测量感」。
 
-## 7. 标识：轻条纹 Ease Bars
+## 7. 标识：茶话泡 Bubble Bars
 
 ### 7.1 概念
 
-**三条圆头杠 = 聊 Talk · 学 Learn · 进 Grow。** 由粗到细、由长到短、左对齐，同时读作「打字中的对话节奏」「学习进度条」「声波」；深→浅的推进感就是「从开口聊到有底气」的成长叙事。它是模数系统而非单个 logo：
+**一个正在说话的对话气泡，里面是三条正在打字的 Ease Bars。**
+
+v6 的轻条纹极简、克制，但三条孤零零的横杠在任何图标集里都只是「菜单 / 加载中」的通用符号——没有故事、没有钩子，用户记不住。v7 给这三条杠一个**载体**：对话气泡就是「说话这件事本身」，三色条杠于是从装饰变成「他正在回你一句」。气泡左下那个向下扫出的软尾巴是整枚标识唯一的记忆点，也是它在 16px 仍然认得出来的原因。
+
+轻条纹 Ease Bars **不删除**：它降级为**模块化零件系统**，负责打字指示、进度条、等级里程碑；凡是需要「Bantora 的脸」的地方，一律用茶话泡。
 
 | 规格 | 构成 | 使用尺寸 | 场景 |
 |---|---|---|---|
-| 完整版 Full | 3 条（蓝→天蓝→橙），条宽 18/15/12，条长 76/56/38，间距 24（128 视框） | ≥48px | 启动页、商店图标、印刷物料、首屏 |
-| 紧凑版 Compact | 2 条（蓝→天蓝），条宽 22/18，条长 76/50 | 20–48px | 窗口标题栏、favicon(32)、名片 |
-| 超小版 Mini | 2 条加粗，条宽 24/20，条长 76/46 | <20px | 托盘、通知、行内、列表头像 |
+| 完整版 Full | 气泡 + 3 条杠（条宽 12/10/8，条长 60/43/26） | ≥48px | 首屏、字标、应用图标、印刷物料 |
+| 紧凑版 Compact | 气泡 + 2 条杠（条宽 13/11，条长 54/38） | 20–48px | 窗口标题栏、favicon(32)、名片 |
+| 超小版 Mini | 气泡 + 1 条杠（条宽 14，条长 46） | <20px | 托盘、通知、行内、列表头像 |
 
-**模数宪法**：首条线宽的一半 = 圆头半径 R；条纹间距恒 = 1.33 × 首条线宽；三色顺序永不调换（蓝在最上）；深浅双版各自调校，禁止简单反色；最小安全留白 = 1 × 首条线宽。**≥48px 必须三色齐上，20–48px 换紧凑版，<20px 换超小版**——不许把完整版硬缩到 24px 以下。
+**几何模数（128 视框）**：
 
-### 7.2 八条红线
+- 气泡身体：x 16→116、y 16→92；顶部 / 右侧圆角 28，左下角 6（尾巴从那儿长出来）。
+- 尾巴：外缘与身体左缘**齐平**（x = 16），向左下扫出，尖端圆润，落在 (12, 108)。**外缘不得内缩**——内缩会在身体与尾巴之间留一个凹口，缩到 32px 就成了脏边。
+- 条杠：左对齐 x = 34，条宽 12/10/8，条长 60/43/26，圆头；条距恒 24 / 23。
+- 紧凑版：x = 34，条宽 13/11，条长 54/38。超小版：条宽 14，条长 46。
+- **≥48px 必须三色齐上，20–48px 换紧凑版，<20px 换超小版**——不许把完整版硬缩到 24px 以下。
 
-1. 不旋转（恒水平左对齐）；2. 不描边 / 不投影；3. 不加条、不换序（永远 3 条，蓝→天蓝→橙）；4. 不等长等粗；5. 不渐变（三色各自纯色）；6. 不拉伸变形（圆头端点不可压扁）；7. 不自创浅色（只取 §5.1 色表）；8. 不拿暖橙做主底。
+### 7.2 八条红线（v7 修订）
 
-一句话：**「水平、纯色、三条、渐进、左对齐」**。
+1. 不旋转（条杠恒水平左对齐）；2. **符号本体**不描边 / 不投影（应用图标底板除外，见 §7.4）；3. 不加条、不换序；4. 不等长等粗；5. **符号内**三色各自纯色、禁止渐变（应用图标底板除外）；6. 不拉伸变形（圆头端点不可压扁）；7. 不自创浅色（只取 §5.1 色表）；8. 不拿暖橙做主底。
+
+一句话：**「水平、纯色、三条、渐进、左对齐；再加一个正在说话的气泡」**。
 
 ### 7.3 资产与生成
 
 | 资产 | 文件 |
 |---|---|
-| 完整版 | `brand/bantora-bars-full.svg`（浅色）/ `-dark.svg` / `-solid.svg` |
-| 紧凑版 / 超小版 | `brand/bantora-bars-compact.svg`、`-compact-dark.svg`、`bantora-bars-mini.svg`、`-mini-dark.svg` |
-| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/bantora-bars-mono-black.svg`、`-white.svg`、`-gray.svg` |
+| 符号 · 浅底版 | `brand/bantora-mark.svg`（信心蓝气泡 + 白色条杠） |
+| 符号 · 深底版 | `brand/bantora-mark-dark.svg`（天蓝气泡 + 墨色条杠） |
+| 紧凑版 / 超小版 | `brand/bantora-mark-compact.svg`、`-compact-dark.svg`、`bantora-mark-mini.svg`、`-mini-dark.svg` |
+| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/bantora-mark-mono-black.svg`、`-white.svg`、`-gray.svg`（mask 真镂空，可叠任意底） |
 | 横排字标（正式场合） | `brand/bantora-lockup.svg`、`bantora-lockup-dark.svg` |
 | 竖排字标（社媒 / 周边 / 贴纸） | `brand/bantora-lockup-stacked.svg`、`-stacked-dark.svg` |
-| 应用图标源 | `brand/bantora-appicon.svg` → `bantora-appicon-source.png`（1024 满幅蓝底反白，无自带圆角） |
-| favicon | `frontend/public/favicon.svg`（32px 档用紧凑版两条杠） |
+| 应用图标源 | `brand/bantora-appicon.svg` → `bantora-appicon-source.png`（1024 满幅，无自带圆角） |
+| favicon | `frontend/public/favicon.svg`（32px 档用紧凑版） |
+| **零件系统（v6 遗存）** | `brand/bantora-bars-*.svg`：打字指示 / 进度 / 里程碑，不承担品牌识别 |
 
-生成脚本：[`scripts/render-bars.py`](../scripts/render-bars.py)（几何 + 中文字形转曲，依赖 fontTools / brotli 的 venv 与 Noto Sans SC 子集）。
+生成脚本：[`scripts/render-bubble.py`](../scripts/render-bubble.py)（几何的唯一权威来源；界面内联版本在 `frontend/src/ui/brand-mark.ts`，两者必须逐值一致，`scripts/check-brand.mjs` 会校验）。
 
 ```bash
-/tmp/brandenv/bin/python scripts/render-bars.py
-sips -s format png -z 1024 1024 brand/bantora-appicon.svg --out brand/bantora-appicon-source.png
-sips -s format png -z 32 32 frontend/public/favicon.svg --out frontend/public/favicon.png
+python3 scripts/render-bubble.py
 PYTHON=/path/to/python3 node scripts/render-brand.mjs
 PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 ```
 
-字标组合规则：符号与字标间距 = 2 × 首条线宽；`伴叨` 字高 ≈ 字标 x-height × 1.2，永不单独与符号组合（单语言场合只出纯 `bantora` 或纯 `伴叨`）。标题栏只允许紧凑版两条杠 + 小写 `bantora`，不放中文与竖线。
+字标组合规则：符号与字标间距 = 2 × 首条线宽；`伴叨` 字高 ≈ 字标 x-height × 1.2，永不单独与符号组合（单语言场合只出纯 `bantora` 或纯 `伴叨`）。标题栏只允许紧凑版 + 小写 `bantora`，不放中文与竖线。
 
 ### 7.4 应用图标
 
-- macOS 用 squircle（约 22.4% 圆角）+ **蓝底反白**：#0F62FE 满幅底板 + 白色 / 浅天蓝 / 浅橙三条杠；Windows 备圆形版。
-- 16px 托盘档减为两条并加粗（见 Mini）。
-- 平台变体由 `scripts/render-brand.mjs` 出（Windows / Linux / Android / iOS / `.ico`，iOS 必须无 alpha），macOS 分层图标由 `scripts/build-appicon.mjs` 用 `actool` 编 `Assets.car` + `AppIcon.icns`。
+- **满幅底板 + 白色气泡 + 三色条杠**。底板是 135° 品牌渐变（`#4A93FF → #1467FE → #0C50D6`），右下角一抹极淡暖橙（`#FFB27F` 24%）——「茶水间的暖意」，不破主色、不抢形状。
+- 气泡有柔和投影（dy 18 / σ 26 / `#06245C` 30%），从底板上浮起来；这是**唯一**允许在图标里出现的投影。
+- 条杠用**三色职务原色**（`#0F62FE` / `#4C8DFF` / `#F28C5A`）。最下面那条暖橙是全图标唯一的暖点，也是记忆点。
+- 满幅无内边距：圆角由系统遮罩生成；iOS 必须无 alpha（App Store 拒收带 alpha 的营销图）。
+- 平台变体由 `scripts/render-brand.mjs` 出（Windows / Linux / Android / iOS / `.ico`），macOS 分层图标由 `scripts/build-appicon.mjs` 用 `actool` 编 `Assets.car` + `AppIcon.icns`。
 
 ### 7.5 标识分层：品牌符号 vs 应用内角色
 
 | 载体 | 用什么 | 原因 |
 |---|---|---|
-| 应用图标 / Dock / 商店 / README / 官网 | **轻条纹标识** | 品牌识别第一层，几何、可缩、可单色 |
-| 应用内大插画（≥64px） | 茶水间同事插画（家族资产） | 界面里说话的是「人」，需要温度 |
-| 应用内小头像（32–34px） | 同事简化头像 | 小尺寸缩插画只会糊 |
-| 首屏品牌位 | 完整版三条杠（46px，CSS 变量取色） | 首屏是品牌落地最贵的一屏 |
+| 应用图标 / Dock / 商店 / README / 官网 | **茶话泡标识** | 品牌识别第一层，几何、可缩、可单色 |
+| 界面内品牌位 | **茶话泡**（`--brand-mark` / `--brand-mark-bar` 取色，深浅自动跟随） | 与图标同一枚符号 |
+| 应用内角色头像（24–96px） | **角色徽章**（SVG 圆形徽章 + 角色专属色 + 浅色剪影 + 一个识别特征件） | 矢量小尺寸不糊；不再出现方形白底 |
+| 应用内大插画（≥64px） | 茶水间同事插画（家族资产，**按原比例 + 圆角**显示） | 界面里说话的是「人」，需要温度；方形裁切会露出背景方块 |
+| 打字指示 / 进度 / 里程碑 | **轻条纹 Ease Bars** | 零件系统，不承担品牌识别 |
 
 角色家族（阿叩、格瑞、克莱尔、艾玛、文森、丹尼尔、小卡、妈妈、爸爸、噗噜、小译）沿用，称呼为**茶水间同事 / Bantora crew**，造型规范见 [`FAMILY.md`](FAMILY.md)。
 
@@ -234,16 +250,17 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 - [ ] 口播测试：让 3 位非英语专业朋友听写 "Bantora"
 - [ ] 品牌片 / 商店截图模板按 §7.2 字标与 §5.1 渐变重做
 
-## 11. v5 → v6 迁移记录
+## 11. v6 → v7 迁移记录
 
 | 层 | 改了什么 | 文件 |
 |---|---|---|
-| 标识 | B 双气泡 + 灯点 → 三条圆头杠；新增紧凑/超小/单色/竖排共 16 个 SVG | `brand/bantora-bars-*.svg`、`brand/bantora-lockup*.svg`、`scripts/render-bars.py` |
-| 图标 | 森林绿渐变 + 白 B → 蓝底反白条纹 | `brand/bantora-appicon.svg`、`brand/bantora-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
-| 视觉 | 森林绿 → 信心蓝 / 天蓝 / 暖橙 / 银灰 / 墨黑 | `frontend/src/styles/tokens.css`（唯一来源）、`styles.css` |
-| 页面元素 | 打字指示器改三色点（蓝→天蓝→橙）；首屏加完整版品牌符号；成长头像渐层转品牌蓝 | `frontend/src/ui/brand-mark.ts`（新增）、`ui/messages.ts`、`styles.css` |
-| 门禁 | 巡检新增条纹资产、八条红线（禁渐变）与三色令牌校验 | `scripts/check-brand.mjs` |
-
-v5 的 B 双气泡资产（`brand/bantora-mark*.svg`、`render-mark.py`、`render-lockup-v5.py`）已删除，git 历史里仍可取回。
+| 标识 | 三条孤杠 → **茶话泡**（气泡 + 三条打字杠）；新增紧凑 / 超小 / 单色（真镂空）共 11 个 SVG；字标换新符号 | `brand/bantora-mark*.svg`、`brand/bantora-lockup*.svg`、`scripts/render-bubble.py` |
+| 图标 | 蓝底反白平涂 → **满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠**，最下一条暖橙 | `brand/bantora-appicon.svg`、`brand/bantora-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
+| 零件系统 | Ease Bars 保留但**降级**为零件（打字节奏 / 进度 / 里程碑），不再承担品牌识别 | `brand/bantora-bars-*.svg`、`frontend/src/ui/brand-mark.ts` |
+| 界面 | 品牌符号位改用茶话泡（`brandMark()`），颜色走 `--brand-mark` / `--brand-mark-bar`；首屏主视觉改按原比例 + 圆角显示，不再方形裁切 | `frontend/src/ui/brand-mark.ts`、`frontend/src/ui/messages.ts`、`frontend/src/styles.css`、`frontend/src/styles/tokens.css` |
+| 角色标识 | 方形 PNG 照片 → **设计化 SVG 角色徽章**（圆形 + 专属色 + 浅色剪影 + 识别特征件） | `frontend/public/roles/*.svg`、`frontend/src/mascots.ts`、`frontend/src/ui/roles.ts`、`brand/FAMILY.md` |
+| 门禁 | 巡检新增茶话泡资产、符号与界面内联几何一致性、渐变红线（仅底板允许）校验 | `scripts/check-brand.mjs` |
 
 **没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`。
+
+**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/bantora-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。

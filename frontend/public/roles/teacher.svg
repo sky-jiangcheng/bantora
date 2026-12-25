@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="role-badge">
+  <!-- 格瑞 Grey：严格批改老师。天蓝底 + 灰白短发 + 方框眼镜。 -->
+  <circle cx="32" cy="32" r="32" fill="#4C8DFF" />
+  <g fill="#FFFFFF">
+    <rect x="27.5" y="30" width="9" height="12" />
+    <path d="M15 54C13.5 51 13 49 13 47C13 44 16 42.2 20.5 41.2L26.5 40.6H37.5L43.5 41.2C48 42.2 51 44 51 47C51 49 50.5 51 49 54Z" />
+    <ellipse cx="32" cy="23" rx="11" ry="12" />
+  </g>
+  <g fill="#1E5FCB">
+    <path d="M21.5 26C19.5 17 24 10.5 32 10.5C40 10.5 44.5 17 42.5 26L42.5 21C39 18.5 35.5 18 32 18C28.5 18 25 18.5 21.5 21Z" />
+    <path fill-rule="evenodd" d="M21.5 18.5H29.5V26.5H21.5ZM23.5 20.5H27.5V24.5H23.5Z" />
+    <path fill-rule="evenodd" d="M34.5 18.5H42.5V26.5H34.5ZM36.5 20.5H40.5V24.5H36.5Z" />
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="26" cy="22.5" r="2.7" />
+    <circle cx="38" cy="22.5" r="2.7" />
+  </g>
+  <g fill="#1E5FCB">
+    <circle cx="26" cy="22.5" r="2.1" />
+    <circle cx="38" cy="22.5" r="2.1" />
+  </g>
+</svg>

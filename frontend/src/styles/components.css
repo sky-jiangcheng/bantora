@@ -249,30 +249,60 @@
   gap: var(--sp-5);
 }
 
-/* ============ 侧边导航 ============ */
+/* ============ 导航（rail）============
+   一级导航（练习 / 复盘 / 成长 / 设置）、成长页子页、设置页内轨
+   三处导航共用这一套：同一个产品里只有一种「一组里只亮一个」的长相，
+   用户不用每处重新学一遍。 */
 
-.rail-title {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding: var(--sp-2) var(--sp-3) var(--sp-3);
+.rail {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-control);
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-md);
+}
+
+/* 横向：一行分段控件（顶栏一级导航、成长页子页）。 */
+.rail--horizontal {
+  flex-direction: row;
+  align-items: center;
+  flex: none;
+}
+
+/* 纵向：一列分区轨（设置页内轨）。它靠左边缘分栏，不套分段控件的外框。 */
+.rail--vertical {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-1);
+  padding: var(--sp-2);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
 }
 
 .rail-item {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  width: 100%;
-  padding: var(--sp-3);
-  border-radius: var(--r-sm);
-  font-size: var(--fs-base);
+  gap: var(--sp-2);
+  min-height: 28px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-md);
   color: var(--text-base);
-  text-align: left;
+  white-space: nowrap;
   transition:
     background-color var(--dur-1) var(--ease),
     color var(--dur-1) var(--ease);
+}
+
+.rail--vertical .rail-item {
+  width: 100%;
+  min-height: 32px;
+  padding: var(--sp-2) var(--sp-3);
+  font-size: var(--fs-base);
+  text-align: left;
+  white-space: normal;
 }
 
 .rail-item:hover {
@@ -280,17 +310,23 @@
   color: var(--text-strong);
 }
 
-/* 选中态只用一条左竖条 + 字重，不再铺一层底色：
-   设置页里已经有一圈面板边框，再给导航加一块橙底就抢了内容。 */
 .rail-item.active {
-  background: var(--surface-hover);
+  background: var(--surface-panel);
   color: var(--text-strong);
   font-weight: 600;
+  box-shadow: var(--shadow-soft);
+}
+
+/* 纵向轨的选中态只用一条左竖条 + 字重：设置页内容区已有一圈边界，
+   再给导航加一块底色就抢了内容。 */
+.rail--vertical .rail-item.active {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .rail-item .ui-icon {
   flex: none;
+  width: 15px;
+  height: 15px;
   opacity: 0.85;
 }
 

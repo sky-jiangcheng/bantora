@@ -15,7 +15,6 @@ import { showToast } from './ui/toast';
 import {
   applyInputLang,
   applyMode,
-  applyPracticeTab,
   applyTheme,
   applyViewDom,
   bindAutoCollapse,
@@ -31,9 +30,12 @@ import {
   renderHeader,
   renderModel,
   setCollapsed,
+  setContextDetailOpen,
+  setDrawerOpen,
   setSideWidth,
   setTheme,
   setToolsOpen,
+  toggleDrawer,
   updateSendState,
 } from './ui/shell';
 import { reviewArticle } from './ui/article';
@@ -41,19 +43,20 @@ import { errorMessage, refreshWritingActions, showWelcome, system, TEMPLATES } f
 import { renderTimeline } from './ui/timeline';
 import {
   ACTIVE_KEY,
+  bindSessionFilterMenu,
   loadSortMode,
   openSession,
   refreshSessions,
   renderSessions,
-  SORT_KEY,
 } from './ui/sessions';
 import { newSession, send, startWritingSession } from './ui/coach';
+import { mountScenarioSwitch, renderScenarioPicker } from './ui/scenario-switch';
 import {
-  mountInsights,
-  openInsights,
-  refreshInsights,
-  switchInsightsTab,
-} from './ui/insights';
+  mountGrowth,
+  openGrowth,
+  refreshGrowth,
+  switchGrowthTab,
+} from './ui/growth';
 import {
   closeSettings,
   leaveSettings,
@@ -85,14 +88,15 @@ import { setFeedbackHooks } from './ui/messages';
 // --- 视图切换 ---------------------------------------------------------------
 
 /**
- * 一级视图互斥切换：练习 / 洞察 / 设置。
+ * 一级视图互斥切换：练习 / 复盘 / 成长 / 设置。
  *
- * 三个视图共用顶栏的导航与状态；切走时各自隐藏自己的容器与输入区，
+ * 四个视图共用顶栏的导航与状态；切走时各自隐藏自己的容器与输入区，
  * 导航 tab 的 active 态在 shell 的 applyViewDom 里统一维护，避免散落各处。
  */
 function switchView(next: View): void {
   applyViewDom(next);
-  if (next === 'insights') void openInsights();
+  if (next === 'growth') void openGrowth();
+  if (next === 'review') renderTimeline();
 }
 
 /**
@@ -127,15 +131,17 @@ async function switchMode(next: Mode): Promise<void> {
 }
 
 function showTemplates(): void {
-  const bar = byId('goal-bar');
-  const existing = document.querySelector('.template-row');
+  const host = byId('template-host');
+  if (!host) return;
+  const existing = host.querySelector('.template-row');
   if (existing) {
     existing.remove();
     return;
   }
-  const row = el('div', 'template-row goal-bar');
+  const row = el('div', 'template-row');
   for (const topic of TEMPLATES) {
     const chip = el('button', 'chip', topic);
+    chip.type = 'button';
     chip.addEventListener('click', () => {
       const input = byId<HTMLTextAreaElement>('input');
       input.value = topic;
@@ -144,7 +150,7 @@ function showTemplates(): void {
     });
     row.append(chip);
   }
-  bar.parentElement?.insertBefore(row, bar.nextSibling);
+  host.append(row);
 }
 
 /** 切换界面语言后立即重绘所有动态区域，无需刷新页面。 */
@@ -175,7 +181,9 @@ export function switchLang(lang: Lang): void {
   refreshRoleCard();
   refreshLangPreviewInSettings();
   refreshDictionary();
-  refreshInsights();
+  refreshGrowth();
+  // 场景选择器是动态拼的：场景名与说明都跟着界面语言走，得重画一遍。
+  renderScenarioPicker();
 
   // 欢迎页没有历史消息，可以随语言重绘；已追加的消息保持原样。
   if (document.querySelector('.welcome')) showWelcome();
@@ -229,8 +237,34 @@ function bindShellEvents(): void {
   byId('btn-dict').addEventListener('click', () => toggleDictionary());
   // 顶栏模型芯片是运行状态的一部分：点一下直达设置的「模型连接」，不用自己找路。
   byId('model-chip').addEventListener('click', () => openSettings('model'));
-  byId('btn-tools').addEventListener('click', () => {
-    setToolsOpen(!byId('composer-extra').classList.contains('open'));
+  // 批改抽屉：默认收起，顶栏这颗按钮唤出。
+  byId('btn-drawer').addEventListener('click', toggleDrawer);
+  byId('btn-close-drawer').addEventListener('click', () => setDrawerOpen(false));
+  // 「换情境」：弹出场景选择器，挑中即换掉这一轮练什么。
+  mountScenarioSwitch();
+  // 「本轮详情」：副标题与评分维度，平时不占高度。
+  byId('btn-context-detail').addEventListener('click', () => {
+    setContextDetailOpen(byId('context-detail').classList.contains('hidden'));
+  });
+
+  // 工具菜单：点开是一张弹出菜单，工具行上只留「更多」与「发送」。
+  byId('btn-tools').addEventListener('click', (event) => {
+    event.stopPropagation();
+    setToolsOpen(byId('tools-menu').classList.contains('hidden'));
+  });
+  // 点菜单外面就收起：弹出层不能靠再次点击同一颗按钮才能关掉。
+  document.addEventListener('mousedown', (event) => {
+    const menu = byId('tools-menu');
+    if (menu.classList.contains('hidden')) return;
+    if (menu.parentElement?.contains(event.target as Node)) return;
+    setToolsOpen(false);
+  });
+  // 菜单项点完即收；开关型（语音、朗读）保持开着，让用户看清当前状态。
+  byId('tools-menu').addEventListener('click', (event) => {
+    const item = (event.target as HTMLElement).closest<HTMLElement>('.tools-item');
+    if (!item) return;
+    if (item.hasAttribute('aria-pressed')) return;
+    setToolsOpen(false);
   });
   byId('btn-templates').addEventListener('click', showTemplates);
   // 作文批改：整篇打分，与逐句评分是两条链路。
@@ -256,30 +290,10 @@ function bindSessionEvents(): void {
     store.sessionLimit = 50;
     store.searchTimer = window.setTimeout(() => void refreshSessions(), 180);
   });
-  const sortSelect = byId<HTMLSelectElement>('session-sort');
-  sortSelect.addEventListener('change', () => {
-    store.sortMode =
-      sortSelect.value === 'oldest' || sortSelect.value === 'topic'
-        ? sortSelect.value
-        : 'recent';
-    localStorage.setItem(SORT_KEY, store.sortMode);
-    store.sessionLimit = 50;
-    void refreshSessions();
-  });
 
-  // 筛选与排序并排放在一个下拉组里：4 个 chip 收成 1 个 select，
-  // 侧栏不再被 7 个可交互控件占满。
-  const filterSelect = byId<HTMLSelectElement>('session-filter');
-  filterSelect.value = store.sessionFilter;
-  filterSelect.addEventListener('change', () => {
-    const value = filterSelect.value;
-    store.sessionFilter =
-      value === 'pinned' || value === 'low_score' || value === 'recent' || value === 'translate'
-        ? value
-        : 'all';
-    store.sessionLimit = 50;
-    void refreshSessions();
-  });
+  // 排序与筛选收进侧栏那颗「筛选」按钮的弹出菜单。
+  bindSessionFilterMenu();
+
   document.addEventListener('click', () => {
     document.querySelectorAll('.row-menu:not(.hidden)').forEach((n) => n.classList.add('hidden'));
     document
@@ -300,20 +314,19 @@ function bindModalEvents(): void {
 }
 
 function bindViewEvents(): void {
-  // 一级导航：练习 / 洞察 / 设置。
-  // 从设置切走时先过脏状态守卫：改了没保存就走不了，避免静默丢改动。
-  byId('tab-practice').addEventListener('click', () => {
+  // 一级导航：练习 / 复盘 / 成长 / 设置。
+  // 导航本身由 ui/nav.ts 的 rail 组件绘制，它只发一个「切到哪一级」的意图，
+  // 真正切视图的判断放在这里（设置页有未保存改动的守卫）。
+  document.addEventListener('opensay:view', (event) => {
+    const next = (event as CustomEvent<string>).detail as View;
+    if (next === 'settings') {
+      openSettings();
+      return;
+    }
+    // 从设置切走时先过脏状态守卫：改了没保存就走不了，避免静默丢改动。
     if (store.view === 'settings' && !leaveSettings()) return;
-    switchView('practice');
+    switchView(next);
   });
-  byId('tab-insights').addEventListener('click', () => {
-    if (store.view === 'settings' && !leaveSettings()) return;
-    switchView('insights');
-  });
-  byId('tab-settings').addEventListener('click', () => openSettings());
-  // 练习视图内的子分段：对话 / 轨迹。
-  byId('tab-chat').addEventListener('click', () => applyPracticeTab('chat'));
-  byId('tab-timeline').addEventListener('click', () => applyPracticeTab('timeline'));
   for (const mode of MODES) {
     byId(`mode-${mode}`).addEventListener('click', () => void switchMode(mode));
   }
@@ -407,7 +420,7 @@ async function boot(): Promise<void> {
   mountShell();
   mountSettingsPanel();
   mountDictionary();
-  mountInsights();
+  mountGrowth();
   bindSelectionLookup();
   applyI18n();
   applyTheme();
@@ -415,8 +428,6 @@ async function boot(): Promise<void> {
   setSideWidth(loadSideWidth(), false);
   bindSideResize();
   store.sortMode = loadSortMode();
-  byId<HTMLSelectElement>('session-sort').value = store.sortMode;
-  byId<HTMLSelectElement>('session-filter').value = store.sessionFilter;
   const storedSide = localStorage.getItem('opensay.sidebarCollapsed');
   // 首次启动且窗口窄：先自动折叠，但**不写回偏好**——
   // 否则「在窄窗口开一次」会把侧栏永久藏起来，之后换宽窗口也回不来。
@@ -484,11 +495,11 @@ async function boot(): Promise<void> {
       await startWritingSession('', topic);
     })();
   });
-  // 轨迹页的「看全局」：切到洞察视图并落在长期进步模块。
-  // 轨迹讲的是这一段会话，洞察讲的是全部——两者各说各的，但要能一键互通。
-  document.addEventListener('opensay:insights-progress', () => {
-    switchView('insights');
-    switchInsightsTab('progress');
+  // 复盘页的「看全局」：切到成长视图并落在练习趋势。
+  // 复盘讲的是这一段会话，成长讲的是全部——两者各说各的，但要能一键互通。
+  document.addEventListener('opensay:growth-progress', () => {
+    switchView('growth');
+    switchGrowthTab('progress');
   });
   window
     .matchMedia('(prefers-color-scheme: dark)')

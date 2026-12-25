@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="role-badge">
+  <!-- 猫同事（用户化身风格）：砖红底 + 猫脸。 -->
+  <circle cx="32" cy="32" r="32" fill="#D64545" />
+  <g fill="#FFFFFF">
+    <path d="M19.5 23L17 10L29.5 15.5Z" />
+    <path d="M44.5 23L47 10L34.5 15.5Z" />
+    <circle cx="32" cy="33" r="17" />
+  </g>
+  <g fill="#932D2D">
+    <circle cx="25.5" cy="31" r="2.6" />
+    <circle cx="38.5" cy="31" r="2.6" />
+    <path d="M29.5 36.5L34.5 36.5L32 40Z" />
+  </g>
+</svg>

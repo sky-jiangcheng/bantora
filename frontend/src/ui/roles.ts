@@ -131,7 +131,7 @@ export function currentRole(): RoleId {
 }
 
 /** 当前通关数：解锁判断的唯一口径。 */
-function currentCrowns(): number {
+export function currentCrowns(): number {
   return awardsFrom(store.progress?.scores ?? [], thresholds(store.config).confirm).crowns;
 }
 

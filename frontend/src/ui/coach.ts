@@ -12,6 +12,7 @@ import { markFirstSentence, markLine } from '../lib/telemetry';
 import { stateLabel } from '../lib/labels';
 import { isSnapshot, store } from '../state/store';
 import type { MachineSnapshot } from '../types/desktop';
+import type { RoleId } from '../types/config';
 import {
   addMessage,
   announce,
@@ -480,6 +481,7 @@ export async function newSession(): Promise<void> {
   store.chatHistory = [];
   store.articleParagraphs = [];
   store.lastAnswerRow = null;
+  store.activeScenario = null;
   localStorage.removeItem(ACTIVE_KEY);
   // 在轨迹 / 洞察页点「新对话」也要回到对话视图，欢迎页才看得见。
   showChatView();
@@ -491,6 +493,45 @@ export async function newSession(): Promise<void> {
   updateSendState();
   void refreshGradePanel();
   byId<HTMLTextAreaElement>('input').focus();
+}
+
+/**
+ * 开一段新会话：建会话 → 取快照 → 让角色先开口 → 落库。
+ *
+ * 「新建对话」与「换情境」共用这一条路径：两个入口的起始状态必须完全一致，
+ * 否则换完情境会长得跟正常开一段对话不一样，用户会以为换坏了。
+ *
+ * `role` 给了就沿用这个搭子；不给则用配置里当前选的人
+ * （后端 `role.or(config.app.role)`）。`scenarioId` 给了就记下当前情境，
+ * 情境条据此显示场景名而不是一长串任务正文。
+ */
+export async function beginCoachSession(
+  topic: string,
+  role: RoleId | null,
+  scenarioId: string | null = null,
+): Promise<void> {
+  const created = await api.startSession(topic, role, store.mode);
+  store.session = created;
+  store.lastAnswerRow = null;
+  store.activeScenario = scenarioId;
+  localStorage.setItem(ACTIVE_KEY, created.id);
+  store.snapshot = await api.snapshot();
+  // 开场白是角色自己说的话（英文），由后端生成：前端不自己拼措辞，
+  // 免得「对方一开口就是中文」，这一轮陪练等于白练。
+  const intro = await api.chatOpening(topic).catch(() => '');
+  addMessage('user', topic);
+  if (intro) {
+    addMessage('coach', intro);
+    await api.recordMessage('assistant', intro).catch(() => undefined);
+  }
+  // 给模型的上下文也必须是英文：中文种子会把模型带偏。
+  store.chatHistory = [
+    { role: 'user', content: `Topic: ${topic}` },
+    ...(intro ? [{ role: 'assistant' as const, content: intro }] : []),
+  ];
+  await refreshSessions();
+  renderHeader();
+  renderGoal();
 }
 
 export async function send(): Promise<void> {
@@ -526,27 +567,7 @@ export async function send(): Promise<void> {
     store.busy = true;
     renderHeader();
     try {
-      const created = await api.startSession(text, null, store.mode);
-      store.session = created;
-      store.lastAnswerRow = null;
-      localStorage.setItem(ACTIVE_KEY, created.id);
-      store.snapshot = await api.snapshot();
-      // 开场白是角色自己说的话（英文），由后端生成：前端不自己拼措辞，
-      // 免得「对方一开口就是中文」，这一轮陪练等于白练。
-      const intro = await api.chatOpening(text).catch(() => '');
-      addMessage('user', text);
-      if (intro) {
-        addMessage('coach', intro);
-        await api.recordMessage('assistant', intro).catch(() => undefined);
-      }
-      // 给模型的上下文也必须是英文：中文种子会把模型带偏。
-      store.chatHistory = [
-        { role: 'user', content: `Topic: ${text}` },
-        ...(intro ? [{ role: 'assistant' as const, content: intro }] : []),
-      ];
-      await refreshSessions();
-      renderHeader();
-      renderGoal();
+      await beginCoachSession(text, null);
       announce(t('chat.started', { topic: text }));
     } catch (e) {
       input.value = text;

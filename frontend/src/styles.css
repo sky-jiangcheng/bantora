@@ -569,10 +569,8 @@ button {
   position: relative;
 }
 
-/* 练习视图顶部：当前轮次上下文 + 会话内子分段。
-   话题标题已上移到窗口标题栏居中显示，这里不再重复一遍。 */
-/* 练习视图顶部：一行说完「在跟谁练」。模式、达标线、语言方向由目标栏负责，
-   这里不再复述——同一句话在一屏里出现三次，读的人只会去找差别。 */
+/* 练习视图顶部：情境条（谁在陪、这轮问什么、达标线）。
+   情境条与输入区之外的说明合并成一行，常驻高度只有一条。 */
 .practice-head {
   flex: none;
   display: flex;
@@ -583,64 +581,28 @@ button {
   background: var(--bg);
 }
 
-.practice-head .top-title {
-  flex: 1;
-  min-width: 0;
-}
-
-/* 会话内子分段：对话 / 轨迹。用比一级导航小一号的分段控件，
-   一眼分清「这一段会话内」与「全局视图」。 */
-.subtabs {
-  flex: none;
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: var(--surface-control);
-  border: 1px solid var(--line-border);
-  border-radius: var(--r-md);
-}
-
-.subtab {
-  min-height: 26px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 var(--sp-3);
-  border-radius: var(--r-xs);
-  font-size: var(--fs-md);
-  color: var(--text-base);
-  white-space: nowrap;
-  transition:
-    background-color var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease);
-}
-
-.subtab:hover {
-  color: var(--text-strong);
-}
-
-.subtab .ui-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.subtab.active {
-  background: var(--surface-panel);
-  color: var(--text-strong);
-  font-weight: 600;
-  box-shadow: var(--shadow-soft);
-}
-
-/* 洞察视图：铺满，内部内容自己滚动。 */
-.view--insights {
+/* 成长视图：铺满，内部内容自己滚动。 */
+.view--growth {
   overflow: hidden;
 }
 
-/* 设置视图：面板铺满可用高度，保留左右分栏的滚动结构。 */
+/* 复盘视图：铺满，内部内容自己滚动。 */
+.view--review {
+  overflow: hidden;
+}
+
+.review-view {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+}
+
+/* 设置视图：一级页面，占满主区——不是浮在应用背景上的模态卡片。 */
 .view--settings {
-  padding: var(--sp-4);
   overflow: hidden;
 }
 
@@ -650,23 +612,80 @@ button {
   display: flex;
 }
 
-.view--settings .panel {
-  width: 100%;
-  max-width: none;
-  max-height: none;
-  height: 100%;
+/* 设置页：标题行在页面顶部，下面是内轨 + 内容两栏，底部是保存条。 */
+.settings-page {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
 }
 
-/* 面板拿到焦点是为了让读屏落进设置区，不是「选中了这块」——
-   浏览器默认会给 tabindex="-1" 的元素画一圈蓝框，看着像报错。
-   只在键盘导航（:focus-visible）时才画，且贴在面板内侧。 */
-.view--settings .panel:focus {
-  outline: none;
+.settings-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6) var(--sp-4);
+  border-bottom: 1px solid var(--line);
 }
 
-.view--settings .panel:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -2px;
+.settings-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 650;
+}
+
+.settings-sub {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.settings-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+}
+
+/* 内轨：与顶栏一级导航、成长页子页同一套 rail 组件。 */
+.settings-split .rail--vertical {
+  border-right: 1px solid var(--line-border);
+  background: var(--surface-sunken);
+  padding: var(--sp-4) var(--sp-3);
+  overflow-y: auto;
+}
+
+.settings-content {
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--sp-6) var(--sp-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.settings-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.settings-foot-actions {
+  margin-left: auto;
+  display: flex;
+  gap: var(--sp-2);
 }
 
 /* 设置页的内容列定宽：标签—控件—说明三者的距离不该随窗口变大而拉开。 */
@@ -675,7 +694,7 @@ button {
 }
 
 /* 分组不用卡片框，改用横向分隔线：
-   面板本身已有一圈边框，再叠六张卡片框，边界比内容还抢眼。 */
+   页面本身已有一圈边界，再叠六张卡片框，边界比内容还抢眼。 */
 .settings-section .card {
   background: transparent;
   border: 0;
@@ -697,13 +716,13 @@ button {
   flex-wrap: wrap;
 }
 
-/* 顶栏三区：左（折叠 + 角色）/ 中（视图切换）/ 右（模型与状态）。
-   grid 而不是 flex：中间那列可压缩，窄窗口先挤中间，不会把右区裁掉半个芯片。 */
+/* 顶栏两区：左（一级导航）/ 右（批改抽屉 + 模型与状态）。
+   导航贴着内容区左缘，不再居中浮空——居中的那一组与左右两区都不对齐，
+   读起来像悬在半空，不知道它管的是哪一块。 */
 .topbar {
   height: 56px;
   flex: 0 0 56px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 10px;
   padding: 0 16px;
@@ -711,6 +730,7 @@ button {
   background: var(--bg);
 }
 
+/* 侧栏收起时折叠键搬到这里；展开时它不在，导航就贴着左缘。 */
 .topbar-left {
   display: flex;
   align-items: center;
@@ -718,61 +738,27 @@ button {
   min-width: 0;
 }
 
-/* 视图切换只在顶栏放一组：它紧贴内容，切到轨迹/洞察不丢话题上下文。
-   侧栏不再重复一组入口——两组 tab 同源时会让人先想「该点哪个」。 */
+.topbar-left:empty {
+  display: none;
+}
+
+/* 一级导航就在顶栏左槽，与内容区左缘对齐。
+   样式来自 components.css 的 .rail（与成长页子页、设置页内轨同一套）。 */
 .viewtabs {
-  justify-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: var(--surface-control);
-  border: 1px solid var(--line-border);
-  border-radius: var(--r-md);
-  flex-shrink: 0;
+  flex: none;
 }
 
-.viewtab {
-  min-height: 28px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 var(--sp-4);
-  border-radius: var(--r-xs);
-  font-size: var(--fs-md);
-  color: var(--text-base);
-  white-space: nowrap;
-  transition:
-    background-color var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease);
-}
+/* ---------- 情境条：角色 + 任务 + 达标线 ---------- */
 
-.viewtab:hover {
-  color: var(--text-strong);
-}
-
-.viewtab .ui-icon {
-  width: 15px;
-  height: 15px;
-}
-
-.viewtab.active {
-  background: var(--surface-panel);
-  color: var(--text-strong);
-  font-weight: 600;
-  box-shadow: var(--shadow-soft);
-}
-
-/* ---------- 顶栏：角色切换器 + 运行状态 ---------- */
-
-/* 换陪练对象是高频动作（换人 = 换语气 + 换话题），做成常驻顶栏的切换器，
-   不再只藏在欢迎页里——练到一半想换人，点一下就行。 */
-.role-switch {
+/* 换陪练对象是高频动作（换人 = 换语气 + 换话题），所以它常驻在情境条里，
+   不再只藏在欢迎页里——练到一半想换人，点一下就行。
+   类名跟着情境条一起改成 ctx-*：旧的 role-switch-* 已不再出现在 DOM 里。 */
+.ctx-role {
   position: relative;
   flex-shrink: 0;
 }
 
-.role-switch-btn {
+.ctx-role-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -790,25 +776,44 @@ button {
     border-color var(--dur-1) var(--ease);
 }
 
-.role-switch-btn:hover {
+.ctx-role-btn:hover {
   background: var(--bg-hover);
   color: var(--text);
   border-color: var(--line-strong);
 }
 
-.role-switch-art {
+/* 角色徽章：固定尺寸的圆形头像位。
+   素材换成 SVG 徽章后正好满框；尺寸必须写死——不定尺寸，256px 的原始 PNG
+   会按自然尺寸铺开，把整条情境条撑成一张大照片。 */
+.ctx-role-art {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  flex: none;
 }
 
-.role-switch-caret {
+.ctx-role-art .mascot-img,
+.ctx-role-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ctx-role-name {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.ctx-role-caret {
   display: grid;
   place-items: center;
   color: var(--text-faint);
 }
 
-.role-switch-caret .ui-icon {
+.ctx-role-caret .ui-icon {
   width: 13px;
   height: 13px;
 }
@@ -837,7 +842,7 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  justify-self: end;
+  margin-left: auto;
   min-width: 0;
 }
 
@@ -863,67 +868,63 @@ button {
    窗口一窄就正好压住输入框的字。改成输入区工具条里的一颗普通按钮，
    跟着工具组排布，永远不会盖住任何控件。 */
 
-/* ---------- 洞察视图 ---------- */
+/* ---------- 成长视图 ---------- */
 
-/* 洞察页：一个可滚动页面里的三个分节（评估 / 错题 / 进步），
-   取代原来的三个互斥 sub-tab——用户不用记「哪个在哪」，评估建议也不用再翻页签。 */
-.insights-view {
+/* 成长页：四个互斥子页（学习计划 / 能力评估 / 错题本 / 练习趋势）。
+   内容列定宽居中：原来内容只占左半屏，右侧一大片空白。 */
+.growth-view {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  max-width: 920px;
+  max-width: 880px;
   width: 100%;
   margin: 0 auto;
-  padding: 20px 24px 40px;
+  padding: 0 24px 40px;
 }
 
-/* 吸顶的页头：标题行 + 分节锚点导航。滚动时导航高亮当前分节。 */
-.insights-head {
+/* 吸顶的页头：标题 + 子页 Tab + 刷新合成一行。
+   以前标题一行、Tab 一行、刷新孤零零挂在右上角，三样东西占了三层高度。 */
+.growth-head {
   position: sticky;
   top: 0;
   z-index: 3;
-  background: var(--bg);
-  padding-bottom: 12px;
-  margin-bottom: 18px;
-}
-
-.insights-head-row {
   display: flex;
   align-items: center;
   gap: var(--sp-4);
+  background: var(--bg);
+  padding: 16px 0 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line-border);
 }
 
-.insights-title {
+.growth-title {
   margin: 0;
   font-size: var(--fs-xl);
   font-weight: 650;
   letter-spacing: 0.01em;
+  flex: none;
 }
 
-.insights-actions {
+.growth-actions {
   margin-left: auto;
   display: flex;
   gap: var(--sp-2);
+  flex: none;
 }
 
-/* 洞察页的模块 Tab：复用 .subtabs 分段控件，只在洞察页头里对齐排版。 */
-.insights-tabs {
-  margin-top: 10px;
-  align-self: flex-start;
+/* 成长页的子页 Tab：与顶栏一级导航同一套 rail 组件（样式在 components.css）。 */
+.growth-tabs {
+  flex: none;
 }
 
-.insights-tabs .subtab {
-  padding: 0 var(--sp-4);
-}
-
-/* 每个模块面板：锚点跳转的 scroll-margin 不再需要，保留出现动效。 */
-.insights-section {
+/* 每个子页面板：保留出现动效，让人看清自己到了哪里。 */
+.growth-section {
   margin-bottom: var(--sp-7);
   /* 结构性的分节出现用慢一档的动效，让人看清自己到了哪里。 */
-  animation: insights-section-in var(--dur-4) var(--ease) both;
+  animation: growth-section-in var(--dur-4) var(--ease) both;
 }
 
-@keyframes insights-section-in {
+@keyframes growth-section-in {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -934,34 +935,34 @@ button {
   }
 }
 
-.insights-section:last-child {
+.growth-section:last-child {
   margin-bottom: 0;
 }
 
-.insights-section-title {
+.growth-section-title {
   margin: 0 0 var(--sp-4);
   font-size: var(--fs-lg);
   font-weight: 650;
   letter-spacing: 0.01em;
 }
 
-.insights-mistakes {
+.growth-mistakes {
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
 }
 
-.insights-note {
+.growth-note {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 
-.insights-more {
+.growth-more {
   align-self: flex-start;
 }
 
 /* 进步数据专属容器：刷新时整体重建，不与页头交互。 */
-.insights-progress-body {
+.growth-progress-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1074,27 +1075,104 @@ button {
 }
 
 /* 侧栏会话工具：排序 + 筛选，两个下拉并排，占满一行。 */
-.side-selects {
-  display: flex;
-  gap: 6px;
-  flex: 1 1 auto;
-  min-width: 0;
+/* 排序与筛选收进一颗「筛选」按钮 + 弹出菜单：
+   两个原生下拉并排时，侧栏顶上一排六个控件，挤得跟正文抢地方。 */
+.side-filter {
+  position: relative;
+  flex: none;
 }
 
-.side-selects select {
-  flex: 1;
-  min-width: 0;
-  padding: 7px 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-panel);
+.side-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-sm);
+  background: var(--surface-panel);
   color: var(--text-dim);
   font-size: 12px;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
 }
 
-.side-selects select:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.side-filter-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  border-color: var(--line-strong);
+}
+
+.side-filter-btn .ui-icon {
+  width: 13px;
+  height: 13px;
+  opacity: 0.8;
+}
+
+.side-filter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-menu);
+}
+
+.side-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-filter-group-title {
+  padding: 2px var(--sp-2) 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.side-filter-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 28px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  color: var(--text-base);
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.side-filter-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
+.side-filter-item[aria-checked='true'] {
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+.side-filter-item[aria-checked='true']::before {
+  content: '✓';
+  color: var(--accent);
+  font-size: var(--fs-sm);
 }
 
 /* 小译气泡的「照抄」按钮：与评分卡的「照抄这句」同一语义，
@@ -2405,20 +2483,42 @@ button {
 
 .welcome {
   max-width: 660px;
-  margin: 6vh auto 0;
+  margin: 2vh auto 0;
   padding: 0 24px;
   text-align: center;
 }
 
-/* 主视觉的尺寸在 mascots.css 里（.welcome-art / .welcome-mark），这里不再写一份
-   会被覆盖掉的 64px——两份尺寸打架时，赢的是后加载的那份，输的这份成了骗人的死代码。 */
+/* 欢迎页主视觉：阿叩伏案改句，是一张 4:3 的场景插画。
+   以前它被压成 56–68px 的正方形，插画里的奶油色底在面板上露出一个方块——
+   那就是用户说的「原始的一个方形图片」。现在按原比例显示成圆角插画：
+   宽 240、高 180（4:3），圆角 18px，多语言与窄窗口再逐档收窄。
+   素材本身用 contain 贴满：换成方形 SVG 徽章也不会被裁切。 */
+.welcome .welcome-art {
+  width: 240px;
+  height: 180px;
+  margin: 0 auto 10px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface-panel);
+}
+
+/* 主视觉的尺寸在 mascots.css 里有一份默认（.welcome-art / .welcome-mark），
+   那份后加载但特异性更低，所以这里带 .welcome 前缀压得住它。 */
 
 /* 首屏品牌符号：宽度固定，高度随 viewBox 比例；不做任何滤镜与投影（红线 02）。 */
 .welcome-brand {
-  width: 46px;
+  width: 56px;
   margin: 0 auto var(--sp-3);
 }
 
+/* 品牌符号（茶话泡）：正方形 viewBox，宽度撑满外层、高度自动。 */
+.brand-mark {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* 轻条纹 Ease Bars 是模块化零件（打字节奏、进度、里程碑），不承担品牌识别。 */
 .brand-bars {
   display: block;
   width: 100%;
@@ -2493,9 +2593,10 @@ button {
    不加前缀压不过它。 */
 @media (max-height: 820px) {
   .welcome .welcome-art {
-    width: 68px;
-    height: 68px;
-    margin-bottom: 6px;
+    width: 168px;
+    height: 126px;
+    border-radius: 14px;
+    margin-bottom: 8px;
   }
 
   .welcome h2 {
@@ -2546,9 +2647,10 @@ button {
   }
 
   .welcome .welcome-art {
-    width: 36px;
-    height: 36px;
-    margin-bottom: 2px;
+    width: 120px;
+    height: 90px;
+    border-radius: 12px;
+    margin-bottom: 6px;
   }
 
   .welcome h2 {
@@ -2680,23 +2782,71 @@ button {
   border-top: 1px solid var(--line-soft);
 }
 
-.composer-extra {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  flex: 1 1 0;
-  min-width: 0;
-  /* 子按钮带 flex-shrink: 0，容器自己不换行就会把内容挤出去，
-     德语 / 西语的长文案会直接压到右侧「陪练 / 自由对话」开关上。 */
-  flex-wrap: wrap;
+/* 工具组收进一个下拉菜单：工具行上只留「更多」与「发送」。
+   以前五颗工具按钮并排，窄窗口里会折行，发送键被挤到第二行。 */
+.tools-wrap {
+  position: relative;
+  flex: none;
 }
 
-.composer-extra.open {
+.tools-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  min-width: 168px;
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-menu);
 }
 
-.composer-extra .model-chip {
-  margin-left: 0;
+.tools-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-sm);
+  color: var(--text-base);
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.tools-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
+.tools-item .ui-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  opacity: 0.85;
+}
+
+.tools-item.on {
+  color: var(--accent);
+}
+
+/* 模板话题：点一下填进输入框，位置在输入区正上方。 */
+.template-host:empty {
+  display: none;
+}
+
+.template-host {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  padding: 0 4px var(--sp-2);
 }
 
 .tools-toggle {
@@ -3082,7 +3232,7 @@ button {
  * 折叠态是一行：话题 + 时间 + 分数；展开后是完整评分卡。
  * 记录可能上百条，卡片默认不构建，点开才填（记录行里按需 append）。
  */
-.insights-records {
+.growth-records {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
@@ -3751,54 +3901,42 @@ textarea:focus-visible {
     padding: 0 7px;
   }
 
-  /* 洞察模块 Tab：窄了就横向滚动，别把标签挤到换行。 */
-  .insights-tabs {
+  /* 成长页子页 Tab：窄了就横向滚动，别把标签挤到换行。 */
+  .growth-tabs {
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .insights-tabs::-webkit-scrollbar {
+  .growth-tabs::-webkit-scrollbar {
     display: none;
   }
 
-  .insights-head-row {
-    gap: var(--sp-3);
-  }
-
-  .insights-title {
+  .growth-title {
     font-size: var(--fs-lg);
   }
 
-  /* 练习视图头部：标题让位给分段控件就行，不必各占一行——
-     换行会让「对话 / 轨迹」拉成一条整行胶囊，看着像个输入框。 */
-  .practice-head {
-    padding: 6px var(--sp-4);
-    gap: var(--sp-3);
-  }
-
-  .subtab span {
-    display: none;
-  }
-
-  .subtab {
-    padding: 0 8px;
-  }
-
-  /* 设置分栏：窄屏下左侧导航收窄，把宽度让给表单。 */
-  .panel-split {
-    grid-template-columns: 132px minmax(0, 1fr);
-  }
-
-  .panel-split-rail {
-    padding: var(--sp-3) var(--sp-2);
-  }
-
-  .rail-item {
+  /* 情境条：窄屏收紧留白，标题与动作键各留一口气。 */
+  .context-bar {
+    padding: 8px var(--sp-4);
     gap: var(--sp-2);
   }
 
-  .rail-item-label {
+  .ctx-btn {
+    padding: 0 9px;
+  }
+
+  /* 设置分栏：窄屏下左侧导航收窄，把宽度让给表单。 */
+  .settings-split {
+    grid-template-columns: 148px minmax(0, 1fr);
+  }
+
+  .settings-split .rail--vertical {
+    padding: var(--sp-3) var(--sp-2);
+  }
+
+  .rail--vertical .rail-item {
+    gap: var(--sp-2);
     font-size: var(--fs-xs);
   }
 }
@@ -3975,12 +4113,13 @@ textarea:focus-visible {
   }
 
   /* 极窄屏：设置分栏从左右改为上下——导航变成一行横向滚动，
-     表单独占宽度，避免 132px 导航把窄屏的表单挤到没法用。 */
-  .panel-split {
+     表单独占宽度，避免导航把窄屏的表单挤到没法用。 */
+  .settings-split {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .panel-split-rail {
+  .settings-split .rail--vertical {
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
@@ -3989,20 +4128,12 @@ textarea:focus-visible {
     padding: var(--sp-2) var(--sp-3);
   }
 
-  .panel-split-rail::-webkit-scrollbar {
+  .settings-split .rail--vertical::-webkit-scrollbar {
     display: none;
   }
 
-  .rail-title {
-    display: none;
-  }
-
-  .rail-item {
+  .rail--vertical .rail-item {
     flex: none;
-  }
-
-  .view--settings {
-    padding: var(--sp-2);
   }
 }
 
@@ -4463,9 +4594,10 @@ button.dict-chip:hover {
   }
 
   .welcome .welcome-art {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 4px;
+    width: 168px;
+    height: 126px;
+    border-radius: 14px;
+    margin-bottom: 8px;
   }
 
   .welcome h2 {
@@ -4512,12 +4644,12 @@ button.dict-chip:hover {
 }
 
 @container main (max-width: 460px) {
-  .role-switch-name,
-  .role-switch-caret {
+  .ctx-role-name,
+  .ctx-role-caret {
     display: none;
   }
 
-  .role-switch-btn {
+  .ctx-role-btn {
     padding: 0 6px;
   }
 }
@@ -5002,7 +5134,7 @@ button.dict-chip:hover {
 /* 欢迎页加了首练阶梯后整体变高：默认高度也收紧主视觉与段落，
    保证「阶梯 + 选人 + 话题」在输入区浮层之上完整可见。 */
 @media (max-height: 940px) {
-  .welcome .welcome-art { width: 56px; height: 56px; margin-bottom: 4px; }
+  .welcome .welcome-art { width: 200px; height: 150px; border-radius: 16px; margin-bottom: 8px; }
   .welcome h2 { margin-bottom: 4px; }
   .welcome > p { margin-bottom: 12px; }
   .welcome .welcome-pick { gap: 6px; margin-bottom: 6px; }
@@ -5141,11 +5273,10 @@ button.dict-chip:hover {
   margin-top: var(--sp-1);
 }
 
-/* ---------- 主屏三栏：情境 / 稿纸 / 批改 ---------- */
+/* ---------- 练习屏四层：情境条 / 对话流 / 输入区 / 批改抽屉 ---------- */
 
-/* 会话侧栏是「哪些练习」，这之后才是「这一次练习」：
-   左边一列放情境与稿纸，右边一列放批改。批改必须一直看得见——
-   改一句就能回头确认分数动没动，这是打字练习的核心闭环。 */
+/* 会话侧栏是「哪些练习」，这之后才是「这一次练习」。
+   稿纸独占一列；批改收进默认收起的抽屉，要看才唤出来。 */
 .practice {
   flex: 1;
   min-height: 0;
@@ -5160,93 +5291,305 @@ button.dict-chip:hover {
   flex-direction: column;
 }
 
-/* 头部不再是一行说明，而是一张「这一轮在问什么」的卡。
-   滚动区再长也不会把它带走，写着写着抬头就能看见题目。 */
-.practice-head {
+/* 情境条：这一轮在跟谁练、问什么、达标线多少——合成一行。
+   以前这里是「任务卡」一行 + 「目标行」一行，常驻占掉四分之一屏。
+   吸顶：对话滚到哪儿都看得见题目。 */
+.context-bar {
   flex: none;
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
-  align-items: flex-start;
-  gap: var(--sp-4);
-  padding: 14px 24px 0;
-  border-bottom: 0;
-  background: transparent;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 10px 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 
-.task-card {
+.ctx-role {
+  flex: none;
+}
+
+.ctx-title {
   flex: 1;
   min-width: 0;
-  padding: 10px 14px 11px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--bg-panel);
-}
-
-.task-kicker {
-  font-size: var(--fs-xs);
-  letter-spacing: 0.02em;
-  color: var(--text-faint);
-}
-
-.task-title {
-  margin: 3px 0 0;
+  margin: 0;
   font-size: var(--fs-lg);
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 达标线胶囊：一眼看见「多少分算过」。 */
+.ctx-score {
+  flex: none;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--good);
+  background: var(--good-soft);
+  border-radius: var(--r-full);
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+
+.ctx-sep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--line-border);
+}
+
+.ctx-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* 情境条上的动作键：与导航同一套控件手感（高度、圆角、悬停）。 */
+.ctx-btn {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-border);
+  background: var(--surface-panel);
+  color: var(--text-base);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
+}
+
+.ctx-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+  border-color: var(--line-strong);
+}
+
+.ctx-btn[aria-expanded='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
   color: var(--text-strong);
 }
 
-.practice-head .top-sub {
-  margin-top: 3px;
+/* 「换情境」的展开区：副标题、评分维度、已尝试次数。
+   这些话常驻会占高度，新手也不必先读一遍打分标准。 */
+.context-detail {
+  flex: none;
+  padding: 10px 24px 12px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-soft);
+  font-size: var(--fs-sm);
+  color: var(--text-read);
 }
 
-/* 目标栏从输入区搬到情境卡下面：它讲的是「这一轮按什么标准算」，
-   属于题目的一部分，不属于「怎么发出去」。 */
-.work > .goal-bar {
+/* 情境会话的任务正文：情境条只写场景名，正文收在「本轮详情」里。 */
+.ctx-task {
+  flex-basis: 100%;
+  color: var(--text-base);
+  line-height: 1.5;
+}
+
+/* ---------- 场景选择器 ---------- */
+
+/* 「换情境」的宿主：弹出层要相对它定位。 */
+.ctx-scene {
+  position: relative;
   flex: none;
-  /* 左边距 = 页面留白 + 卡片内边距：这一行读起来是卡片的脚注，不是另一块。 */
-  padding: 8px 24px 0 38px;
+}
+
+/* 只有图标的动作键（本轮详情）：与文字键同高同手感，宽度收成一格。 */
+.ctx-btn--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  padding: 0;
+}
+
+.ctx-btn--icon .ui-icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* 场景选择器：一张竖排清单，跟角色选择器同一套浮层语言。 */
+.scene-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 320px;
+  max-width: min(320px, calc(100vw - 48px));
+  padding: var(--sp-2);
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-menu);
+}
+
+.scene-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+}
+
+.scene-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scene-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) 2px;
+}
+
+.scene-group-title {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+/* 「推荐」标：按通关数推断出的建议档，只标不锁。 */
+.scene-badge {
+  font-size: var(--fs-xs);
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: var(--r-full);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.scene-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  text-align: left;
+  transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.scene-item:hover {
+  background: var(--surface-hover);
+  border-color: var(--line-border);
+}
+
+.scene-item.is-current {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.scene-item-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 任务正文按目标语言给，完整版在悬停提示里；界面上留两行，别只露半句。 */
+.scene-item-task {
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+  color: var(--text-faint);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.scene-picker-hint {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-2) 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.ctx-kicker {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+  margin-bottom: 4px;
+}
+
+.ctx-detail-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ctx-detail-body b {
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.ctx-detail-body .sep {
+  color: var(--text-faint);
 }
 
 .work > .messages {
   padding-top: 14px;
 }
 
-/* ---------- 批改栏 ---------- */
+/* ---------- 批改抽屉 ---------- */
 
-.grade {
-  flex: none;
+/* 批改是「临时看一眼就走」的辅助区：默认收起，唤出来才占一列宽度。
+   以前它常驻右侧，写第一句之前只有一句占位，白占两成屏宽。 */
+.drawer {
+  flex: 0 0 336px;
   width: 336px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--line);
   background: var(--bg-side);
+  overflow: hidden;
 }
 
-.grade-head {
+.drawer-head {
   flex: none;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--sp-3);
-  padding: 14px 16px 10px;
+  padding: 12px 14px 10px;
   border-bottom: 1px solid var(--line-soft);
 }
 
-.grade-title {
+.drawer-title {
   margin: 0;
   font-size: var(--fs-md);
   font-weight: 600;
   color: var(--text-strong);
 }
 
-.grade-line {
+.drawer-line {
   font-size: var(--fs-xs);
   color: var(--text-faint);
   white-space: nowrap;
+  margin-left: auto;
 }
 
-.grade-body {
+.drawer-body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -5254,6 +5597,164 @@ button.dict-chip:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.drawer-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.drawer-section-title {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.drawer-summary {
+  padding: 12px 14px;
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-lg);
+  background: var(--surface-panel);
+}
+
+.drawer-summary-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.drawer-summary-round {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.drawer-summary-total {
+  font-size: var(--fs-2xl);
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.drawer-summary-total.pass {
+  color: var(--good);
+}
+
+.drawer-summary-total.needs {
+  color: var(--warn);
+}
+
+.drawer-summary-line {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.drawer-turn {
+  padding: 12px 14px;
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-lg);
+  background: var(--surface-panel);
+}
+
+.drawer-turn-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-bottom: 8px;
+}
+
+.drawer-turn-round {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.drawer-turn-total {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.drawer-turn-total.pass {
+  color: var(--good);
+}
+
+.drawer-turn-total.needs {
+  color: var(--warn);
+}
+
+/* 这一轮问的是什么：抽屉里每一轮的开头一句。 */
+.grade-ask {
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: var(--bg-panel);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+  margin-bottom: var(--sp-3);
+}
+
+.grade-ask-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.grade-ask-text {
+  color: var(--text-read);
+}
+
+/* ---------- 逐句批改（内联在对应那句话下面）---------- */
+
+.inline-grade {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-border);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--surface-panel);
+}
+
+.inline-grade-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  margin-bottom: 8px;
+}
+
+.inline-grade-round {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.inline-grade-total {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.inline-grade-total.pass {
+  color: var(--good);
+}
+
+.inline-grade-total.needs {
+  color: var(--warn);
+}
+
+/* ---------- 批改栏 ---------- */
+
+/* 空态与骨架在抽屉里的排版（容器是 .drawer-body）。 */
+.drawer-body .grade-empty,
+.drawer-body .grade-skeleton {
+  margin: 0;
 }
 
 /* 空态：不摆假数据，说清「这里会出现什么」和「怎么让它出现」。 */
@@ -5306,74 +5807,8 @@ button.dict-chip:hover {
   width: 62%;
 }
 
-/* 到达态：轮次 + 总分在最上面，先给结论再看细节。 */
-.grade-result {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.grade-result-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--sp-3);
-}
-
-.grade-round {
-  font-size: var(--fs-sm);
-  color: var(--text-faint);
-}
-
-.grade-total {
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.grade-total.pass {
-  color: var(--good);
-}
-
-.grade-total.needs {
-  color: var(--warn);
-}
-
-.grade-ask,
-.grade-answer {
-  padding: 8px 10px;
-  border-radius: var(--r-md);
-  background: var(--bg-panel);
-  font-size: var(--fs-md);
-  line-height: 1.6;
-}
-
-.grade-ask-label,
-.grade-answer-label {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-}
-
-/* 题目与自己的原话并排看不出差别，所以原话用「引用」处理：左边一道细线。 */
-.grade-answer {
-  border-left: 2px solid var(--line-strong);
-  background: transparent;
-  color: var(--text-base);
-}
-
-.grade-ask-text {
-  color: var(--text-read);
-}
-
-.grade-answer-text {
-  color: var(--text-base);
-}
-
 /* 批改栏窄，分数卡去掉外框自己占满一栏：外面再套一层边框就是双重描边。 */
-.grade-body .score-card {
+.drawer-body .score-card {
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -5382,33 +5817,33 @@ button.dict-chip:hover {
 
 /* 卡片自带的三样东西在这一栏是重复的：吉祥物与「这一句的反馈」是聊天窗的口吻，
    「4 个维度」下面就是四根条。栏头已经写着「批改」，不用再说一遍。 */
-.grade-body .score-mascot,
-.grade-body .score-mascot-line,
-.grade-body .score-detail-meta {
+.drawer-body .score-mascot,
+.drawer-body .score-mascot-line,
+.drawer-body .score-detail-meta {
   display: none;
 }
 
-.grade-body .score-grid {
+.drawer-body .score-grid {
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 /* 栏位窄到 264px 时，「照抄这句」会把句子挤成一行三四个词。
    让按钮掉到句子下面，读起来还是完整一句话。 */
-.grade-body .score-upgrade-line {
+.drawer-body .score-upgrade-line {
   flex-wrap: wrap;
 }
 
-.grade-body .score-upgrade-use {
+.drawer-body .score-upgrade-use {
   order: 1;
 }
 
-.grade-body .score-upgrade-text {
+.drawer-body .score-upgrade-text {
   flex-basis: 100%;
 }
 
 /* 作文批改卡本来按对话流的宽度设计，进这一栏要收边。 */
-.grade-body .article-review {
+.drawer-body .article-review {
   margin: 0;
   max-width: none;
 }

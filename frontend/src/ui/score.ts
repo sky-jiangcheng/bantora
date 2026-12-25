@@ -1,7 +1,8 @@
 /**
  * 分数明细卡：维度分数、改进建议、更好的说法。
  *
- * 只在洞察的「打分记录」里按需展开——聊天窗口保持纯对话，不摆分数。
+ * `compact` 是贴着用户气泡内联的那一版：省掉吉祥物与「几个维度」那句，
+ * 卡片更矮——一屏里可能同时挂着好几张卡，太重的卡会把对话流压扁。
  */
 import { t } from '../i18n';
 import { el } from '../lib/dom';
@@ -12,21 +13,24 @@ import type { ScoreReport } from '../types/desktop';
 import { setIcon } from '../icons';
 import { updateSendState } from './shell';
 
-export function scoreDetails(report: ScoreReport, passed = true): HTMLElement {
+export function scoreDetails(report: ScoreReport, passed = true, compact = false): HTMLElement {
   const limits = thresholds(store.config);
-  const card = el('div', 'score-card');
+  const card = el('div', compact ? 'score-card score-card--compact' : 'score-card');
   // 评分只是反馈，不是判卷：不论高低都用同一句引导，别再说「再来一遍」。
   // 分数卡带上陪练者本人，但不再用欢呼 / 批注两种语气施压。
-  const art = el('div', 'score-mascot');
-  art.innerHTML = mascotImg(scoreMascot(passed));
-  card.append(el('p', 'score-mascot-line', t('score.feedbackTitle')));
-  card.append(
-    el(
-      'div',
-      'score-detail-meta',
-      t('score.detailMeta', { n: report.dimensions.length }),
-    ),
-  );
+  if (!compact) {
+    const art = el('div', 'score-mascot');
+    art.innerHTML = mascotImg(scoreMascot(passed));
+    card.append(art);
+    card.append(el('p', 'score-mascot-line', t('score.feedbackTitle')));
+    card.append(
+      el(
+        'div',
+        'score-detail-meta',
+        t('score.detailMeta', { n: report.dimensions.length }),
+      ),
+    );
+  }
 
   const grid = el('div', 'score-grid');
   for (const d of report.dimensions) {

@@ -3,9 +3,11 @@ import {
   baseLang,
   criteriaFor,
   goalFor,
+  groupByOpenness,
   SCENARIOS,
   scenarioPrompt,
   scenariosUpTo,
+  scenarioByTopic,
   seedFor,
   suggestedOpenness,
   taskFor,
@@ -116,5 +118,34 @@ describe('情境短任务', () => {
     const ja = goalFor(standup, 'ja-JP', criteriaFor('standup', 'ja')!);
     expect(ja).toContain('達成条件');
     expect(ja.startsWith(taskFor(standup, 'ja'))).toBe(true);
+  });
+
+  it('开放度分组按档位从低到高，且不裁掉任何场景', () => {
+    const groups = groupByOpenness();
+    expect(groups.map((g) => g.openness)).toEqual([1, 2, 3]);
+    // 分组只做展示：所有场景都必须还在，一个都不能少。
+    expect(groups.flatMap((g) => g.items).map((s) => s.id).sort()).toEqual(
+      SCENARIOS.map((s) => s.id).sort(),
+    );
+    for (const group of groups) {
+      expect(group.items.every((s) => s.openness === group.openness)).toBeTruthy();
+    }
+  });
+
+  it('分组是建议不是门槛：低开放度档也仍然能选到全部场景', () => {
+    // 用户始终可以手动挑更自由的任务——选择器因此不按进度禁用任何场景。
+    expect(scenariosUpTo(1).length).toBeLessThan(SCENARIOS.length);
+    expect(groupByOpenness().length).toBe(3);
+  });
+
+  it('从会话话题能认回它是哪个情境开的', () => {
+    const interview = SCENARIOS.find((s) => s.id === 'interview')!;
+    const topic = scenarioPrompt(interview, taskFor(interview, 'de'), 'de');
+    expect(scenarioByTopic(topic)?.id).toBe('interview');
+    // 目标语言换过也要认得出来：种子在各语言里都不一样，但都能对上号。
+    expect(scenarioByTopic(scenarioPrompt(interview, 'x', 'ja'))?.id).toBe('interview');
+    // 用户自己写的话题不是情境，不硬套。
+    expect(scenarioByTopic('Hey, how was your weekend?')).toBeUndefined();
+    expect(scenarioByTopic('')).toBeUndefined();
   });
 });

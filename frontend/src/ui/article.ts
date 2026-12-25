@@ -17,7 +17,7 @@ import { dimensionLabel } from '../lib/labels';
 import { store, thresholds } from '../state/store';
 import type { ArticleScoreRecord } from '../types/desktop';
 import { errorMessage } from './messages';
-import { renderHeader, updateSendState } from './shell';
+import { renderHeader, setDrawerOpen, updateSendState } from './shell';
 
 /** 每次刷新领一个号，落地时号变了就作废，避免旧响应盖掉新的一篇。 */
 let seq = 0;
@@ -37,6 +37,10 @@ function existingCard(): HTMLElement | null {
 export async function reviewArticle(): Promise<void> {
   const paragraphs = store.articleParagraphs.filter((p) => p.trim().length > 0);
   if (!store.session || paragraphs.length === 0 || store.busy) return;
+
+  // 整篇批改的结果落在批改抽屉里：抽屉默认收起，不主动打开的话
+  // 用户点了「批改这篇」却什么也没发生。
+  setDrawerOpen(true);
 
   clearCard();
   renderPendingCard();
@@ -140,19 +144,15 @@ function clearCard(): void {
   existingCard()?.remove();
 }
 
-/** 批改卡落点：优先右边的批改栏，栏位收起或没挂载时退回对话流，别把结果丢掉。 */
+/** 批改卡落点：批改抽屉的内容区。 */
 function reviewHost(): HTMLElement {
-  const body = document.getElementById('grade-body');
-  // 窄窗口下整列批改会收起来（见 styles.css 的 @container main 断点）：
-  // 这时卡片必须落回稿纸列，否则算完了分数却看不见。
-  if (body && body.offsetParent !== null) return body;
-  return byId('messages');
+  return document.getElementById('grade-body') ?? byId('messages');
 }
 
-/** 批改卡落在右边的批改栏里；那边还没挂载时退回对话流，至少别把结果丢掉。 */
+/** 批改卡落在批改抽屉里；抽屉还没挂载时退回对话流，至少别把结果丢掉。 */
 function appendCard(card: HTMLElement): void {
   const host = reviewHost();
-  // 批改栏里的空态引导让位给真结果：留着它，卡片下面会多一句「点批改这篇」。
+  // 空态引导让位给真结果：留着它，卡片下面会多一句「点批改这篇」。
   for (const stale of Array.from(host.querySelectorAll('.grade-empty'))) stale.remove();
   host.append(card);
   card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

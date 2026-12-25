@@ -121,6 +121,48 @@
   }
 }
 
+/* ---------- 角色徽章（frontend/public/roles/*.svg） ----------
+   徽章本体是 64×64 的圆形 SVG：角色专属色圆底 + 浅色平涂半身像 + 一个识别特征件，
+   构造规范见 brand/FAMILY.md「角色徽章系统」。
+   形状一律画在 SVG 里，这里只管尺寸档、圆形裁切、描边环与悬停态——
+   徽章能被 <img src> 直接引用，所以 SVG 里的颜色全是字面量，不吃 CSS 变量。 */
+
+/* 徽章：尺寸跟着外层盒子走（与 .mascot-img 一致），再套一圈浅描边把它从面板上托起来。
+   SVG 徽章本身就是圆，这里是兜底：任何容器里都不该露出方角。 */
+.role-badge {
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  object-fit: cover;
+  transition: border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+}
+
+/* 尺寸档：
+   24 —— 情境条角色胶囊；
+   32 —— 对话流头像、中文提示头像、侧栏个人信息；
+   40 —— 角色选择器按钮；
+   64 —— 设置页角色选择、化身选择；
+   96 —— 大图位。
+   裸用 .role-badge 时尺寸随外层盒子（默认继承 .mascot-img 的 100%）。 */
+.role-badge--24 { width: 24px; height: 24px; }
+.role-badge--32 { width: 32px; height: 32px; }
+.role-badge--40 { width: 40px; height: 40px; }
+.role-badge--64 { width: 64px; height: 64px; }
+.role-badge--96 { width: 96px; height: 96px; }
+
+/* 悬停：角色选择器里换人时，徽章轻轻抬一下，描边也亮一档。 */
+.role-btn:hover .role-badge,
+.role-btn:focus-visible .role-badge {
+  border-color: var(--line-strong);
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-badge { transition: none; }
+  .role-btn:hover .role-badge,
+  .role-btn:focus-visible .role-badge { transform: none; }
+}
+
 /* 角色家族条：设置面板里的四位成员。 */
 .family-strip {
   display: flex;

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" class="role-badge">
+  <!-- 文森 Vince：老板。信心蓝底 + 高额头 + 领带。 -->
+  <circle cx="32" cy="32" r="32" fill="#0F62FE" />
+  <g fill="#FFFFFF">
+    <rect x="27.5" y="30" width="9" height="12" />
+    <path d="M15 54C13.5 51 13 49 13 47C13 44 16 42.2 20.5 41.2L26.5 40.6H37.5L43.5 41.2C48 42.2 51 44 51 47C51 49 50.5 51 49 54Z" />
+    <ellipse cx="32" cy="23" rx="11" ry="12" />
+  </g>
+  <g fill="#0A3F9E">
+    <path d="M21 26C19.5 17 24 10.5 32 10.5C40 10.5 44.5 17 43 26L42.5 22C40.5 18.5 37 16.5 32 16.5C27 16.5 23.5 18.5 21.5 22Z" />
+    <path d="M28.5 41L35.5 41L35.5 46L37 54L27 54L28.5 46Z" />
+  </g>
+  <g fill="#0A3F9E">
+    <circle cx="26" cy="22.5" r="2.1" />
+    <circle cx="38" cy="22.5" r="2.1" />
+  </g>
+</svg>
