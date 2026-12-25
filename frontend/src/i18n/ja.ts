@@ -34,6 +34,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'insights.hintsTitle': 'イーからの最近のヒント',
   'hint.use': 'これを使う',
   'hint.useTitle': '入力欄に入れて、そのまま送信',
+  'hint.useSayTitle': '最後の模範文だけを入力。そのまま送れます',
 
   'session.search': 'セッションを検索…',
   'session.searchLabel': 'セッションを検索',

@@ -34,6 +34,7 @@ export const en: Record<keyof typeof zh, string> = {
   'insights.hintsTitle': 'Recent tips from Yi',
   'hint.use': 'Use this',
   'hint.useTitle': 'Fill it into the box — send as is',
+  'hint.useSayTitle': 'Fills in just the model line at the end — send it as is',
 
   'session.search': 'Search sessions…',
   'session.searchLabel': 'Search sessions',

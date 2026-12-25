@@ -35,6 +35,7 @@ export const zh = {
   'insights.hintsTitle': '最近的小译提示',
   'hint.use': '照抄',
   'hint.useTitle': '填进输入框，直接发送就能用上',
+  'hint.useSayTitle': '只填最后那句示范，直接发送就能用上',
 
   'session.search': '搜索会话…',
   'session.searchLabel': '搜索会话',

@@ -6,6 +6,7 @@ import { api, ApiError } from '../bridge';
 import { mascotEmpty, mascotImg } from '../mascots';
 import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
+import { extractSayLine } from '../lib/sayline';
 import { clock } from '../lib/format';
 import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, revisitBanner, voiceCard } from './practice-entry';
@@ -108,12 +109,15 @@ export function addMessage(role: MessageRole, text: string): HTMLElement {
   if (role === 'hint') {
     // 中文提示里的小译：两个一键操作，外观与行为都区分开，不跟评分卡的「照抄」混淆。
     // 「照抄」= 填进输入框，直接发送就能用上；「复制」= 进剪贴板，自己粘贴。
+    // 小译约定收尾给一句可照说的目标语言：解析得到就只填这一句，并把示范句
+    // 单独亮出来——不用在中文解释里翻找那句英文；解析不出就回落整段兜底。
+    const sayLine = extractSayLine(text);
     const actions = el('div', 'msg-actions');
     const use = iconLabelButton('act-btn act-btn--hint-use', 'template', t('hint.use'));
-    use.title = t('hint.useTitle');
+    use.title = sayLine ? t('hint.useSayTitle') : t('hint.useTitle');
     use.addEventListener('click', () => {
       const input = byId<HTMLTextAreaElement>('input');
-      input.value = text;
+      input.value = sayLine ?? text;
       input.style.height = 'auto';
       input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
       input.focus();
@@ -121,9 +125,14 @@ export function addMessage(role: MessageRole, text: string): HTMLElement {
     });
     const copy = iconLabelButton('act-btn', 'copy', t('action.copy'));
     copy.addEventListener('click', () => {
-      void navigator.clipboard?.writeText(text);
+      void navigator.clipboard?.writeText(sayLine ?? text);
     });
     actions.append(use, copy);
+    if (sayLine) {
+      const sayRow = el('div', 'hint-say');
+      sayRow.append(el('span', 'hint-say-line', sayLine));
+      body.append(sayRow);
+    }
     body.append(actions);
   }
 
@@ -273,6 +282,18 @@ export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): voi
 
   const actions = block.querySelector<HTMLElement>('.msg-upgrade-actions');
   if (actions) {
+    // 照抄：只把建议句填进输入框，用户可以先改再发；「重说一遍」是填好直接发。
+    const adopt = iconLabelButton('act-btn', 'template', t('hint.use'));
+    adopt.title = t('hint.useTitle');
+    adopt.addEventListener('click', () => {
+      const input = byId<HTMLTextAreaElement>('input');
+      input.value = upgrade;
+      input.style.height = 'auto';
+      input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+      input.focus();
+      updateSendState();
+    });
+    actions.prepend(adopt);
     const resay = el('button', 'resay-btn', t('resay.now'));
     resay.type = 'button';
     resay.addEventListener('click', () => {

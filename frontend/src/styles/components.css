@@ -1506,3 +1506,17 @@ body.resizing {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ---- 小译示范句：从提示里拆出的可照说一句，单独亮出来。 ----------------- */
+.hint-say {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 8px 8px 0;
+  font-family: var(--font-read);
+  font-size: var(--fs-base);
+  color: var(--text);
+  line-height: 1.5;
+  word-break: break-word;
+}
