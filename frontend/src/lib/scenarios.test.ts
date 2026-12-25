@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   baseLang,
   criteriaFor,
+  goalFor,
   SCENARIOS,
   scenarioPrompt,
   scenariosUpTo,
@@ -82,5 +83,17 @@ describe('情境短任务', () => {
     // 没有条件表的场景不能凭空造一组通用要求。
     expect(criteriaFor('smalltalk', 'en')).toBeUndefined();
     expect(criteriaFor('travel', 'de')).toBeUndefined();
+  });
+
+  it('学习目标文本的目标语言与任务一致，不混入界面语言', () => {
+    const standup = SCENARIOS.find((s) => s.id === 'standup')!;
+    const de = goalFor(standup, 'de', criteriaFor('standup', 'de')!);
+    expect(de.split('\n')).toHaveLength(3);
+    expect(de).toContain('Gesprächspartner');
+    expect(de).toContain('Erfüllungskriterien');
+    expect(de).not.toContain('完成条件');
+    const ja = goalFor(standup, 'ja-JP', criteriaFor('standup', 'ja')!);
+    expect(ja).toContain('達成条件');
+    expect(ja.startsWith(taskFor(standup, 'ja'))).toBe(true);
   });
 });

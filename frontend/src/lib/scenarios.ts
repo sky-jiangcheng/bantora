@@ -337,6 +337,33 @@ export function criteriaFor(id: string, language: string): CriteriaSet | undefin
   return sets[baseLang(language)] ?? sets.en;
 }
 
+/**
+ * 学习目标里两个小标题的目标语言说法。
+ *
+ * 目标文本会随任务一起发给模型对照评分，跟着界面语言走会让它一句话里混两种语言
+ * （德语任务配「完成条件」），所以这里按目标语言给。
+ */
+const GOAL_LABELS: Record<TaskLang, { recipient: string; checks: string }> = {
+  en: { recipient: 'Recipient', checks: 'Completion criteria' },
+  de: { recipient: 'Gesprächspartner', checks: 'Erfüllungskriterien' },
+  es: { recipient: 'Interlocutor', checks: 'Criterios de cumplimiento' },
+  ja: { recipient: '相手', checks: '達成条件' },
+};
+
+/** 把任务、沟通对象和完成条件拼成写进学习单元的目标文本（一种语言）。 */
+export function goalFor(
+  scenario: Scenario,
+  language: string,
+  criteria: CriteriaSet,
+): string {
+  const labels = GOAL_LABELS[baseLang(language)];
+  return [
+    taskFor(scenario, language),
+    `${labels.recipient}: ${criteria.recipient}`,
+    `${labels.checks}: ${criteria.checks.join(' · ')}`,
+  ].join('\n');
+}
+
 /** 按开放度上限筛选任务：等级越低，任务越具体、越好开口。 */
 export function scenariosUpTo(maxOpenness: Openness): Scenario[] {
   return SCENARIOS.filter((s) => s.openness <= maxOpenness);

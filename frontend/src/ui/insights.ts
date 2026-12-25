@@ -774,8 +774,7 @@ export function refreshInsights(): void {
 function refreshLearningSummary(): void {
   const host = document.getElementById('insights-learning-summary');
   if (!host) return;
-  const zh = getLang().startsWith('zh');
-  host.replaceChildren(el('h3', '', zh ? '连续学习证据' : 'Continuous learning evidence'));
+  host.replaceChildren(el('h3', '', t('insights.learningEvidence.title')));
   void (async () => {
     try {
       // 桌面端读本机 SQLite（带缓存），浏览器预览退回 localStorage，见 lib/learning-store。
@@ -784,10 +783,20 @@ function refreshLearningSummary(): void {
       const reviews = units.flatMap((u) => u.reviews);
       const due = units.filter((u) => u.stage === 'scheduled' && u.due <= Date.now()).length;
       const delayed = reviews.filter((r) => r.transfer && r.independent).length;
-      host.append(el('p', '', zh ? `学习单元 ${units.length} · 到期复习 ${due} · 延迟回忆及迁移自评成功 ${delayed} 次` : `${units.length} units · ${due} due · ${delayed} self-reported delayed recall/transfer successes`));
-      host.append(el('p', 'entry-note', zh ? '这些是本机独立学习单元的记录，不是语言等级认证，也不与聊天评分混算。回到新对话欢迎页可继续当前步骤。' : 'Local learning evidence, not a proficiency certification. Continue from the new-chat welcome page.'));
+      host.append(
+        el(
+          'p',
+          '',
+          t('insights.learningEvidence.stats', {
+            units: units.length,
+            due,
+            delayed,
+          }),
+        ),
+      );
+      host.append(el('p', 'entry-note', t('insights.learningEvidence.note')));
     } catch {
-      host.append(el('p', 'entry-note', zh ? '无法读取学习记录；未修改原始数据。' : 'Learning records unavailable; no data was modified.'));
+      host.append(el('p', 'entry-note', t('insights.learningEvidence.unavailable')));
     }
   })();
 }

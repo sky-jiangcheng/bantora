@@ -1,6 +1,6 @@
 import { api, desktopReady } from '../bridge';
 import { createDictation } from '../asr/dictation';
-import { getLang, t } from '../i18n';
+import { t } from '../i18n';
 import { el } from '../lib/dom';
 import {
   advanceUnit,
@@ -24,7 +24,7 @@ import {
   replaceLearningUnits,
   saveLearningUnit,
 } from '../lib/learning-store';
-import { criteriaFor, SCENARIOS, taskFor } from '../lib/scenarios';
+import { criteriaFor, goalFor, SCENARIOS } from '../lib/scenarios';
 import { asrLanguage } from '../lib/voiceLang';
 import { store } from '../state/store';
 
@@ -49,8 +49,6 @@ export function learningPanel(): HTMLElement {
   /** 写队列：草稿保存与提交本步按顺序落库，版本号不会互相挤压。 */
   let queue: Promise<unknown> = Promise.resolve();
 
-  const zh = getLang().startsWith('zh');
-  const text = (cn: string, en: string) => (zh ? cn : en);
   const language = () => store.config?.app.language ?? 'en';
   const notify = () => window.dispatchEvent(new Event('opensay-learning-change'));
   const status = el('p', 'entry-note');
@@ -62,11 +60,8 @@ export function learningPanel(): HTMLElement {
     return next;
   };
   const conflictNote = () =>
-    text(
-      '这项学习已在其他视图修改，你的草稿仍在。重新打开学习计划可继续。',
-      'This unit was changed in another view. Your draft is kept; reopen the learning plan to continue.',
-    );
-  const failNote = () => text('保存失败，请保留草稿后重试。', 'Save failed. Keep your draft and retry.');
+    t('learning.panel.conflict');
+  const failNote = () => t('learning.panel.saveFailed');
 
   const save = async (unit: LearningUnit, expected?: LearningUnit): Promise<LearningUnit> => {
     const saved = await saveLearningUnit(unit, expected);
@@ -99,15 +94,12 @@ export function learningPanel(): HTMLElement {
   };
 
   const outline = () => {
-    host.replaceChildren(el('h3', 'entry-title', text('连续学习工作台', 'Continuous learning')));
+    host.replaceChildren(el('h3', 'entry-title', t('learning.panel.title')));
     host.append(
       el(
         'p',
         'entry-sub',
-        text(
-          '初答 → 反馈 → 脱稿重试 → 到期回忆 → 换情境运用。每一步自动保存在本机。',
-          'Attempt → feedback → retry → delayed recall → transfer. Saved on this device.',
-        ),
+        t('learning.panel.sub'),
       ),
     );
   };
@@ -119,30 +111,24 @@ export function learningPanel(): HTMLElement {
       el(
         'p',
         'entry-note',
-        text(
-          '学习记录无法读取，系统不会覆盖原始数据。可先导出排查，再决定是否清空。',
-          'Learning records could not be read. Original data will not be overwritten. Export it before considering a reset.',
-        ),
+        t('learning.panel.recoveryNote'),
       ),
     );
     host.append(
-      button(text('导出原始记录', 'Export raw records'), async () => {
+      button(t('learning.panel.exportRaw'), async () => {
         const raw = rawLearningPayloads();
         if (raw.length === 0) {
-          status.textContent = text('没有可导出的原始记录。', 'No raw records to export.');
+          status.textContent = t('learning.panel.noRaw');
           return;
         }
         download(`opensay-learning-recovery.json`, JSON.stringify(raw, null, 2));
       }),
     );
     host.append(
-      button(text('清空损坏的学习记录', 'Reset damaged learning records'), async () => {
+      button(t('learning.panel.resetDamaged'), async () => {
         if (
           !window.confirm(
-            text(
-              '确定永久清空本机所有语言的学习记录？请先导出原始数据。聊天记录不受影响。',
-              'Permanently reset all local learning records? Export raw data first. Chat history is unaffected.',
-            ),
+            t('learning.panel.resetConfirm'),
           )
         )
           return;
@@ -164,7 +150,7 @@ export function learningPanel(): HTMLElement {
     const answer = answerForStage(unit, stage).trim();
     const latest = latestAssessment(unit, stage);
     host.append(
-      el('p', 'learning-criteria-title', text('任务条件核对 · 模型', 'Task criteria · model')),
+      el('p', 'learning-criteria-title', t('learning.panel.criteria.title')),
     );
     const list = el('ul', 'learning-criteria');
     criteria.forEach((check, index) => {
@@ -177,23 +163,23 @@ export function learningPanel(): HTMLElement {
       // 证据是原文里的词；没给证据就明确说「未给证据」，不补一句像是有依据的话。
       if (verdict) {
         item.append(
-          el('span', 'learning-evidence', verdict.evidence || text('（未给证据）', '(no evidence)')),
+          el('span', 'learning-evidence', verdict.evidence || t('learning.panel.criteria.noEvidence')),
         );
       }
       list.append(item);
     });
     host.append(list);
     if (latest?.note) {
-      host.append(el('p', 'entry-note', text('模型建议：', 'Model note: ') + latest.note));
+      host.append(el('p', 'entry-note', t('learning.panel.criteria.modelNote') + latest.note));
     }
     if (answer) {
       host.append(
         button(
           latest
-            ? text('重新核对本步（调用已配置模型）', 'Re-check this step with the configured model')
-            : text('让模型逐项核对本步（调用已配置模型）', 'Check each criterion with the configured model'),
+            ? t('learning.panel.criteria.recheck')
+            : t('learning.panel.criteria.check'),
           async () => {
-            status.textContent = text('正在逐项核对…', 'Checking criteria…');
+            status.textContent = t('learning.panel.criteria.checking');
             const result = await api.assessLearningAnswer(
               unit.goal,
               unit.recipient ?? '',
@@ -213,25 +199,19 @@ export function learningPanel(): HTMLElement {
             );
           },
           () =>
-            text(
-              '核对没有完成（模型未返回可用结果）。本步照常可以继续，可以稍后重试。',
-              'The check did not complete (no usable model result). You can continue; retry later.',
-            ),
+            t('learning.panel.criteria.failed'),
         ),
       );
     } else {
       host.append(
-        el('p', 'entry-note', text('这一步还没有可核对的表达。', 'Nothing to check in this step yet.')),
+        el('p', 'entry-note', t('learning.panel.criteria.noAnswer')),
       );
     }
     host.append(
       el(
         'p',
         'entry-note',
-        text(
-          '核对只判任务要求的信息是否齐全，不评语言水平，也不代表记住或掌握；下面的自评是另一栏证据，两者都不改写对方。',
-          'The check only covers whether required information is present. It is not a language score and not mastery; self-assessment below is a separate column.',
-        ),
+        t('learning.panel.criteria.note'),
       ),
     );
   };
@@ -258,10 +238,11 @@ export function learningPanel(): HTMLElement {
       el(
         'p',
         'entry-note',
-        text(
-          `学习单元 ${same.length} · 到期 ${due} · 延迟回忆及迁移自评成功 ${evidence} 次（非能力认证）`,
-          `${same.length} units · ${due} due · ${evidence} self-reported recall/transfer successes (not certified mastery)`,
-        ),
+        t('learning.panel.stats', {
+          units: same.length,
+          due,
+          evidence,
+        }),
       ),
     );
 
@@ -270,7 +251,7 @@ export function learningPanel(): HTMLElement {
       const next = same.filter((u) => u.stage === 'scheduled').sort((a, b) => a.due - b.due)[0];
       if (next) {
         host.append(
-          el('p', 'entry-note', text('下次复习：', 'Next review: ') + new Date(next.due).toLocaleString()),
+          el('p', 'entry-note', t('learning.panel.nextReview') + new Date(next.due).toLocaleString()),
         );
       }
       const list = el('div', 'scene-list');
@@ -279,7 +260,7 @@ export function learningPanel(): HTMLElement {
           button(t(scenario.sceneKey), async () => {
             const context = criteriaFor(scenario.id, active);
             if (!context) return;
-            const goal = `${taskFor(scenario, active)}\n${text('沟通对象', 'Recipient')}: ${context.recipient}\n${text('完成条件', 'Completion criteria')}: ${context.checks.join(' · ')}`;
+            const goal = goalFor(scenario, active, context);
             await save({
               ...createUnit(active, scenario.id, goal),
               criteria: [...context.checks],
@@ -302,7 +283,7 @@ export function learningPanel(): HTMLElement {
               'entry-note',
               isLearningConflict(err)
                 ? conflictNote()
-                : text('复习状态保存失败。', 'Could not save review state.'),
+                : t('learning.panel.reviewSaveFailed'),
             ),
           );
           host.append(status);
@@ -313,13 +294,13 @@ export function learningPanel(): HTMLElement {
       current = currentUnit;
       const stage = currentUnit.stage;
       const labels: Record<string, string> = {
-        attempt: text('1 · 独立表达', '1 · Independent attempt'),
-        feedback: text('2 · 对照参考表达', '2 · Review reference'),
-        retry: text('3 · 不看示范重写', '3 · Retry without reference'),
-        compare: text('4 · 对照并安排复习', '4 · Compare and schedule'),
-        recall: text('5 · 到期回忆，不看原句', '5 · Delayed recall'),
-        transfer: text('6 · 换情境运用', '6 · Transfer'),
-        review: text('7 · 核对与自评', '7 · Compare and self-assess'),
+        attempt: t('learning.stage.attempt'),
+        feedback: t('learning.stage.feedback'),
+        retry: t('learning.stage.retry'),
+        compare: t('learning.stage.compare'),
+        recall: t('learning.stage.recall'),
+        transfer: t('learning.stage.transfer'),
+        review: t('learning.stage.review'),
       };
       host.append(el('h4', '', labels[stage]), el('p', 'learning-goal', currentUnit.goal));
       if (stage === 'transfer') {
@@ -327,10 +308,7 @@ export function learningPanel(): HTMLElement {
           el(
             'p',
             'entry-note',
-            text(
-              '保持同一沟通目标，换一个对象、日期或项目；写出你真实会用的另一种表达。',
-              'Keep the goal, but change the recipient, date or project. Write a new response.',
-            ),
+            t('learning.panel.transferHint'),
           ),
         );
       }
@@ -346,7 +324,7 @@ export function learningPanel(): HTMLElement {
         // 草稿按输入防抖落库：逐键写库没有意义，但换视图/刷新必须还能找回。
         input.addEventListener('input', () => {
           const value = input.value;
-          status.textContent = text('草稿待保存…', 'Draft pending…');
+          status.textContent = t('learning.panel.draftPending');
           if (draftTimer !== undefined) window.clearTimeout(draftTimer);
           draftTimer = window.setTimeout(() => {
             draftTimer = undefined;
@@ -354,7 +332,7 @@ export function learningPanel(): HTMLElement {
             if (!base || base.stage !== stage) return;
             void enqueue(() => save({ ...base, draft: value, updated: Date.now() }, base))
               .then(() => {
-                status.textContent = text('草稿已保存', 'Draft saved');
+                status.textContent = t('learning.panel.draftSaved');
               })
               .catch((err: unknown) => {
                 status.textContent = isLearningConflict(err) ? conflictNote() : failNote();
@@ -364,7 +342,7 @@ export function learningPanel(): HTMLElement {
         host.append(input);
         // 语音只做输入：转写进草稿，用户还能改；不保存音频，也不评价发音。
         if (desktopReady && store.config?.asr && store.config.asr.enabled !== false) {
-          const mic = el('button', 'btn btn--ghost btn--sm', text('语音作答', 'Speak your answer'));
+          const mic = el('button', 'btn btn--ghost btn--sm', t('learning.panel.speak'));
           mic.type = 'button';
           mic.dataset.dictation = 'idle';
           const dictation = createDictation({
@@ -374,35 +352,26 @@ export function learningPanel(): HTMLElement {
               mic.disabled = state === 'starting' || state === 'transcribing';
               mic.textContent =
                 state === 'starting'
-                  ? text('准备录音…', 'Preparing…')
+                  ? t('learning.panel.speakPreparing')
                   : state === 'listening'
-                    ? text('停止并转写', 'Stop and transcribe')
+                    ? t('learning.panel.speakStop')
                     : state === 'transcribing'
-                      ? text('正在转写…', 'Transcribing…')
-                      : text('语音作答', 'Speak your answer');
+                      ? t('learning.panel.speakTranscribing')
+                      : t('learning.panel.speak');
             },
             onText: (raw) => {
               // 转写与手打走同一条路：填进草稿后触发防抖保存，提交前可改可删。
               input.value = input.value.trim() ? `${input.value.trim()} ${raw}` : raw;
               input.dispatchEvent(new Event('input'));
-              status.textContent = text(
-                '已转写成文字，提交前可以修改。',
-                'Transcribed into text; edit before submitting.',
-              );
+              status.textContent = t('learning.panel.transcribed');
             },
             onError: (failure) => {
               status.textContent =
                 failure.kind === 'unsupported'
-                  ? text(
-                      '这个环境的语音识别不可用，可以直接打字。',
-                      'Speech recognition is unavailable here; type instead.',
-                    )
+                  ? t('learning.panel.asrUnsupported')
                   : failure.kind === 'empty'
-                    ? text(
-                        '没有听到内容，再试一次或直接打字。',
-                        'Nothing was captured; try again or type.',
-                      )
-                    : text('语音转写失败，可以直接打字。', 'Transcription failed; type instead.');
+                    ? t('learning.panel.asrEmpty')
+                    : t('learning.panel.asrFailed');
             },
           });
           mic.addEventListener('click', () => {
@@ -413,18 +382,15 @@ export function learningPanel(): HTMLElement {
             el(
               'p',
               'entry-note',
-              text(
-                '语音只把说的话转成文字：不保存音频，也不评价发音。',
-                'Voice only becomes text: no audio is stored and pronunciation is not assessed.',
-              ),
+              t('learning.panel.voiceNote'),
             ),
           );
         }
         host.append(
-          button(text('提交本步', 'Submit step'), async () => {
+          button(t('learning.panel.submit'), async () => {
             const answer = input.value.trim();
             if (!answer) {
-              status.textContent = text('请先完成表达。', 'Write your response first.');
+              status.textContent = t('learning.panel.emptyAnswer');
               return;
             }
             // 先取消还在排队的草稿写入，再整步提交：版本号只前进一次。
@@ -442,13 +408,13 @@ export function learningPanel(): HTMLElement {
       }
 
       if (['feedback', 'compare', 'review'].includes(stage)) {
-        host.append(el('p', 'entry-note', text('原答：', 'Original: ') + currentUnit.original));
+        host.append(el('p', 'entry-note', t('learning.panel.original') + currentUnit.original));
         if (currentUnit.reference) {
           host.append(
             el(
               'p',
               '',
-              text('模型参考（不是评分或完成认证）：', 'Model reference (not a score): ') + currentUnit.reference,
+              t('learning.panel.reference') + currentUnit.reference,
             ),
           );
         }
@@ -456,7 +422,7 @@ export function learningPanel(): HTMLElement {
         if (stage === 'feedback') {
           if (!currentUnit.reference) {
             host.append(
-              button(text('获取参考表达（调用已配置模型）', 'Request reference from configured model'), async () => {
+              button(t('learning.panel.requestReference'), async () => {
                 const base = currentUnit;
                 const requestKey = JSON.stringify([base.id, base.language, base.goal, base.original]);
                 let request = referenceRequests.get(requestKey);
@@ -468,7 +434,7 @@ export function learningPanel(): HTMLElement {
                     () => referenceRequests.delete(requestKey),
                   );
                 }
-                status.textContent = text('正在生成参考表达…', 'Generating reference…');
+                status.textContent = t('learning.panel.generating');
                 const reference = await request;
                 if (!reference.trim()) throw new Error('Empty reference');
                 // 迟到响应前先回源：另一个视图可能已经推进或删除了这一单元。
@@ -487,7 +453,7 @@ export function learningPanel(): HTMLElement {
           }
           if (currentUnit.reference) {
             host.append(
-              button(text('隐藏参考，开始重试', 'Hide reference and retry'), async () => {
+              button(t('learning.panel.hideReference'), async () => {
                 await enqueue(async () => {
                   const base = current;
                   if (!base) return;
@@ -497,11 +463,11 @@ export function learningPanel(): HTMLElement {
             );
           }
         } else {
-          host.append(el('p', '', text('重试：', 'Retry: ') + currentUnit.retry));
+          host.append(el('p', '', t('learning.panel.retry') + currentUnit.retry));
           if (stage === 'review') {
             host.append(
-              el('p', '', text('延迟回忆：', 'Delayed recall: ') + currentUnit.recall),
-              el('p', '', text('迁移表达：', 'Transfer: ') + currentUnit.transfer),
+              el('p', '', t('learning.panel.delayedRecall') + currentUnit.recall),
+              el('p', '', t('learning.panel.transfer') + currentUnit.transfer),
             );
           }
           renderCriteria(currentUnit, stage as AssessedStage);
@@ -509,18 +475,15 @@ export function learningPanel(): HTMLElement {
             el(
               'p',
               'entry-note',
-              text(
-                '按任务核对信息完整性、语气和下一步。以下是自评，不自动判定掌握。',
-                'Check required information, tone and next steps. This is self-assessment, not mastery certification.',
-              ),
+              t('learning.panel.reviewNote'),
             ),
           );
           for (const independent of [true, false]) {
             host.append(
               button(
                 independent
-                  ? text('能独立完成，安排下次', 'Completed independently · schedule')
-                  : text('仍需提示，明天再练', 'Needed help · retry tomorrow'),
+                  ? t('learning.panel.independent')
+                  : t('learning.panel.needsHelp'),
                 async () => {
                   await enqueue(async () => {
                     const base = current;
@@ -535,13 +498,10 @@ export function learningPanel(): HTMLElement {
       }
 
       host.append(
-        button(text('删除此学习单元', 'Delete this learning unit'), async () => {
+        button(t('learning.panel.delete'), async () => {
           if (
             !window.confirm(
-              text(
-                '永久删除此单元的草稿、反馈及复习记录？',
-                'Permanently delete this unit and its history?',
-              ),
+              t('learning.panel.deleteConfirm'),
             )
           )
             return;
@@ -554,26 +514,23 @@ export function learningPanel(): HTMLElement {
     }
 
     host.append(
-      button(text('导出学习记录（包含原文）', 'Export learning records (includes your text)'), async () => {
+      button(t('learning.panel.export'), async () => {
         const units = await loadLearningUnits({ fresh: true });
         download('opensay-learning.json', JSON.stringify({ version: 1, units }, null, 2));
       }),
     );
     host.append(
-      button(text('导入学习备份', 'Import learning backup'), async () => {
+      button(t('learning.panel.import'), async () => {
         const picked = await pickJsonFile();
         if (!picked) return;
         if (picked.size > 5 * 1024 * 1024) {
-          status.textContent = text('备份超过 5 MB，未导入。', 'Backup exceeds 5 MB.');
+          status.textContent = t('learning.panel.tooLarge');
           return;
         }
         const units = learningBackupUnits(JSON.parse(await picked.text()));
         if (
           !window.confirm(
-            text(
-              '将覆盖本机所有语言的连续学习记录（不影响聊天记录），是否继续？',
-              'Replace all local learning records for all languages? Chat history is unaffected.',
-            ),
+            t('learning.panel.importConfirm'),
           )
         )
           return;
@@ -584,10 +541,7 @@ export function learningPanel(): HTMLElement {
       el(
         'p',
         'entry-note',
-        text(
-          '学习单元保存在本机数据库，统一备份与单独导出都包含原文；导入只替换学习部分，不动聊天。生成参考时会将任务与原答发送给已配置模型。',
-          'Learning units live in the local database and are included in backups. Import replaces learning records only. Requesting a reference sends your task and response to the configured model.',
-        ),
+        t('learning.panel.storageNote'),
       ),
     );
     host.append(status);
