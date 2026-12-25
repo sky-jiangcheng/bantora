@@ -1,23 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Bantora app icon">
-  <!-- 满幅应用图标源图：森林绿→天青蓝渐变底板 + 白色 B。圆角由平台遮罩决定。 -->
-  <defs>
-    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#064E3B"/>
-      <stop offset="0.56" stop-color="#0E9F6E"/>
-      <stop offset="1" stop-color="#0EA5E9"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.26" cy="0.18" r="0.75">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="1024" height="1024" fill="url(#plate)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-  <g fill="#FFFFFF">
-      <path d="M385.4 79.5Q460.1 79.5 498.6 116.0Q537.2 152.5 537.2 222.3Q537.2 258.8 519.7 288.5Q502.3 318.1 468.6 335.1Q434.9 352.2 384.6 353.0L386.2 322.9Q413.0 322.9 444.3 330.3Q475.5 337.6 503.1 355.4Q530.7 373.3 548.5 403.7Q566.4 434.1 566.4 479.6Q566.4 529.1 550.1 561.9Q533.9 594.8 507.1 613.4Q480.4 632.1 448.3 639.8Q416.3 647.5 385.4 647.5H177.7Q160.7 647.5 148.5 635.8Q136.3 624.0 136.3 606.1V120.9Q136.3 103.1 148.5 91.3Q160.7 79.5 177.7 79.5ZM374.1 159.0H214.2L224.0 146.1V320.5L215.0 311.6H375.7Q404.9 310.8 427.2 291.7Q449.5 272.6 449.5 235.3Q449.5 197.2 429.2 178.1Q409.0 159.0 374.1 159.0ZM379.7 391.1H218.3L224.0 385.4V576.9L217.5 569.6H384.6Q426.8 569.6 452.8 547.3Q478.7 525.0 478.7 479.6Q478.7 441.4 463.3 422.8Q447.9 404.1 425.2 397.6Q402.5 391.1 379.7 391.1Z" transform="translate(136.0,40.0)"/>
-      
-      <path d="M348 96 Q376 46 420 22 Q438 14 432 34 L404 126 Q396 144 378 132 Z" transform="translate(136.0,40.0) scale(1.42)"/>
-      <path d="M356 398 Q398 446 434 474 Q450 486 430 488 L360 446 Q344 436 348 420 Z" transform="translate(136.0,40.0) scale(1.42)"/>
-      <circle cx="803.4" cy="139.39999999999998" r="34.08" fill="#FFD76E"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bantora 应用图标">
+  <title>Bantora 应用图标</title>
+  <!-- 蓝底反白：底 #0F62FE，条纹 #FFFFFF / #BFD6FF / #FFC9AD（与蓝底对比 ≥3:1）。
+       满幅无内边距，圆角由系统遮罩生成；不描边、不投影、不加渐变。 -->
+  <rect width="1024" height="1024" fill="#0F62FE"/>
+  <g transform="translate(121.57,106.32) scale(6.100425531914894)">
+    <line x1="26" y1="44" x2="102" y2="44" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+    <line x1="26" y1="68" x2="82" y2="68" stroke="#BFD6FF" stroke-width="15" stroke-linecap="round"/>
+    <line x1="26" y1="92" x2="64" y2="92" stroke="#FFC9AD" stroke-width="12" stroke-linecap="round"/>
+  </g>
 </svg>

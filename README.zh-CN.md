@@ -48,7 +48,7 @@
 | 🔒 **数据默认上云**：练习记录、口音、API Key 都交给第三方。 | **本地优先**：默认 Ollama + SQLite；API Key 加密落盘；局域网同步只返回剥离密钥的只读快照。 |
 | 🧩 **多个入口各一套**：配置、会话、判定规则到处漂移。 | **一套内核**：业务规则只在 `core/`，桌面 App 与评测 CLI 共用同一份实现与配置。 |
 
-> 品牌规范见 [`brand/BRAND.md`](brand/BRAND.md)（v5）；命名查重（USPTO / CNIPA）尚未实测，发布期双名并行。
+> 品牌规范见 [`brand/BRAND.md`](brand/BRAND.md)（v6 · 轻条纹 Ease Bars，三条圆头杠＝聊 / 学 / 进）；命名查重（USPTO / CNIPA）尚未实测，发布期双名并行。
 
 ---
 

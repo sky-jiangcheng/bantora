@@ -1,6 +1,7 @@
 /* Bantora 桌面端视觉系统。
-   取向：森林绿纸感、低饱和、几乎无渐变与高光，靠留白、字重和 1px 细线建立层级。
-   品牌渐变只给装饰面（欢迎页 / 空状态），可交互控件一律实色（见 tokens.css）。 */
+   取向：轻条纹 Ease Bars（聊蓝 / 学天蓝 / 进暖橙）＋ 银灰纸感、低饱和、几乎无渐变与高光，
+   靠留白、字重和 1px 细线建立层级。暖橙只给「成长时刻」，页面占比 ≤10%。
+   标识本身禁止渐变；这里的品牌渐变只给装饰面（欢迎页 / 空状态），可交互控件一律实色。 */
 
 * {
   box-sizing: border-box;
@@ -2412,6 +2413,22 @@ button {
 /* 主视觉的尺寸在 mascots.css 里（.welcome-art / .welcome-mark），这里不再写一份
    会被覆盖掉的 64px——两份尺寸打架时，赢的是后加载的那份，输的这份成了骗人的死代码。 */
 
+/* 首屏品牌符号：宽度固定，高度随 viewBox 比例；不做任何滤镜与投影（红线 02）。 */
+.welcome-brand {
+  width: 46px;
+  margin: 0 auto var(--sp-3);
+}
+
+.brand-bars {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.welcome-brand .brand-bars--full {
+  width: 100%;
+}
+
 .welcome h2 {
   margin: 0 0 8px;
   font-size: 21px;
@@ -3203,19 +3220,23 @@ button {
   min-height: 22px;
 }
 
+/* 轻条纹三色点：最高频的交互瞬间也带上品牌。
+   顺序恒为 聊(蓝) → 学(天蓝) → 进(橙)，与标识的条序一致，不换序、不改色。 */
 .typing-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--text-dim);
+  background: var(--brand-talk);
   animation: typing-pulse 1.2s infinite ease-in-out;
 }
 
 .typing-dot:nth-child(2) {
+  background: var(--brand-learn);
   animation-delay: 0.15s;
 }
 
 .typing-dot:nth-child(3) {
+  background: var(--brand-grow);
   animation-delay: 0.3s;
 }
 
@@ -4526,7 +4547,7 @@ button.dict-chip:hover {
   background: var(--surface-control);
 }
 
-/* —— 左：我是谁（头像底沿用品牌绿→天青的浅色渐层）—— */
+/* —— 左：我是谁（头像底沿用品牌蓝的浅色渐层，只做装饰面，不进按钮）—— */
 .growth-top {
   display: flex;
   align-items: center;
@@ -4538,9 +4559,9 @@ button.dict-chip:hover {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 22%, #eafbf3 0%, #cdecdd 52%, #b7e4d6 100%);
-  border: 1px solid rgba(14, 159, 110, 0.38);
-  box-shadow: 0 2px 10px rgba(14, 159, 110, 0.2);
+  background: radial-gradient(circle at 32% 22%, #eff4ff 0%, #d7e3ff 52%, #b9cfff 100%);
+  border: 1px solid rgba(15, 98, 254, 0.32);
+  box-shadow: 0 2px 10px rgba(15, 98, 254, 0.18);
 }
 
 .growth-avatar-img {

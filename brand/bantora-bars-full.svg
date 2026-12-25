@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bantora 轻条纹（完整版）">
+  <title>Bantora 轻条纹（完整版）</title>
+  <!-- Bantora 轻条纹 · full · 依据 brand/BRAND.md（方向 C 轻条纹 Ease Bars）。
+       几何固定：条宽/条长/间距按模数，圆头端点，左对齐，纯色填充，禁止渐变与描边。 -->
+  <g>
+    <line x1="26" y1="44" x2="102" y2="44" stroke="#0F62FE" stroke-width="18" stroke-linecap="round"/>
+    <line x1="26" y1="68" x2="82" y2="68" stroke="#4C8DFF" stroke-width="15" stroke-linecap="round"/>
+    <line x1="26" y1="92" x2="64" y2="92" stroke="#F28C5A" stroke-width="12" stroke-linecap="round"/>
+  </g>
+</svg>

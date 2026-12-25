@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Bantora">
-  <!-- ≤32px 简化版：绿色圆角底 + 白色 B，保留暖黄点；尾巴在小尺寸会糊掉，去掉。 -->
-  <rect width="32" height="32" rx="7.5" fill="#0E9F6E"/>
-  <path d="M14.8 7.0Q17.3 7.0 18.6 8.3Q20.0 9.5 20.0 11.9Q20.0 13.2 19.4 14.2Q18.8 15.2 17.6 15.8Q16.5 16.4 14.7 16.4L14.8 15.4Q15.7 15.4 16.8 15.6Q17.8 15.9 18.8 16.5Q19.7 17.1 20.4 18.1Q21.0 19.2 21.0 20.7Q21.0 22.4 20.4 23.6Q19.9 24.7 18.9 25.3Q18.0 26.0 16.9 26.2Q15.8 26.5 14.8 26.5H7.6Q7.0 26.5 6.6 26.1Q6.2 25.7 6.2 25.1V8.4Q6.2 7.8 6.6 7.4Q7.0 7.0 7.6 7.0ZM14.4 9.7H8.9L9.2 9.3V15.3L8.9 15.0H14.4Q15.4 14.9 16.2 14.3Q17.0 13.6 17.0 12.3Q17.0 11.0 16.3 10.4Q15.6 9.7 14.4 9.7ZM14.6 17.7H9.0L9.2 17.5V24.1L9.0 23.8H14.7Q16.2 23.8 17.1 23.1Q18.0 22.3 18.0 20.7Q18.0 19.4 17.4 18.8Q16.9 18.1 16.1 17.9Q15.3 17.7 14.6 17.7Z" fill="#FFFFFF"/>
-  <circle cx="26.2" cy="5.6" r="2.2" fill="#FFD76E"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bantora">
+  <title>Bantora</title>
+  <!-- favicon：32px 档用紧凑版两条杠，避免三条杠在小尺寸糊成一团。 -->
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="#F5F5F7"/>
+  <g transform="translate(0.00,-2.50) scale(1.0)">
+    <line x1="26" y1="52" x2="102" y2="52" stroke="#0F62FE" stroke-width="22" stroke-linecap="round"/>
+    <line x1="26" y1="84" x2="76" y2="84" stroke="#4C8DFF" stroke-width="18" stroke-linecap="round"/>
+  </g>
 </svg>

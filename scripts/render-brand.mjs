@@ -6,12 +6,12 @@
  *   PYTHON=/path/to/python3 node scripts/render-brand.mjs --preview  # only write /tmp/brand/preview.png
  *
  * Source of truth: brand/bantora-appicon-source.png — the full-bleed plate rendered
- * from brand/bantora-appicon.svg (forest→cyan gradient + white B). The artwork has
+ * from brand/bantora-appicon.svg (flat trust-blue plate + reversed bars). The artwork has
  * to be full-bleed because macOS, iOS and Windows all draw their own icon mask on
  * top of it; a tile baked into the PNG would show up as a square inside the mask.
  *
  * The in-app UI still uses the character family (frontend/src/mascots.ts +
- * brand/FAMILY.md) as the pantry colleagues; the brand mark itself is the B mark.
+ * brand/FAMILY.md) as the pantry colleagues; the brand mark itself is the three-bar Ease Bars mark.
  *
  * The macOS Dock/Finder icon is a layered Icon Composer icon and comes from
  * scripts/build-appicon.mjs.

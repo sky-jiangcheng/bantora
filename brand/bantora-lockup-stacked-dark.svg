@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 266 143" role="img" aria-label="Bantora（社交竖排）">
+  <title>Bantora（社交竖排）</title>
+  <!-- Bantora 轻条纹字标（竖排 · 社交场合），
+       条纹三色不换序，字标为手绘圆头几何，中文「伴叨」思源黑体 Medium 转曲，字距 +14%。 -->
+  <g>
+    <g transform="translate(6,6) scale(0.73) translate(-17,0)"> <line x1="26" y1="44" x2="102" y2="44" stroke="#4589FF" stroke-width="18" stroke-linecap="round"/>
+    <line x1="26" y1="68" x2="82" y2="68" stroke="#6EA6FF" stroke-width="15" stroke-linecap="round"/>
+    <line x1="26" y1="92" x2="64" y2="92" stroke="#FFA06B" stroke-width="12" stroke-linecap="round"/> </g> <g transform="translate(6,85.99000000000001) scale(0.6)" fill="none" stroke="#F5F5F7" stroke-width="13" stroke-linecap="round"><g transform="translate(0,0)"><line x1="6.5" y1="10" x2="6.5" y2="70"/><circle cx="28.5" cy="48" r="22"/></g><g transform="translate(62,0)"><circle cx="28.5" cy="48" r="22"/><line x1="50.5" y1="26" x2="50.5" y2="70"/></g><g transform="translate(124,0)"><line x1="6.5" y1="26" x2="6.5" y2="70"/><path d="M 6.5 44 A 22 22 0 0 1 50.5 44"/><line x1="50.5" y1="44" x2="50.5" y2="70"/></g><g transform="translate(186,0)"><path d="M 6.5 16 L 6.5 56 Q 6.5 70 20.5 70"/><line x1="-4" y1="26" x2="22" y2="26"/></g><g transform="translate(240,0)"><circle cx="28.5" cy="48" r="22"/></g><g transform="translate(302,0)"><line x1="6.5" y1="26" x2="6.5" y2="70"/><path d="M 6.5 50 A 22 22 0 0 1 28.5 28"/><line x1="28.5" y1="28" x2="34" y2="27"/></g><g transform="translate(364,0)"><circle cx="28.5" cy="48" r="22"/><line x1="50.5" y1="26" x2="50.5" y2="70"/></g></g>
+  </g>
+</svg>

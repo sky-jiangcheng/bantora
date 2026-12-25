@@ -6,7 +6,7 @@
  *   node scripts/build-appicon.mjs --review   # also export the four looks into /tmp/appicon-review
  *
  * The artwork is the full-bleed plate (brand/bantora-appicon-source.png): the
- * forest→cyan gradient with the white B. macOS renders the rounded mask, the
+ * flat trust-blue plate with the reversed three-bar mark. macOS renders the rounded mask, the
  * Liquid Glass highlights, the shadow and the dark / tinted / clear looks itself,
  * so the document carries one flat full-bleed layer, no tile of its own, no margin.
  *
@@ -35,11 +35,11 @@ const ICTOOL = [
   '/Applications/Xcode.app/Contents/Developer/usr/bin/ictool',
 ].find((p) => fs.existsSync(p)) ?? '';
 
-/** 底板主色森林绿（#064E3B）：满幅图层盖在上面，fill 只兜底与暗色回退。
+/** 底板主色信心蓝（#0F62FE）：满幅图层盖在上面，fill 只兜底与暗色回退。
  *  脚本常量必须与提交的 icon.json 同色，否则每次构建都会把底色重生成别的颜色。 */
-const CREAM = 'srgb:0.02353,0.30588,0.23137,1.00000';
-/** Dark-mode fill（更深的森林墨，压住 Dock 上的发光） */
-const CREAM_DARK = 'srgb:0.01569,0.07843,0.05882,1.00000';
+const CREAM = 'srgb:0.05882,0.38431,0.99608,1.00000';
+/** Dark-mode fill（更深的品牌蓝，压住 Dock 上的发光） */
+const CREAM_DARK = 'srgb:0.03922,0.24706,0.72157,1.00000';
 
 function main() {
   fs.mkdirSync(TMP, { recursive: true });

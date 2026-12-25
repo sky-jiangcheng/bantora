@@ -49,7 +49,7 @@ Speaking rarely falls apart in a meeting room. It falls apart at the pantry: two
 | 🔒 **Cloud by default**: practice history, voice, and API keys go to a third party. | **Local-first**: Ollama + SQLite by default; API keys encrypted at rest; LAN sync returns a read-only snapshot with secrets stripped. |
 | 🧩 **Rules drift across entry points**: config, sessions, and verdicts diverge. | **One core**: business rules live only in `core/`; the desktop app and eval CLI share the same implementation and config. |
 
-> Brand spec: [`brand/BRAND.md`](brand/BRAND.md) (v5). Trademark clearance (USPTO / CNIPA) is still untested, so ship with both names in parallel.
+> Brand spec: [`brand/BRAND.md`](brand/BRAND.md) (v6, *Ease Bars* — three rounded bars: Talk / Learn / Grow). Trademark clearance (USPTO / CNIPA) is still untested, so ship with both names in parallel.
 
 ---
 

@@ -11,6 +11,7 @@ import { extractSayLine } from '../lib/sayline';
 import { clock } from '../lib/format';
 import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, voiceCard } from './practice-entry';
+import { brandBars } from './brand-mark';
 import { learningPanel } from './learning';
 import { captureChatUnit } from '../lib/learning';
 import { loadLearningUnits, saveLearningUnit } from '../lib/learning-store';
@@ -604,6 +605,12 @@ export function showWelcome(): void {
     box.append(writingWelcome(wrap));
     return;
   }
+
+  // 品牌符号（轻条纹完整版）压在最上方：首屏是品牌落地最贵的一屏，
+  // 三条杠同时读作「打字中的对话节奏」，正好接住「写一句，改一句」。
+  const brand = el('div', 'welcome-brand');
+  brand.innerHTML = brandBars('full');
+  wrap.append(brand);
 
   const role = currentRole();
   const art = el('div', 'welcome-art');

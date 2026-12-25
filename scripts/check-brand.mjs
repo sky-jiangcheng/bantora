@@ -74,7 +74,7 @@ expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品�
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
 // 品牌手册与安装提示
-expectIncludes('brand/BRAND.md', '品牌手册 v5', '品牌手册版本');
+expectIncludes('brand/BRAND.md', '品牌手册 v6', '品牌手册版本');
 expectIncludes('src-tauri/Info.macos.plist', 'Bantora uses the microphone', 'macOS 麦克风说明');
 expectExcludes('.github/workflows/release.yml', '/Applications/OpenSay.app', 'Release 安装提示仍含旧包名');
 expectExcludes('.github/workflows/release.yml', '/Applications/SentenceCraft.app', 'Release 安装提示仍含 v4 包名');
@@ -89,13 +89,36 @@ for (const lockup of ['brand/bantora-lockup.svg', 'brand/bantora-lockup-dark.svg
   }
 }
 
+// 轻条纹三档规格：完整版 3 条、紧凑版 / 超小版 2 条
+expectIncludes('brand/bantora-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
+for (const mark of ['brand/bantora-bars-full.svg', 'brand/bantora-bars-full-dark.svg']) {
+  const svg = read(mark);
+  if ((svg.match(/<line /g) ?? []).length !== 3) failures.push(`${mark}：完整版必须是 3 条杠`);
+  // 红线 05：三色各自纯色，标识里不许出现渐变
+  if (/Gradient|gradient/.test(svg)) failures.push(`${mark}：标识里出现了渐变（红线 05）`);
+}
+for (const mark of ['brand/bantora-bars-compact.svg', 'brand/bantora-bars-mini.svg']) {
+  if ((read(mark).match(/<line /g) ?? []).length !== 2) failures.push(`${mark}：小尺寸档必须是 2 条杠`);
+}
+
+// 三色职务令牌必须在 tokens.css 里，且顺序不换
+expectIncludes('frontend/src/styles/tokens.css', '--brand-talk: #0f62fe', '聊条主色');
+expectIncludes('frontend/src/styles/tokens.css', '--brand-learn: #4c8dff', '学条天蓝');
+expectIncludes('frontend/src/styles/tokens.css', '--brand-grow: #f28c5a', '进条暖橙');
+
 // 标识与图标资产
 for (const asset of [
-  'brand/bantora-mark.svg',
-  'brand/bantora-mark-mono.svg',
+  'brand/bantora-bars-full.svg',
+  'brand/bantora-bars-full-dark.svg',
+  'brand/bantora-bars-full-solid.svg',
+  'brand/bantora-bars-compact.svg',
+  'brand/bantora-bars-mini.svg',
+  'brand/bantora-bars-mono-black.svg',
+  'brand/bantora-bars-mono-white.svg',
+  'brand/bantora-bars-mono-gray.svg',
+  'brand/bantora-lockup-stacked.svg',
   'brand/bantora-appicon.svg',
   'brand/bantora-appicon-source.png',
-  'brand/bantora-logo.png',
   'frontend/public/favicon.svg',
 ]) {
   if (!existsSync(resolve(ROOT, asset))) failures.push(`缺少品牌资产：${asset}`);
@@ -107,4 +130,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log('品牌巡检通过：Bantora / 伴叨 在窗口、界面、场景表、README、字标与安装提示中一致。');
+console.log('品牌巡检通过：Bantora 轻条纹 在窗口、界面、场景表、字标、图标与安装提示中一致。');

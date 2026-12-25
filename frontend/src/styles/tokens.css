@@ -3,9 +3,10 @@
  * 全局唯一的视觉常量来源：颜色、字号、间距、圆角、阴影、动效。
  * 页面与组件样式一律引用这里的变量，不允许再写死具体色值。
  *
- * 取向：森林绿 → 天青蓝，低饱和、几乎无渐变与高光，
- * 靠留白、字重与 1px 细线建立层级；强调色是茶水绿，只用于「可交互」与「当前态」。
- * 渐变（#064E3B → #0E9F6E → #0EA5E9）只给装饰面，不进按钮底。
+ * 取向：轻条纹 Ease Bars（brand/BRAND.md）。三条杠 = 聊 Talk / 学 Learn / 进 Grow，
+ * 信心蓝 #0F62FE 是唯一主色，天蓝 #4C8DFF 做次层，暖橙 #F28C5A 只给「成长时刻」
+ * 且页面占比 ≤10%；大面积底色只用墨黑 / 银灰 / 白。
+ * 标识本身禁止渐变（八条红线），这里的渐变只给装饰面，不进按钮底、不进 logo。
  * 对比度实测见 brand/BRAND.md §5，不达标的值不许进这张表。
  */
 
@@ -57,58 +58,67 @@
   --dur-4: 400ms;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
-  /* ---------- 圆角（Bantora：柔和但不到胶囊；与「茶水间」气质一致） ---------- */
+  /* ---------- 圆角（历史类名沿用，值统一走这一套） ---------- */
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 18px;
   --radius-pill: 999px;
 
+  /* ---------- 三色职务（品牌常量，主题无关） ----------
+     聊 #0F62FE / 学 #4C8DFF / 进 #F28C5A；深浅双版各自调校，禁止简单反色。
+     界面里只许出现在「进度、等级、里程碑」语境，不做大面积底色。 */
+  --brand-talk: #0f62fe;
+  --brand-learn: #4c8dff;
+  --brand-grow: #f28c5a;
+  --brand-ink: #17181c;
+  --brand-silver: #f5f5f7;
+
   /* ---------- 暗色主题（默认） ---------- */
-  --bg: #0f1512;
-  --bg-side: #0b100e;
-  --bg-panel: #151e1a;
-  --bg-elevated: #1b2621;
-  --bg-hover: rgba(255, 255, 255, 0.055);
-  --bg-active: rgba(255, 255, 255, 0.095);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.14);
-  --line-soft: rgba(255, 255, 255, 0.045);
-  --text: #ecf5f0;
-  --text-dim: #b7c7bf;
-  --text-faint: #83958c;
+  --bg: #17181c;
+  --bg-side: #101114;
+  --bg-panel: #1f2125;
+  --bg-elevated: #26282d;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --line-soft: rgba(255, 255, 255, 0.05);
+  --text: #f0f1f4;
+  --text-dim: #b9bcc4;
+  --text-faint: #85888f;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
-  --text-soft: #9db0a6;
-  /* 茶水绿（品牌主色 #0E9F6E）：按钮、强调、当前态。
-     按钮文字一律深林墨（--on-accent）：白字对比度仅 3.39 不达标，勿改回。 */
-  --accent: #0e9f6e;
-  --accent-strong: #12b77f;
-  --accent-soft: rgba(14, 159, 110, 0.16);
-  /* 天青蓝：达标/分数/正反馈专用（品牌手册 §5），取代旧声波青 */
-  --good: #35c6e8;
-  --warn: #e9b949;
-  --bad: #e4675c;
-  --warn-soft: rgba(233, 185, 73, 0.14);
+  --text-soft: #a5a8b0;
+  /* 信心蓝在深底上要提亮一档：深色专用 #4589FF，压在 #17181C 上为 5.28。
+     按钮文字用深墨 --on-accent：白字压 #4589FF 仅 3.1，不达标，勿改回。 */
+  --accent: #4589ff;
+  --accent-strong: #6ea6ff;
+  --accent-soft: rgba(69, 137, 255, 0.16);
+  /* 学条天蓝：达标 / 分数 / 正反馈专用 */
+  --good: #6ea6ff;
+  --warn: #ffa06b;
+  --bad: #ff7066;
+  --warn-soft: rgba(255, 160, 107, 0.14);
   /* 中文提示（小译）：与主色刻意拉开，一眼分清「这句是提示，不是对话」 */
-  --hint: #7fc7c0;
-  --hint-soft: rgba(127, 199, 192, 0.14);
-  --border: rgba(255, 255, 255, 0.08);
-  --track: rgba(255, 255, 255, 0.1);
-  --user-bubble: #1b2621;
-  --user-border: rgba(255, 255, 255, 0.06);
-  --on-accent: #032019;
-  --overlay: rgba(4, 10, 8, 0.58);
-  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.42);
-  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.5);
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.16);
-  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.18);
+  --hint: #9db9f0;
+  --hint-soft: rgba(157, 185, 240, 0.14);
+  --border: rgba(255, 255, 255, 0.09);
+  --track: rgba(255, 255, 255, 0.12);
+  --user-bubble: #23262b;
+  --user-border: rgba(255, 255, 255, 0.07);
+  --on-accent: #0b1220;
+  --overlay: rgba(9, 10, 12, 0.6);
+  --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.52);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.18);
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.22), 0 8px 24px rgba(0, 0, 0, 0.2);
   /* 控件态阴影与危险色别名（历史类名沿用，值统一走本套令牌）。 */
   --shadow-control: var(--shadow-soft);
   --danger: var(--bad);
-  --scroll-thumb: rgba(255, 255, 255, 0.1);
+  --scroll-thumb: rgba(255, 255, 255, 0.12);
 
-  /* ---------- 品牌装饰面（只给 hero / 空状态 / 图标，不给按钮） ---------- */
-  --brand-gradient: linear-gradient(135deg, #064e3b 0%, #0e9f6e 56%, #0ea5e9 100%);
-  --brand-lamp: #ffd76e;
+  /* ---------- 品牌装饰面（只给 hero / 空状态 / 图标，不给按钮，不进 logo） ---------- */
+  --brand-gradient: linear-gradient(135deg, #0f62fe 0%, #4c8dff 100%);
+  --brand-lamp: #f28c5a;
 
   /* ---------- 奖牌（金银铜 + 皇冠） ---------- */
   --medal-gold: #e0b23c;
@@ -122,7 +132,7 @@
   --surface-panel: var(--bg-panel);
   --surface-raise: var(--bg-elevated);
   /* 输入控件比面板更「凹」，与面板拉开一档 */
-  --surface-control: #0c1210;
+  --surface-control: #121316;
   --surface-hover: var(--bg-hover);
   --surface-active: var(--bg-active);
   --text-strong: var(--text);
@@ -133,56 +143,56 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(53, 198, 232, 0.14);
-  --bad-soft: rgba(228, 103, 92, 0.14);
+  --good-soft: rgba(110, 166, 255, 0.14);
+  --bad-soft: rgba(255, 112, 102, 0.14);
   --accent-wash: var(--accent-soft);
 
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f3f8f6;
-  --bg-side: #e9f2ee;
+  --bg: #f5f5f7;
+  --bg-side: #ecedf0;
   --bg-panel: #ffffff;
-  --bg-elevated: #f7faf8;
-  --bg-hover: rgba(18, 33, 28, 0.045);
-  --bg-active: rgba(18, 33, 28, 0.08);
-  --line: rgba(18, 33, 28, 0.1);
-  --line-strong: rgba(18, 33, 28, 0.17);
-  --line-soft: rgba(18, 33, 28, 0.055);
-  --text: #12211c;
-  --text-dim: #5c6b62;
-  --text-faint: #83958c;
+  --bg-elevated: #fafafc;
+  --bg-hover: rgba(23, 24, 28, 0.045);
+  --bg-active: rgba(23, 24, 28, 0.08);
+  --line: rgba(23, 24, 28, 0.1);
+  --line-strong: rgba(23, 24, 28, 0.17);
+  --line-soft: rgba(23, 24, 28, 0.05);
+  --text: #17181c;
+  --text-dim: #55575e;
+  --text-faint: #6c6e75;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
-  --text-soft: #6b7a71;
-  /* 亮主题主色用深化茶水绿：原色 #0E9F6E 在雾绿纸上仅 3.4 不达标 */
-  --accent: #067a55;
-  --accent-strong: #056247;
-  --accent-soft: rgba(6, 122, 85, 0.11);
-  /* 亮主题里天青蓝只做渐变与装饰（白底 2.77 ✗），正反馈走深青 */
-  --good: #0b7285;
-  --warn: #8a5a00;
-  --bad: #c0392f;
-  --warn-soft: rgba(138, 90, 0, 0.11);
-  --hint: #3d8880;
-  --hint-soft: rgba(61, 136, 128, 0.11);
-  --border: rgba(18, 33, 28, 0.1);
-  --track: rgba(18, 33, 28, 0.09);
-  --user-bubble: #eef5f1;
-  --user-border: rgba(18, 33, 28, 0.06);
-  /* 亮主题按钮文字用白：白色压 #067A55 为 5.35 ✓；压原色只有 3.39 */
+  --text-soft: #6b6d75;
+  /* 亮主题用原色信心蓝：压银灰 4.61、压纯白 5.03，均达标 */
+  --accent: #0f62fe;
+  --accent-strong: #0b62d6;
+  --accent-soft: rgba(15, 98, 254, 0.1);
+  /* 亮主题的学条天蓝压白只有 3.22，正反馈改走深一档的 #1E5FCB */
+  --good: #1e5fcb;
+  --warn: #a9581f;
+  --bad: #c8342b;
+  --warn-soft: rgba(169, 88, 31, 0.1);
+  --hint: #3b57a8;
+  --hint-soft: rgba(59, 87, 168, 0.1);
+  --border: rgba(23, 24, 28, 0.1);
+  --track: rgba(23, 24, 28, 0.1);
+  --user-bubble: #eef1f7;
+  --user-border: rgba(23, 24, 28, 0.06);
+  /* 亮主题按钮文字用白：白色压 #0F62FE 为 5.03 ✓ */
   --on-accent: #ffffff;
-  --overlay: rgba(18, 33, 28, 0.34);
-  --shadow-menu: 0 10px 28px rgba(12, 24, 19, 0.12);
-  --shadow-modal: 0 24px 60px rgba(12, 24, 19, 0.16);
-  --shadow-soft: 0 1px 2px rgba(12, 24, 19, 0.05);
-  --shadow-composer: 0 1px 2px rgba(12, 24, 19, 0.05), 0 8px 24px rgba(12, 24, 19, 0.06);
+  --overlay: rgba(23, 24, 28, 0.35);
+  --shadow-menu: 0 10px 28px rgba(17, 18, 22, 0.12);
+  --shadow-modal: 0 24px 60px rgba(17, 18, 22, 0.16);
+  --shadow-soft: 0 1px 2px rgba(17, 18, 22, 0.05);
+  --shadow-composer: 0 1px 2px rgba(17, 18, 22, 0.05), 0 8px 24px rgba(17, 18, 22, 0.06);
   --shadow-control: var(--shadow-soft);
   --danger: var(--bad);
-  --scroll-thumb: rgba(18, 33, 28, 0.14);
+  --scroll-thumb: rgba(23, 24, 28, 0.14);
 
-  --brand-gradient: linear-gradient(135deg, #064e3b 0%, #0e9f6e 56%, #0ea5e9 100%);
-  --brand-lamp: #ffd76e;
+  --brand-gradient: linear-gradient(135deg, #0f62fe 0%, #4c8dff 100%);
+  --brand-lamp: #f28c5a;
 
   /* ---------- 奖牌（金银铜 + 皇冠） ---------- */
   --medal-gold: #a8781a;
@@ -194,7 +204,7 @@
   --surface-sunken: var(--bg-side);
   --surface-panel: var(--bg-panel);
   --surface-raise: var(--bg-elevated);
-  --surface-control: #fdfefd;
+  --surface-control: #ffffff;
   --surface-hover: var(--bg-hover);
   --surface-active: var(--bg-active);
   --text-strong: var(--text);
@@ -205,8 +215,8 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(11, 114, 133, 0.11);
-  --bad-soft: rgba(192, 57, 47, 0.1);
+  --good-soft: rgba(30, 95, 203, 0.1);
+  --bad-soft: rgba(200, 52, 43, 0.1);
   --accent-wash: var(--accent-soft);
 
   color-scheme: light;
