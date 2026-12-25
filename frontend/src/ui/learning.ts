@@ -1,4 +1,5 @@
-import { api } from '../bridge';
+import { api, desktopReady } from '../bridge';
+import { createDictation } from '../asr/dictation';
 import { getLang, t } from '../i18n';
 import { el } from '../lib/dom';
 import {
@@ -24,6 +25,7 @@ import {
   saveLearningUnit,
 } from '../lib/learning-store';
 import { SCENARIOS, WORKPLACE_CRITERIA } from '../lib/scenarios';
+import { asrLanguage } from '../lib/voiceLang';
 import { store } from '../state/store';
 
 // 欢迎页与洞察可能同时挂载，同一单元的参考请求复用，避免切页重复计费。
@@ -359,6 +361,64 @@ export function learningPanel(): HTMLElement {
           }, 300);
         });
         host.append(input);
+        // 语音只做输入：转写进草稿，用户还能改；不保存音频，也不评价发音。
+        if (desktopReady && store.config?.asr && store.config.asr.enabled !== false) {
+          const mic = el('button', 'btn btn--ghost btn--sm', text('语音作答', 'Speak your answer'));
+          mic.type = 'button';
+          mic.dataset.dictation = 'idle';
+          const dictation = createDictation({
+            lang: asrLanguage,
+            onState: (state) => {
+              mic.dataset.dictation = state;
+              mic.disabled = state === 'starting' || state === 'transcribing';
+              mic.textContent =
+                state === 'starting'
+                  ? text('准备录音…', 'Preparing…')
+                  : state === 'listening'
+                    ? text('停止并转写', 'Stop and transcribe')
+                    : state === 'transcribing'
+                      ? text('正在转写…', 'Transcribing…')
+                      : text('语音作答', 'Speak your answer');
+            },
+            onText: (raw) => {
+              // 转写与手打走同一条路：填进草稿后触发防抖保存，提交前可改可删。
+              input.value = input.value.trim() ? `${input.value.trim()} ${raw}` : raw;
+              input.dispatchEvent(new Event('input'));
+              status.textContent = text(
+                '已转写成文字，提交前可以修改。',
+                'Transcribed into text; edit before submitting.',
+              );
+            },
+            onError: (failure) => {
+              status.textContent =
+                failure.kind === 'unsupported'
+                  ? text(
+                      '这个环境的语音识别不可用，可以直接打字。',
+                      'Speech recognition is unavailable here; type instead.',
+                    )
+                  : failure.kind === 'empty'
+                    ? text(
+                        '没有听到内容，再试一次或直接打字。',
+                        'Nothing was captured; try again or type.',
+                      )
+                    : text('语音转写失败，可以直接打字。', 'Transcription failed; type instead.');
+            },
+          });
+          mic.addEventListener('click', () => {
+            void dictation.toggle();
+          });
+          host.append(mic);
+          host.append(
+            el(
+              'p',
+              'entry-note',
+              text(
+                '语音只把说的话转成文字：不保存音频，也不评价发音。',
+                'Voice only becomes text: no audio is stored and pronunciation is not assessed.',
+              ),
+            ),
+          );
+        }
         host.append(
           button(text('提交本步', 'Submit step'), async () => {
             const answer = input.value.trim();
