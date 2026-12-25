@@ -172,6 +172,7 @@ export const ja: Record<keyof typeof zh, string> = {
   'uilang.de-DE': 'ドイツ語',
   'uilang.es-ES': 'スペイン語',
   'send.title': '送信（Enter）',
+  'toast.busy': '前のターンを添削中です。少々お待ちください',
   'send.label': '回答を送信',
 
   'settings.title': '設定',

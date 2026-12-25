@@ -40,6 +40,7 @@ import { renderGoal, renderHeader, updateSendState, showChatView } from './shell
 import { backfillScores } from './grading';
 import { refreshGradeLine, refreshGradePanel } from './review-panel';
 import { backfillMemories } from './memory';
+import { showToast } from './toast';
 import { ACTIVE_KEY, refreshSessions, renderSessions } from './sessions';
 import { renderTimeline } from './timeline';
 
@@ -469,7 +470,11 @@ export async function runScore(
 }
 
 export async function newSession(): Promise<void> {
-  if (store.busy) return;
+  if (store.busy) {
+    // busy 时静默 return 会让「新对话」像坏了：上一轮还在批改，提前说一声。
+    showToast(t('toast.busy'));
+    return;
+  }
   store.session = null;
   store.snapshot = null;
   store.chatHistory = [];
@@ -491,7 +496,12 @@ export async function newSession(): Promise<void> {
 export async function send(): Promise<void> {
   const input = byId<HTMLTextAreaElement>('input');
   const text = input.value.trim();
-  if (!text || store.busy) return;
+  if (!text) return;
+  if (store.busy) {
+    // Enter 键不经过按钮 disabled 态，busy 时也要有回声。
+    showToast(t('toast.busy'));
+    return;
+  }
   // 首句埋点放在这里而不是 runScore：陪练的第一句走「创建会话」分支，
   // 根本不经过 runScore；翻译、写作同理。send() 是所有模式的唯一入口，
   // 且模块内部保证一次启动只记一条，失败重试也不会重复计数。

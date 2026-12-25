@@ -172,6 +172,7 @@ export const en: Record<keyof typeof zh, string> = {
   'uilang.de-DE': 'German',
   'uilang.es-ES': 'Spanish',
   'send.title': 'Send (Enter)',
+  'toast.busy': 'Still grading the last turn — one moment, please',
   'send.label': 'Send answer',
 
   'settings.title': 'Settings',

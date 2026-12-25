@@ -1481,3 +1481,28 @@ body.resizing {
   flex-wrap: wrap;
   gap: var(--sp-2);
 }
+
+/* ---- 轻提示条（toast）：busy 期间被吞的操作要有回声。 ------------------- */
+#opensay-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 12px);
+  max-width: min(420px, calc(100vw - 48px));
+  padding: 9px 16px;
+  border-radius: var(--r-lg);
+  background: var(--surface-raise);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  box-shadow: var(--shadow-modal);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 70;
+}
+
+#opensay-toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

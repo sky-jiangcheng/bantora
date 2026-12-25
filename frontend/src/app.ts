@@ -11,6 +11,7 @@ import { el, byId } from './lib/dom';
 import { langOfUiLanguage, UI_LANGUAGE_BY_LANG } from './lib/locale';
 import type { Mode, View } from './lib/types';
 import { store } from './state/store';
+import { showToast } from './ui/toast';
 import {
   applyInputLang,
   applyMode,
@@ -102,7 +103,12 @@ function switchView(next: View): void {
  * 恢复那一段最近的历史；没有就开一段新的空对话。
  */
 async function switchMode(next: Mode): Promise<void> {
-  if (next === store.mode || store.busy) return;
+  if (next === store.mode) return;
+  if (store.busy) {
+    // 上一轮还在批改时切模式同样会被静默吞掉，给个回声。
+    showToast(t('toast.busy'));
+    return;
+  }
   applyMode(next);
   // 批改栏的内容按模式分家：对话看逐句分，写作看整篇分。换模式就换一栏。
   void refreshGradePanel();

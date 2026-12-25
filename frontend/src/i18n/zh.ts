@@ -173,6 +173,7 @@ export const zh = {
   'uilang.de-DE': '德文',
   'uilang.es-ES': '西班牙文',
   'send.title': '发送 (Enter)',
+  'toast.busy': '上一轮还在批改，马上就好——稍等一下下',
   'send.label': '发送回答',
 
   'settings.title': '设置',
