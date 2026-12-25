@@ -4,7 +4,7 @@
 >
 > **v6（2026-12-25）标识换向「轻条纹 Ease Bars」**：名称、叙事、场景体系沿用 v5，视觉符号从「B 双气泡 + 森林绿」换成 **三条圆头杠（蓝 → 天蓝 → 暖橙）＋ 蓝底反白应用图标**，配色改为 **信心蓝 / 天蓝 / 暖橙 / 银灰 / 墨黑**。依据是同日定稿的《Bantora 轻条纹品牌视觉规范（终稿 · 方向 C）》。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识不随品牌改名**：bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`、crate 名 `opensay-*`、仓库名一律保留。它们属于实现层，不属于展示层。
+> **技术标识不随品牌改名**：bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`、crate 名 `opensay-*` 一律保留。它们属于实现层，不属于展示层。仓库与本地工作目录已随品牌迁移（2026-12-25 用户决定）：GitHub 仓库为 `sky-jiangcheng/bantora`（旧地址 `sky-jiangcheng/opensay` 自动重定向），本地目录 `bantora`。
 
 ## 0. 沿革
 

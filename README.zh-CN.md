@@ -1,7 +1,7 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
 </p>
 
 <h1 align="center">Bantora 伴叨</h1>
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/opensay?color=6366f1" alt="Release" /></a>
+  <a href="https://github.com/sky-jiangcheng/bantora/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/bantora?color=6366f1" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-111827" alt="macOS | Windows | Linux" />
   <img src="https://img.shields.io/badge/Storage-Local%20SQLite%20%2B%20Ollama-003B57" alt="Local SQLite + Ollama" />
   <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20Tauri%20v2-DEA584" alt="Rust + Tauri v2" />
@@ -66,7 +66,7 @@
 
 ### 方式 A：下载桌面安装包（推荐）
 
-前往 [GitHub Releases](https://github.com/sky-jiangcheng/opensay/releases) 下载对应平台安装包：
+前往 [GitHub Releases](https://github.com/sky-jiangcheng/bantora/releases) 下载对应平台安装包：
 
 | 平台 | 安装包 |
 | :--- | :--- |
