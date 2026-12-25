@@ -42,8 +42,8 @@
         },
         "role": {
           "type": ["string", "null"],
-          "enum": ["teacher", "colleague", "boss", "client", "classmate", "mum", "dad", "friend", null],
-          "description": "当前陪练角色；缺省时用默认角色（老师）。"
+          "enum": ["tutor", "teacher", "colleague", "boss", "client", "classmate", "mum", "dad", "friend", null],
+          "description": "当前陪练角色；缺省时用默认角色（职场导师）。"
         },
         "user_profile": {
           "type": "object",
@@ -54,6 +54,11 @@
               "type": "string",
               "maxLength": 24,
               "description": "用户显示名；空串表示用内置默认（阿叩）。"
+            },
+            "avatar": {
+              "type": "string",
+              "enum": ["office", "executive", "cat", "classic"],
+              "description": "用户化身形象风格；缺省为职场青年（office）。"
             },
             "memory_enabled": {
               "type": "boolean",

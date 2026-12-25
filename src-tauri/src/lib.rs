@@ -78,6 +78,7 @@ pub fn run() {
             commands::save_memory,
             commands::delete_memory,
             commands::set_memory_enabled,
+            commands::set_avatar,
             commands::save_target_language,
             commands::list_models,
             commands::probe_endpoint,

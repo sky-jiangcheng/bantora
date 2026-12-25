@@ -5,6 +5,25 @@
  * 页面样式负责排布（grid / flex），不重新定义控件外观。
  */
 
+/* 连续学习工作台：长内容换行，避免小窗口中草稿和操作溢出。 */
+[data-learning-panel] { overflow-wrap: anywhere; }
+[data-learning-panel] .learning-goal { white-space: pre-line; }
+[data-learning-panel] .learning-draft {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 112px;
+  margin-block: var(--sp-3);
+  padding: var(--sp-3);
+  resize: vertical;
+  font: inherit;
+  color: var(--text-strong);
+  background: var(--surface-raise);
+  border: 1px solid var(--line-border);
+  border-radius: var(--r-sm);
+}
+[data-learning-panel] .btn { height: auto; min-height: 32px; white-space: normal; line-height: 1.5; margin: 2px; }
+
 /* ============ 按钮 ============ */
 
 .btn {
@@ -1519,4 +1538,52 @@ body.resizing {
   color: var(--text);
   line-height: 1.5;
   word-break: break-word;
+}
+
+/* ---- 我的形象：化身风格选择卡 -------------------------------------------- */
+.avatar-strip {
+  display: flex;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
+.avatar-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-lg);
+  background: var(--surface-panel);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.avatar-card:hover {
+  background: var(--surface-hover);
+}
+
+.avatar-card.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.avatar-card-img {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: #fff;
+}
+
+.avatar-card-img .avatar-card-src {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar-card-name {
+  font-size: var(--fs-xs);
+  color: var(--text);
 }

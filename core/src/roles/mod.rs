@@ -28,6 +28,8 @@ mod ja;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RoleId {
+    /// 克莱尔：职场英语教练，默认对话对象——纠错直接、给地道职场表达。
+    Tutor,
     /// 格瑞：口语老师，负责纠错与示范。
     Teacher,
     /// 艾玛：隔壁工位的同事，负责职场闲聊与项目协作。
@@ -47,8 +49,9 @@ pub enum RoleId {
 }
 
 impl RoleId {
-    /// 全部角色，按界面展示顺序：职场圈紧跟老师，生活圈在后。
-    pub const ALL: [RoleId; 8] = [
+    /// 全部角色，按界面展示顺序：职场导师打头，职场圈随后，生活圈在后。
+    pub const ALL: [RoleId; 9] = [
+        RoleId::Tutor,
         RoleId::Teacher,
         RoleId::Colleague,
         RoleId::Boss,
@@ -61,6 +64,7 @@ impl RoleId {
 
     pub fn as_str(self) -> &'static str {
         match self {
+            RoleId::Tutor => "tutor",
             RoleId::Teacher => "teacher",
             RoleId::Colleague => "colleague",
             RoleId::Boss => "boss",
@@ -74,6 +78,7 @@ impl RoleId {
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
+            "tutor" => Some(RoleId::Tutor),
             "teacher" => Some(RoleId::Teacher),
             "colleague" => Some(RoleId::Colleague),
             "boss" => Some(RoleId::Boss),
@@ -119,6 +124,7 @@ fn content(language: Language, id: RoleId) -> Content {
 /// 角色的中文界面身份（显示名、关系）。目标语言不影响这两项。
 fn identity(id: RoleId) -> (&'static str, &'static str) {
     match id {
+        RoleId::Tutor => ("克莱尔", "职场英语教练，把话说到点子上"),
         RoleId::Teacher => ("格瑞老师", "陪你练口语的老师，严谨但护着你"),
         RoleId::Colleague => ("艾玛", "隔壁工位的同事，项目搭子"),
         RoleId::Boss => ("文森", "你的上司，开会只讲重点"),
@@ -130,9 +136,10 @@ fn identity(id: RoleId) -> (&'static str, &'static str) {
     }
 }
 
-/// 默认对话对象：老师。
+/// 默认对话对象：职场导师。产品定位是职场碎片化陪练，
+/// 打开第一眼应该是一位教练，而不是只有校园老师。
 pub fn default_role() -> RoleId {
-    RoleId::Teacher
+    RoleId::Tutor
 }
 
 /// 角色在目标语言下的说话方式，进 system prompt。
@@ -311,7 +318,7 @@ mod tests {
     }
 
     #[test]
-    fn opening_line_falls_back_to_the_teacher() {
+    fn opening_line_falls_back_to_the_default_role() {
         for language in [Language::En, Language::Ja] {
             assert_eq!(
                 opening_line(None, language, "x"),
@@ -338,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn default_role_is_the_teacher() {
-        assert_eq!(default_role(), RoleId::Teacher);
+    fn default_role_is_the_tutor() {
+        assert_eq!(default_role(), RoleId::Tutor);
     }
 }

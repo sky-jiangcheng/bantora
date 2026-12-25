@@ -7,6 +7,7 @@
  * 3. **不碰过的字段不被改写**——供应商切换按家保留草稿，保存只写用户显式改过的项。
  */
 import { api } from '../bridge';
+import { LEARNING_KEY, readLearningUnits } from '../lib/learning';
 import { getLang, languageName, t } from '../i18n';
 import { byId, downloadFile, el } from '../lib/dom';
 import { partnerSample } from '../lib/langPreview';
@@ -18,6 +19,8 @@ import {
   providerInfos,
 } from '../lib/labels';
 import { store, thresholds } from '../state/store';
+import { USER_AVATARS, userAvatarStyle, type UserAvatarStyle } from '../lib/userAvatar';
+import { mascotImg } from '../mascots';
 import type {
   AsrEngine,
   Language,
@@ -514,6 +517,18 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
               <div class="card-body">
                 <div id="settings-role-picker"></div>
                 <div class="sr-only" id="settings-role-note"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h4 class="card-title" data-i18n="settings.cardAvatar">我的形象</h4>
+                  <p class="card-desc" data-i18n="settings.cardAvatarDesc">化身会出现在对话气泡和个人信息区，随时可换。</p>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="avatar-strip" id="settings-avatar"></div>
               </div>
             </div>
 
@@ -1056,6 +1071,9 @@ export async function backupAllSessions(): Promise<void> {
   if (note) note.textContent = t('progress.packing');
   try {
     const all = await api.listSessions(1000, 'recent', 'all');
+    // 接口当前没有分页游标；达到上限时不能把截断结果声称为全部备份。
+    if (all.length >= 1000) throw new Error(t('learning.backupLimit'));
+    const learning = { version: 1, units: readLearningUnits(localStorage.getItem(LEARNING_KEY)) };
     const sessions: unknown[] = [];
     for (const s of all) {
       const data = await api.exportSession(s.id, 'json');
@@ -1067,6 +1085,8 @@ export async function backupAllSessions(): Promise<void> {
     }
     const payload = {
       app: 'opensay',
+      version: 2,
+      learning,
       exported_at: new Date().toISOString(),
       sessions,
     };
@@ -1195,6 +1215,38 @@ function fillRoleCard(): void {
   }
   const profile = byId('settings-profile');
   if (profile) profile.replaceChildren(growthPanel());
+  renderAvatarPicker();
+}
+
+/**
+ * 「我的形象」选择器：化身风格可自选，点一下就保存生效。
+ * 保存失败就地提示并保持原选中——风格切换不该有「静默没存上」。
+ */
+function renderAvatarPicker(): void {
+  const strip = byId('settings-avatar');
+  if (!strip) return;
+  const current = userAvatarStyle(store.config);
+  strip.replaceChildren(
+    ...USER_AVATARS.map((option) => {
+      const card = el('button', `avatar-card${option.id === current ? ' active' : ''}`);
+      card.type = 'button';
+      card.setAttribute('aria-pressed', String(option.id === current));
+      const img = el('div', 'avatar-card-img');
+      img.innerHTML = mascotImg(option.mascot, 'avatar-card-src');
+      card.append(img, el('span', 'avatar-card-name', t(option.nameKey)));
+      card.addEventListener('click', () => {
+        if (option.id === userAvatarStyle(store.config)) return;
+        void api
+          .setAvatar(option.id as UserAvatarStyle)
+          .then((cfg) => {
+            store.config = cfg;
+            renderAvatarPicker();
+          })
+          .catch((err: unknown) => system(t('settings.avatarFailed', { msg: errorMessage(err) })));
+      });
+      return card;
+    }),
+  );
 }
 
 /**

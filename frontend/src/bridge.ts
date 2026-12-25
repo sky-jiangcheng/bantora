@@ -43,6 +43,7 @@ import type {
   WordEntry,
 } from './types/desktop';
 import type { TtsRequest } from './types/tts';
+import type { UserAvatarStyle } from './lib/userAvatar';
 
 type CommandArgs = Record<string, unknown>;
 
@@ -308,6 +309,8 @@ export const api = {
   deleteMemory: (id: string) => call<MemoryRecord[]>('delete_memory', { id }),
   /** AI 记录维护开关：关闭后不再提取，也不注入对话。 */
   setMemoryEnabled: (enabled: boolean) => call<Config>('set_memory_enabled', { enabled }),
+  /** 保存用户化身形象风格；返回落盘后的完整配置。 */
+  setAvatar: (avatar: UserAvatarStyle) => call<Config>('set_avatar', { avatar }),
 
   /** 目标语言：连预设评分维度与音色 locale 一起切。 */
   saveTargetLanguage: (targetLanguage: Language) =>

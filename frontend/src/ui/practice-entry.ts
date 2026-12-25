@@ -9,10 +9,9 @@
  */
 import { el, byId } from '../lib/dom';
 import { t } from '../i18n';
-import { scenarioPrompt, SCENARIOS, suggestedOpenness, type Scenario } from '../lib/scenarios';
+import { scenarioPrompt, SCENARIOS, type Scenario } from '../lib/scenarios';
 import { revisitLine, practicesInLast7Days } from '../lib/telemetry';
-import { awardsFrom } from '../lib/awards';
-import { thresholds, store } from '../state/store';
+import { store } from '../state/store';
 import { updateSendState } from './shell';
 import { createBrowserAsr } from '../asr/browser';
 import { voiceReadiness, type VoiceReady } from '../lib/voice-status';
@@ -42,19 +41,37 @@ export function scenarioTasks(): HTMLElement {
   section.append(el('h3', 'entry-title', t('scene.title')));
   section.append(el('p', 'entry-sub', t('scene.hint')));
 
-  const scores = store.progress?.scores ?? [];
-  const crowns = awardsFrom(scores, thresholds(store.config).confirm).crowns;
-  const openness = suggestedOpenness(crowns);
-  // 职场碎片化：全部任务始终可见、直接点，开放度建议只作为提示不再筛。
-  // 每个任务本来就是一轮小事，限制可见量反而挡住了赶时间的人。
-  const tasks = SCENARIOS;
-
+  const choices = el('div', 'scene-list');
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', t('scene.time'));
   const list = el('div', 'scene-list');
-  for (const s of tasks) list.append(scenarioChip(s));
-  section.append(list);
-
-  // 说明这一档开放度是怎么来的，且用户可以自己往前走。
-  section.append(el('div', 'entry-note', t('scene.levelNote', { level: String(openness) })));
+  const note = el('p', 'entry-note');
+  const budgets = [1, 3, 5] as const;
+  const buttons: HTMLButtonElement[] = [];
+  const render = (minutes: number) => {
+    list.replaceChildren();
+    const ids = minutes === 1 ? ['standup', 'email-followup']
+      : minutes === 3 ? ['client-apology', 'meeting'] : ['interview', 'weekly-report'];
+    for (const task of SCENARIOS.filter((s) => ids.includes(s.id))) list.append(scenarioChip(task));
+    buttons.forEach((button, index) => button.setAttribute('aria-pressed', String(budgets[index] === minutes)));
+    note.textContent = t(`scene.plan${minutes}`);
+  };
+  for (const minutes of budgets) {
+    const button = el('button', 'scene-chip');
+    button.type = 'button';
+    button.textContent = t('scene.minutes', { n: String(minutes) });
+    button.addEventListener('click', () => render(minutes));
+    buttons.push(button);
+    choices.append(button);
+  }
+  section.append(choices, note, list);
+  const more = el('details');
+  more.append(el('summary', 'entry-note', t('scene.more')));
+  const all = el('div', 'scene-list');
+  for (const task of SCENARIOS) all.append(scenarioChip(task));
+  more.append(all);
+  section.append(more);
+  render(3);
   return section;
 }
 
@@ -63,9 +80,7 @@ function scenarioChip(s: Scenario): HTMLElement {
   chip.type = 'button';
   chip.dataset.scene = s.id;
   const name = el('span', 'scene-chip-name', t(s.sceneKey));
-  const openness = el('span', 'scene-chip-open', `${'·'.repeat(s.openness)}`);
-  openness.title = t('scene.openness', { level: String(s.openness) });
-  chip.append(name, openness);
+  chip.append(name);
   chip.title = t(s.taskKey);
   // 填入带场景语境的开场话：教练开场就知道是面试/旅行/会议，
   // 而不是把任务当成普通闲聊。用户仍可随意改成自己的话。

@@ -788,16 +788,33 @@ pub struct UserProfile {
     /// 用户显示名。trim 后为空时用内置默认，避免出现空白名牌。
     #[serde(default)]
     pub name: String,
+    /// 用户化身形象风格：office / executive / cat / classic。缺省为职场青年。
+    #[serde(default = "default_avatar")]
+    pub avatar: String,
     /// AI 记录维护开关：开启时后台从聊天记录提取「关于你」的档案，
     /// 并注入陪练对话（不进打分）。数据全存本地；提取走用户自己配置的模型。
     #[serde(default = "default_true")]
     pub memory_enabled: bool,
 }
 
+fn default_avatar() -> String {
+    "office".to_string()
+}
+
+impl UserProfile {
+    /// 化身风格；未知值回落职场青年，避免手改配置把头像改丢。
+    pub fn avatar_style(&self) -> &str {
+        matches!(self.avatar.as_str(), "office" | "executive" | "cat" | "classic")
+            .then_some(self.avatar.as_str())
+            .unwrap_or("office")
+    }
+}
+
 impl Default for UserProfile {
     fn default() -> Self {
         UserProfile {
             name: String::new(),
+            avatar: default_avatar(),
             memory_enabled: true,
         }
     }

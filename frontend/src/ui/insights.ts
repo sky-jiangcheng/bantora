@@ -12,6 +12,8 @@
  * 不重复实现。备份会话属于数据管理，已挪到设置页，不在这里占位置。
  */
 import { api, desktopReady } from '../bridge';
+import { LEARNING_KEY, readLearningUnits } from '../lib/learning';
+import { learningPanel } from './learning';
 import { getLang, t } from '../i18n';
 import { byId, el } from '../lib/dom';
 import { dimensionLabel } from '../lib/labels';
@@ -41,10 +43,10 @@ import { errorMessage } from './messages';
 import { scoreDetails } from './score';
 
 /** 洞察页的三个模块；顺序就是 Tab 的排列顺序，默认落在评估上。 */
-type InsightsTab = 'assessment' | 'records' | 'progress';
+type InsightsTab = 'learning' | 'assessment' | 'records' | 'progress';
 
 /** 当前展示的模块。Tab 是互斥的：切走的面板只隐藏不销毁。 */
-let activeTab: InsightsTab = 'assessment';
+let activeTab: InsightsTab = 'learning';
 
 /** 最近的小译提示（「长期进步」模块底部汇总区）。 */
 interface HintRow {
@@ -55,6 +57,7 @@ interface HintRow {
 let recentHints: HintRow[] = [];
 
 const TAB_DEFS: Array<{ id: InsightsTab; labelKey: string }> = [
+  { id: 'learning', labelKey: 'insights.learning' },
   { id: 'assessment', labelKey: 'insights.sectionAssessment' },
   { id: 'records', labelKey: 'insights.sectionRecords' },
   { id: 'progress', labelKey: 'insights.sectionProgress' },
@@ -90,6 +93,7 @@ export function mountInsights(): void {
   // 「段内切换」长一个样子，用户不用重新学一遍。
   const tabs = el('nav', 'subtabs insights-tabs');
   tabs.setAttribute('aria-label', t('insights.navLabel'));
+  tabs.setAttribute('role', 'tablist');
   for (const def of TAB_DEFS) {
     const tab = el('button', 'subtab');
     tab.type = 'button';
@@ -97,6 +101,17 @@ export function mountInsights(): void {
     tab.dataset.tab = def.id;
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-selected', 'false');
+    tab.setAttribute('aria-controls', `insights-panel-${def.id}`);
+    tab.addEventListener('keydown', (event) => {
+      const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End'];
+      if (!keys.includes(event.key)) return;
+      event.preventDefault();
+      const index = TAB_DEFS.findIndex((item) => item.id === def.id);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? TAB_DEFS.length - 1
+        : (index + (event.key === 'ArrowRight' ? 1 : -1) + TAB_DEFS.length) % TAB_DEFS.length;
+      switchInsightsTab(TAB_DEFS[next].id);
+      byId(`insights-tab-${TAB_DEFS[next].id}`).focus();
+    });
     tab.dataset.i18n = def.labelKey;
     tab.textContent = t(def.labelKey);
     tab.addEventListener('click', () => switchInsightsTab(def.id));
@@ -127,11 +142,17 @@ export function mountInsights(): void {
   progressPanel.id = 'insights-panel-progress';
   const progressBody = el('div', 'insights-progress-body');
   progressBody.id = 'insights-progress-body';
-  progressPanel.append(progressBody);
+  const learning = el('div', 'entry-section');
+  learning.id = 'insights-learning-summary';
+  progressPanel.append(learning, progressBody);
 
-  host.append(head, assessmentPanel, recordsPanel, progressPanel);
+  const learningSection = el('section', 'insights-section');
+  learningSection.id = 'insights-panel-learning';
+  learningSection.append(learningPanel());
+  host.append(head, learningSection, assessmentPanel, recordsPanel, progressPanel);
 
   mountAssessment();
+  refreshLearningSummary();
   applyActiveTab();
   void refreshInsightsAll();
 }
@@ -144,6 +165,10 @@ function applyActiveTab(): void {
     if (!panel || !tab) continue;
     const on = def.id === activeTab;
     panel.classList.toggle('hidden', !on);
+    panel.hidden = !on;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', tab.id);
+    tab.tabIndex = on ? 0 : -1;
     tab.classList.toggle('active', on);
     tab.setAttribute('aria-selected', String(on));
   }
@@ -158,6 +183,8 @@ function applyActiveTab(): void {
  */
 export function switchInsightsTab(tab: InsightsTab): void {
   activeTab = tab;
+  if (tab === 'learning') byId('insights-panel-learning').replaceChildren(learningPanel());
+  refreshLearningSummary();
   applyActiveTab();
   byId('insights').scrollTo({ top: 0 });
 }
@@ -741,4 +768,22 @@ export function refreshInsights(): void {
   if (byId('view-insights').classList.contains('hidden')) return;
   rerenderAssessment();
   void refreshInsightsAll();
+}
+
+/** 独立练习证据不混入聊天均分，切页时重新读取，避免显示旧计数。 */
+function refreshLearningSummary(): void {
+  const host = document.getElementById('insights-learning-summary');
+  if (!host) return;
+  const zh = getLang().startsWith('zh');
+  host.replaceChildren(el('h3', '', zh ? '连续学习证据' : 'Continuous learning evidence'));
+  try {
+    const units = readLearningUnits(localStorage.getItem(LEARNING_KEY)).filter((u) => u.language === (store.config?.app.language ?? 'en'));
+    const reviews = units.flatMap((u) => u.reviews);
+    const due = units.filter((u) => u.stage === 'scheduled' && u.due <= Date.now()).length;
+    const delayed = reviews.filter((r) => r.transfer && r.independent).length;
+    host.append(el('p', '', zh ? `学习单元 ${units.length} · 到期复习 ${due} · 延迟回忆及迁移自评成功 ${delayed} 次` : `${units.length} units · ${due} due · ${delayed} self-reported delayed recall/transfer successes`));
+    host.append(el('p', 'entry-note', zh ? '这些是本机独立学习单元的记录，不是语言等级认证，也不与聊天评分混算。回到新对话欢迎页可继续当前步骤。' : 'Device-local learning evidence, not a proficiency certification. Continue from the new-chat welcome page.'));
+  } catch {
+    host.append(el('p', 'entry-note', zh ? '无法读取学习记录；未修改原始数据。' : 'Learning records unavailable; no data was modified.'));
+  }
 }

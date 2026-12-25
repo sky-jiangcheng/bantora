@@ -37,6 +37,14 @@ export interface RoleView {
  */
 export const ROLES: RoleView[] = [
   {
+    id: 'tutor',
+    avatar: 'claire-avatar',
+    nameKey: 'family.who.claire',
+    relationKey: 'family.role.claire',
+    purposeKey: 'role.purpose.tutor',
+    toneKey: 'role.tone.tutor',
+  },
+  {
     id: 'teacher',
     avatar: 'grey-avatar',
     nameKey: 'family.who.grey',
@@ -119,7 +127,7 @@ export function roleInfo(id: RoleId): RoleInfo | undefined {
 /** 当前对话对象；没有就退回默认的老师。 */
 export function currentRole(): RoleId {
   const role = store.config?.app?.role;
-  return role && ROLES.some((r) => r.id === role) ? role : 'teacher';
+  return role && ROLES.some((r) => r.id === role) ? role : 'tutor';
 }
 
 /** 当前通关数：解锁判断的唯一口径。 */

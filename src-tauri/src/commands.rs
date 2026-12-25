@@ -157,6 +157,25 @@ pub async fn set_memory_enabled(
     Ok(config)
 }
 
+/// 保存用户化身形象风格（office / executive / cat / classic）。
+///
+/// 只改这一个字段，与 set_memory_enabled 同模式：低频小改动不碰设置面板草稿。
+/// 未知值在 core 的 avatar_style() 里回落职场青年，不必在此严格校验。
+#[tauri::command]
+pub async fn set_avatar(state: State<'_, AppState>, avatar: String) -> Result<Config, ErrorPayload> {
+    let mut config = {
+        let slot = state.config.lock().map_err(lock_err)?;
+        slot.clone()
+    };
+    config.app.user_profile.avatar = avatar;
+    config.validate()?;
+    opensay_core::save_config_file(&config).map_err(CoachError::from)?;
+    {
+        let mut slot = state.config.lock().map_err(lock_err)?;
+        *slot = config.clone();
+    }
+    Ok(config)
+}
 /// 保存用户显示名（「阿叩」就是用户本人，名字由用户自己维护）。
 ///
 /// 空串合法：表示用内置默认名字。只改这一个字段，与 save_ui_language 同模式：

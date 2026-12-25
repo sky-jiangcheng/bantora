@@ -19,6 +19,8 @@ export type ProviderId =
 export interface UserProfile {
   /** 用户显示名；空串表示用内置默认（阿叩）。 */
   name: string;
+  /** 用户化身形象风格：office / executive / cat / classic。缺省为职场青年。 */
+  avatar?: string;
   /** AI 记录维护：后台从聊天记录提取「关于你」并注入陪练对话（不进打分）。 */
   memory_enabled?: boolean;
 }
@@ -118,7 +120,7 @@ export interface PersistenceConfig {
 }
 
 /** 可选的对话对象；与后端 core/src/roles.rs 的 RoleId 一一对应。 */
-export type RoleId = 'teacher' | 'colleague' | 'boss' | 'client' | 'classmate' | 'mum' | 'dad' | 'friend';
+export type RoleId = 'tutor' | 'teacher' | 'colleague' | 'boss' | 'client' | 'classmate' | 'mum' | 'dad' | 'friend';
 
 /** 角色注册表下发的只读视图。 */
 export interface RoleInfo {

@@ -35,6 +35,16 @@ export const SCENARIOS: Scenario[] = [
   { id: 'travel', sceneKey: 'scene.travel', taskKey: 'scene.travel.task', sceneSeed: 'Travel planning', openness: 2 },
 ];
 
+/** 任务目标独立于语言分数；用于作答前定向、练后逐项自检，不冒充模型判定。 */
+export const WORKPLACE_CRITERIA: Record<string, { recipient: string; checks: readonly string[] }> = {
+  standup: { recipient: 'Team colleagues', checks: ['Completed work', 'Next step', 'Blocker or explicit no blocker'] },
+  'email-followup': { recipient: 'Client', checks: ['Reason for following up', 'One clear request', 'Polite next step or date'] },
+  'client-apology': { recipient: 'Client', checks: ['Acknowledge the delay', 'State a revised date', 'Offer a concrete next step'] },
+  interview: { recipient: 'Interviewer', checks: ['Relevant experience', 'One concrete example', 'Connection to the role'] },
+  meeting: { recipient: 'Cross-functional colleague', checks: ['State your position', 'Give a reason', 'Propose an action'] },
+  'weekly-report': { recipient: 'Manager', checks: ['Outcome this week', 'Risk or blocker', 'Plan for next week'] },
+};
+
 /** 按开放度上限筛选任务：等级越低，任务越具体、越好开口。 */
 export function scenariosUpTo(maxOpenness: Openness): Scenario[] {
   return SCENARIOS.filter((s) => s.openness <= maxOpenness);

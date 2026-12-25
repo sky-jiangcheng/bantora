@@ -129,6 +129,14 @@ describe('awardsFrom', () => {
   });
 });
 
+describe('职场对象不受积分门控', () => {
+  it('新用户可以直接选择同事、上司和客户', () => {
+    for (const role of ['colleague', 'boss', 'client'] as const) {
+      expect(isRoleUnlocked(role, 0, 'teacher')).toBe(true);
+    }
+  });
+});
+
 describe('角色解锁', () => {
   const roles: RoleId[] = ['teacher', 'classmate', 'mum', 'dad', 'friend'];
 

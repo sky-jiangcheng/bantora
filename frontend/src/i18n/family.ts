@@ -6,9 +6,9 @@
  */
 
 export const familyZh: Record<string, string> = {
-  'family.empty.sessions': '还没有练习记录。开一句，小卡就跟你练上了。',
+  'family.empty.sessions': '还没有练习记录。选择一个工作场景，开始第一次表达。',
   'family.empty.timeline': '还没有练习轨迹。练一轮，这里会记下每一步。',
-  'family.empty.progress': '还没有打分记录。练一轮就能看到趋势。',
+  'family.empty.progress': '还没有评分记录。完成练习后可查看反馈；积累多次记录后再观察趋势。',
   'family.empty.records': '还没有可回看的分轮记录，先聊几句。',
   'family.empty.restore': '这个会话还没有消息，直接开始作答吧。',
 
@@ -19,6 +19,7 @@ export const familyZh: Record<string, string> = {
 
   'family.who.kou': '阿叩',
   'family.who.grey': '格瑞',
+  'family.who.claire': '克莱尔',
   'family.who.emma': '艾玛',
   'family.who.vince': '文森',
   'family.who.daniel': '丹尼尔',
@@ -31,6 +32,7 @@ export const familyZh: Record<string, string> = {
 
   'family.role.kou': '就是你——整个产品里的主角',
   'family.role.grey': '帮你纠错的严谨老师',
+  'family.role.claire': '职场英语教练，帮你把话说到点子上',
   'family.role.emma': '隔壁工位的同事，项目搭子',
   'family.role.vince': '你的上司，开会只讲重点',
   'family.role.daniel': '重要的客户，礼貌又专业',
@@ -40,12 +42,12 @@ export const familyZh: Record<string, string> = {
   'family.role.pulu': '窗台上的小鹦鹉，天真好逗',
   'family.role.yi': '坐在旁边的中文提示助手',
 
-  'family.settings.title': '开口家族',
-  'family.settings.note': '界面里的每个角色都有分工，认脸比记图标快。',
+  'family.settings.title': '陪练与辅助角色',
+  'family.settings.note': '按沟通对象选择陪练；提示助手提供表达参考。',
 
   // --- 等级与奖牌 ---
   'profile.name': '阿叩',
-  'profile.level': '{level} 级',
+  'profile.level': '练习等级 {level}',
   'profile.best': '最高 {score} 分',
   'profile.editName': '点击编辑你的名字',
   'profile.namePlaceholder': '输入你的名字，留空恢复默认',
@@ -59,10 +61,10 @@ export const familyZh: Record<string, string> = {
   'role.pickHint': '达标 = 一轮作答 ≥ {confirm} 分。攒够次数就能解锁新的陪练。',
 
   // --- 我的成长：达标说明与解锁路线 ---
-  'growth.levelNote': '累计 {total} 分 · 距 {next} 级还差 {need} 分',
+  'growth.levelNote': '累计 {total} 分 · 距练习等级 {next} 还差 {need} 分（不代表语言水平）',
   'growth.crownLabel': '次达标',
   'growth.nextUnlock': '下一个解锁：{role} · 再达标 {need} 次',
-  'growth.allUnlocked': '全部陪练角色都解锁了 🎉',
+  'growth.allUnlocked': '全部陪练已可用',
   'growth.ruleTitle': '怎样算达标？',
   'growth.rulePassTag': '≥ {confirm} 分',
   'growth.rulePassTitle': '达标，次数 +1',
@@ -95,6 +97,7 @@ export const familyEn: Record<string, string> = {
 
   'family.who.kou': 'Kou',
   'family.who.grey': 'Grey',
+  'family.who.claire': 'Claire',
   'family.who.ka': 'Ka',
   'family.who.mum': 'Mum',
   'family.who.dad': 'Dad',
@@ -107,6 +110,7 @@ export const familyEn: Record<string, string> = {
 
   'family.role.kou': 'You — the main character of the whole app',
   'family.role.grey': 'The strict proofreader',
+  'family.role.claire': 'Your workplace English coach — gets the line right',
   'family.role.emma': 'Your coworker at the next desk, your project buddy',
   'family.role.vince': 'Your manager — meetings with only the point',
   'family.role.daniel': 'An important client, polite and professional',
@@ -170,6 +174,7 @@ export const familyJa: Record<string, string> = {
 
   'family.who.kou': 'コウ',
   'family.who.grey': 'グレイ',
+  'family.who.claire': 'クレア',
   'family.who.ka': 'カー',
   'family.who.mum': 'お母さん',
   'family.who.dad': 'お父さん',
@@ -182,6 +187,7 @@ export const familyJa: Record<string, string> = {
 
   'family.role.kou': 'あなた自身——このアプリの主人公',
   'family.role.grey': '間違いを直してくれる厳しい先生',
+  'family.role.claire': '職場の英語コーチ。伝えたい一言に仕上げる',
   'family.role.emma': '隣の席の同僚。プロジェクトの相棒',
   'family.role.vince': 'あなたの上司。会議は要点だけ',
   'family.role.daniel': '大切なクライアント。丁寧でプロフェッショナル',
@@ -244,6 +250,7 @@ export const familyDe: Record<string, string> = {
 
   'family.who.kou': 'Kou',
   'family.who.grey': 'Grey',
+  'family.who.claire': 'Claire',
   'family.who.ka': 'Ka',
   'family.who.mum': 'Mama',
   'family.who.dad': 'Papa',
@@ -256,6 +263,7 @@ export const familyDe: Record<string, string> = {
 
   'family.role.kou': 'Du — die Hauptfigur der ganzen App',
   'family.role.grey': 'Der strenge Korrektor',
+  'family.role.claire': 'Deine Coach für Arbeitsenglisch – bringt die Sache auf den Punkt',
   'family.role.emma': 'Deine Kollegin am Nachbararbeitsplatz',
   'family.role.vince': 'Dein Vorgesetzter – Besprechungen nur auf den Punkt',
   'family.role.daniel': 'Ein wichtiger Kunde, höflich und professionell',
@@ -318,6 +326,7 @@ export const familyEs: Record<string, string> = {
 
   'family.who.kou': 'Kou',
   'family.who.grey': 'Grey',
+  'family.who.claire': 'Claire',
   'family.who.ka': 'Ka',
   'family.who.mum': 'Mamá',
   'family.who.dad': 'Papá',
@@ -330,6 +339,7 @@ export const familyEs: Record<string, string> = {
 
   'family.role.kou': 'Tú: el protagonista de toda la app',
   'family.role.grey': 'El corrector estricto',
+  'family.role.claire': 'Tu coach de inglés profesional — afina lo que quieres decir',
   'family.role.emma': 'Tu compañera del escritorio de al lado',
   'family.role.vince': 'Tu jefe: reuniones solo con lo esencial',
   'family.role.daniel': 'Un cliente importante, cortés y profesional',

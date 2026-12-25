@@ -20,6 +20,7 @@ export type MascotName =
   | 'grey-mark'
   | 'ka-blank'
   | 'kou-avatar'
+  | 'claire-avatar'
   | 'grey-avatar'
   | 'emma-avatar'
   | 'vince-avatar'
@@ -29,6 +30,9 @@ export type MascotName =
   | 'dad-avatar'
   | 'pulu-avatar'
   | 'yi-avatar'
+  | 'office-avatar'
+  | 'executive-avatar'
+  | 'cat-avatar'
   | 'kou-desk';
 
 export const MASCOT_SRC: Record<MascotName, string> = {
@@ -37,6 +41,7 @@ export const MASCOT_SRC: Record<MascotName, string> = {
   'grey-mark': '/mascots/grey-mark.png',
   'ka-blank': '/mascots/ka-blank.png',
   'kou-avatar': '/mascots/kou-avatar.png',
+  'claire-avatar': '/mascots/claire-avatar.png',
   'grey-avatar': '/mascots/grey-avatar.png',
   'emma-avatar': '/mascots/emma-avatar.png',
   'vince-avatar': '/mascots/vince-avatar.png',
@@ -46,6 +51,9 @@ export const MASCOT_SRC: Record<MascotName, string> = {
   'dad-avatar': '/mascots/dad-avatar.png',
   'pulu-avatar': '/mascots/pulu-avatar.png',
   'yi-avatar': '/mascots/yi-avatar.png',
+  'office-avatar': '/mascots/office-avatar.png',
+  'executive-avatar': '/mascots/executive-avatar.png',
+  'cat-avatar': '/mascots/cat-avatar.png',
   'kou-desk': '/mascots/kou-desk.png',
 };
 

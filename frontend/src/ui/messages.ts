@@ -4,12 +4,15 @@
  */
 import { api, ApiError } from '../bridge';
 import { mascotEmpty, mascotImg } from '../mascots';
+import { userAvatarMascot } from '../lib/userAvatar';
 import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
 import { extractSayLine } from '../lib/sayline';
 import { clock } from '../lib/format';
 import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
-import { scenarioTasks, revisitBanner, voiceCard } from './practice-entry';
+import { scenarioTasks, voiceCard } from './practice-entry';
+import { learningPanel } from './learning';
+import { captureChatUnit, LEARNING_KEY, readLearningUnits } from '../lib/learning';
 import type { MessageRole } from '../lib/types';
 import { store } from '../state/store';
 import type { SessionHistory } from '../types/desktop';
@@ -83,7 +86,7 @@ export function addMessage(role: MessageRole, text: string): HTMLElement {
     // 头上只挂**这一轮**的奖牌（见 score.ts），不挂等级：
     // 等级在侧栏个人信息区常驻显示，每条回答旁边再报一遍是同一个数字反复出现。
     const avatar = el('div', 'avatar-user');
-    avatar.innerHTML = mascotImg('kou-avatar', 'avatar-user-img');
+    avatar.innerHTML = mascotImg(userAvatarMascot(store.config), 'avatar-user-img');
     row.append(avatar);
   }
 
@@ -316,6 +319,23 @@ export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): voi
       fireUseful(true);
     });
     actions.append(helpful);
+    // 固定本轮所属会话与语言，不能在稍后点击时读取可能已切换的新会话。
+    const sessionId = store.session?.id;
+    const language = store.config?.app.language;
+    const goal = store.session?.topic;
+    if (sessionId && language && goal) {
+      const save = el('button', 'act-btn', t('learning.capture'));
+      save.type = 'button';
+      save.addEventListener('click', () => {
+        try {
+          const units = readLearningUnits(localStorage.getItem(LEARNING_KEY));
+          const next = captureChatUnit(units, language, sessionId, goal, original, upgrade);
+          localStorage.setItem(LEARNING_KEY, JSON.stringify(next));
+          save.textContent = t('learning.captured'); save.disabled = true;
+        } catch { save.textContent = t('learning.captureFailed'); }
+      });
+      actions.append(save);
+    }
   }
   fireFeedbackShown();
 }
@@ -611,8 +631,7 @@ export function showWelcome(): void {
   // 回访钩子（P1-3）放首屏、不进折叠区：它是「回来就看到的入口」，
   // 藏进「更多玩法」就勾不回来了。横幅内部已判断无历史返回 null，
   // 新用户看不到、不被打扰；回访用户一进来就见到「上次那句，今天再说一次」。
-  const revisit = revisitBanner();
-  if (revisit) wrap.append(revisit);
+  if (store.mode === 'coach' && store.inputLang === 'target') wrap.append(learningPanel());
 
   // 渐进披露：角色 / 话题 / 场景 / 语音这些「探索区」收进可展开区，
   // 默认收起——新手首屏一屏放得下、不被术语淹没；想深挖的人点开就有。

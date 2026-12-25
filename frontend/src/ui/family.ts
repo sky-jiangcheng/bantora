@@ -1,25 +1,17 @@
 /**
- * 侧栏个人信息区：阿叩本人 + 等级 + 奖牌。
- *
- * 这一块回答一个问题：「我练了多少、现在什么水平」。
- * 数据来自后端的长期进步汇总，前端只做汇总与展示（规则见 lib/awards.ts）。
- *
- * 同一套渲染服务侧栏与设置面板两处：侧栏是常驻的，
- * 设置面板里再给一份完整的，方便在换模型的时候顺手看看自己到了哪。
+ * 侧栏与设置中的个人信息和近期评分样本。
+ * 积分不等同能力：这里不再展示累计等级和皇冠，学习证据由学习计划单独呈现。
  */
 import { api } from '../bridge';
-import { icon } from '../icons';
 import { mascotImg } from '../mascots';
+import { userAvatarMascot } from '../lib/userAvatar';
 import { t } from '../i18n';
 import { el } from '../lib/dom';
 import {
   awardsFrom,
-  levelProgress,
-  nextUnlock,
-  unlockRoad,
   type MedalTier,
 } from '../lib/awards';
-import { ROLES, currentRole, refreshRolePickers, roleView } from './roles';
+import { refreshRolePickers } from './roles';
 import { thresholds, store } from '../state/store';
 import { announce, errorMessage, system } from './messages';
 
@@ -77,53 +69,16 @@ export async function refreshAwards(): Promise<void> {
  * 用类名找而不是 id：两处同时存在时 id 会撞，类名不会。
  */
 export function renderAwards(): void {
-  // 侧栏那块是把 profileBlock 的子节点塞进 #side-profile，本身没有 .profile-block；
-  // 只查 .profile-block 会让侧栏等级停在首次渲染的 Lv.1。
+  // 侧栏复用 profileBlock 的子节点，因此同时查找侧栏容器。
   const blocks = document.querySelectorAll<HTMLElement>('.profile-block, #side-profile');
   const scores = store.progress?.scores ?? [];
-  const limits = thresholds(store.config);
-  const awards = awardsFrom(scores, limits.confirm);
-
   for (const block of blocks) {
     const level = block.querySelector<HTMLElement>('.profile-level');
-    if (level) level.textContent = t('profile.level', { level: String(awards.level) });
-
+    if (level) { level.textContent = ''; level.hidden = true; }
     const medals = block.querySelector<HTMLElement>('.profile-medals');
-    if (medals) {
-      medals.replaceChildren();
-      const chip = el('span', 'award award--crown');
-      chip.title = t('growth.crownTip', {
-        count: String(awards.crowns),
-        confirm: String(limits.confirm),
-      });
-      chip.setAttribute('aria-label', chip.title);
-      chip.append(medalIconNode('crown'));
-      chip.append(el('span', 'award-count', String(awards.crowns)));
-      medals.append(chip);
-
-      const upcoming = nextUnlock(
-        awards.crowns,
-        currentRole(),
-        ROLES.map((r) => r.id),
-      );
-      if (upcoming) {
-        const hint = el('span', 'award-unlock');
-        hint.textContent = t('award.unlock', {
-          need: String(upcoming.need),
-          role: t(ROLES.find((r) => r.id === upcoming.role)!.nameKey),
-        });
-        hint.title = t('role.lockedTip', {
-          need: String(upcoming.need),
-          confirm: String(limits.confirm),
-        });
-        medals.append(hint);
-      }
-    }
-
-    const best = block.querySelector<HTMLElement>('.profile-best');
-    if (best) {
-      best.textContent = awards.best > 0 ? t('profile.best', { score: String(awards.best) }) : '';
-    }
+    if (medals) { medals.replaceChildren(); medals.hidden = true; }
+    const summary = block.querySelector<HTMLElement>('.profile-best');
+    if (summary) summary.textContent = t('profile.recentRecords', { n: String(scores.length) });
   }
 
   // 设置里的「我的成长」面板：整块重建（内容全是算出来的，不依赖输入焦点）
@@ -132,166 +87,20 @@ export function renderAwards(): void {
 }
 
 /**
- * 「我的成长」面板（设置 → 外观）：等级进度 + 通关规则 + 解锁路线。
- *
- * 侧栏那块个人信息只够摆「我是谁、几级、几冠」；通关是什么意思、怎么通关、
- * 通关能解锁谁——这些得有一个能停下来读的地方，就是这张卡。
- * 数字全部来自 awardsFrom / levelProgress / unlockRoad 同一套口径。
+ * 设置中仅解释记录口径，不再展示升级进度或将达标计数包装为能力成长。
  */
 export function growthPanel(): HTMLElement {
-  const scores = store.progress?.scores ?? [];
-  const limits = thresholds(store.config);
-  const awards = awardsFrom(scores, limits.confirm);
-  const lp = levelProgress(awards.total);
-  const cur = currentRole();
-  const ids = ROLES.map((r) => r.id);
-  const road = unlockRoad(awards.crowns, cur, ids);
-  const next = nextUnlock(awards.crowns, cur, ids);
-
   const panel = el('div', 'growth-panel');
-
-  // —— 左：我是谁 + 等级进度 + 皇冠 ——
   const summary = el('div', 'growth-summary');
-  const top = el('div', 'growth-top');
-  const avatar = el('div', 'growth-avatar');
-  avatar.innerHTML = mascotImg('kou-avatar', 'growth-avatar-img');
-  top.append(avatar);
-
-  const main = el('div', 'growth-main');
-  const head = el('div', 'growth-head');
-  head.append(el('span', 'growth-name', userName()));
-  head.append(el('span', 'growth-level', t('profile.level', { level: String(awards.level) })));
-  if (awards.best > 0) {
-    head.append(el('span', 'growth-best', t('profile.best', { score: String(awards.best) })));
-  }
-  main.append(head);
-
-  const meter = el('div', 'growth-meter');
-  const track = el('div', 'growth-meter-track');
-  const fill = el('div', 'growth-meter-fill');
-  fill.style.width = `${lp.pct}%`;
-  track.append(fill);
-  meter.append(track);
-  meter.append(
-    el(
-      'span',
-      'growth-meter-note',
-      t('growth.levelNote', {
-        total: String(awards.total),
-        next: String(lp.level + 1),
-        need: String(lp.need),
-      }),
-    ),
-  );
-  main.append(meter);
-  top.append(main);
-
-  const crown = el('div', 'growth-crown');
-  const crownIco = el('span', 'growth-crown-icon');
-  crownIco.innerHTML = icon('crown');
-  crown.append(crownIco);
-  crown.append(el('b', 'growth-crown-num', String(awards.crowns)));
-  crown.append(el('span', 'growth-crown-label', t('growth.crownLabel')));
-  crown.title = t('growth.crownTip', {
-    count: String(awards.crowns),
-    confirm: String(limits.confirm),
-  });
-  top.append(crown);
-  summary.append(top);
-
-  // 下一个解锁：谁、还差几次，带一小段进度轨。
-  if (next) {
-    const step = road.find((r) => r.role === next.role);
-    const at = step?.at ?? next.need;
-    const pct = at > 0 ? Math.min(100, Math.round((awards.crowns / at) * 100)) : 100;
-    const box = el('div', 'growth-next');
-    box.append(
-      el(
-        'span',
-        'growth-next-text',
-        t('growth.nextUnlock', {
-          role: t(roleView(next.role).nameKey),
-          need: String(next.need),
-        }),
-      ),
-    );
-    const ntrack = el('div', 'growth-next-track');
-    const nfill = el('div', 'growth-next-fill');
-    nfill.style.width = `${pct}%`;
-    ntrack.append(nfill);
-    box.append(ntrack);
-    summary.append(box);
-  } else {
-    summary.append(el('div', 'growth-all-unlocked', t('growth.allUnlocked')));
-  }
-
+  summary.append(el('p', '', t('profile.recentRecords', { n: String(store.progress?.scores.length ?? 0) })));
+  summary.append(el('p', 'entry-note', t('profile.evidenceNote')));
+  summary.append(el('p', 'entry-note', t('profile.continueLearning')));
   panel.append(summary);
-
-  // —— 右：怎样算通关（阈值从配置读，不写死 85/90/3）——
-  const rule = el('details', 'growth-rule');
-  rule.append(el('summary', 'growth-rule-title', t('growth.ruleTitle')));
-  const steps = el('div', 'growth-rule-steps');
-  const addRule = (kind: string, tag: string, title: string, note: string): void => {
-    const item = el('div', `growth-rule-item growth-rule-item--${kind}`);
-    item.append(el('span', 'growth-rule-tag', tag));
-    item.append(el('b', 'growth-rule-item-title', title));
-    item.append(el('span', 'growth-rule-item-note', note));
-    steps.append(item);
-  };
-  addRule(
-    'pass',
-    t('growth.rulePassTag', { confirm: String(limits.confirm) }),
-    t('growth.rulePassTitle'),
-    t('growth.rulePassNote'),
-  );
-  addRule(
-    'retry',
-    t('growth.ruleRetryTag', { confirm: String(limits.confirm) }),
-    t('growth.ruleRetryTitle'),
-    t('growth.ruleRetryNote', { max: String(limits.max) }),
-  );
-  addRule(
-    'release',
-    t('growth.ruleReleaseTag', { max: String(limits.max) }),
-    t('growth.ruleReleaseTitle'),
-    t('growth.ruleReleaseNote'),
-  );
-  rule.append(steps);
-  panel.append(rule);
-
-  // —— 下：解锁路线已有角色选择卡展示，保留于详细规则内供查阅 ——
-  const roadBox = el('div', 'growth-road');
-  roadBox.append(el('div', 'growth-rule-title', t('growth.roadTitle')));
-  const list = el('div', 'growth-road-list');
-  for (const step of road) {
-    const view = roleView(step.role);
-    const item = el(
-      'div',
-      `growth-road-item${step.unlocked ? ' is-unlocked' : ''}${view.id === cur ? ' is-current' : ''}`,
-    );
-    const art = el('span', 'growth-road-art');
-    art.innerHTML = mascotImg(view.avatar);
-    item.append(art);
-    item.append(el('span', 'growth-road-name', t(view.nameKey)));
-    item.append(
-      el(
-        'span',
-        'growth-road-tag',
-        step.unlocked
-          ? t('growth.roadUnlocked')
-          : t('growth.roadLocked', { need: String(step.remain) }),
-      ),
-    );
-    list.append(item);
-  }
-  roadBox.append(list);
-  rule.append(roadBox);
-
   return panel;
 }
 
 /**
- * 个人信息区：阿叩的头像 + 等级 + 奖牌行 + 最高分。
+ * 个人信息区：用户头像、名称与近期评分样本数。
  *
  * 这里出现的是**用户本人**——阿叩是主角，不是陪练。
  */
@@ -299,11 +108,11 @@ export function profileBlock(): HTMLElement {
   const block = el('button', 'profile-block');
   block.type = 'button';
   const avatar = el('div', 'profile-avatar');
-  avatar.innerHTML = mascotImg('kou-avatar', 'avatar-user-img');
+  avatar.innerHTML = mascotImg(userAvatarMascot(store.config), 'avatar-user-img');
   const info = el('div', 'profile-info');
   const name = el('div', 'profile-name');
   name.append(el('span', 'profile-name-text', userName()));
-  name.append(el('span', 'profile-level', t('profile.level', { level: String(currentLevel()) })));
+  name.append(el('span', 'profile-level'));
   info.append(name);
   const medals = el('div', 'profile-medals');
   info.append(medals);
