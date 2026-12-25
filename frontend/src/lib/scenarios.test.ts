@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { SCENARIOS, scenarioPrompt, scenariosUpTo, suggestedOpenness } from './scenarios';
 
 describe('情境短任务', () => {
-  it('覆盖求职/旅行/会议/日常寒暄四类场景', () => {
+  it('覆盖求职/旅行/会议/日常寒暄四类场景，且职场任务在前', () => {
     const ids = SCENARIOS.map((s) => s.id);
     expect(ids).toContain('interview');
     expect(ids).toContain('travel');
     expect(ids).toContain('meeting');
     expect(ids).toContain('smalltalk');
+    // 职场碎片化：站会/客户跟进/延误致歉/周报必须存在，且排在生活场景前面。
+    expect(ids).toContain('standup');
+    expect(ids).toContain('email-followup');
+    expect(ids).toContain('client-apology');
+    expect(ids).toContain('weekly-report');
+    expect(ids.indexOf('standup')).toBeLessThan(ids.indexOf('smalltalk'));
   });
 
   it('按开放度上限筛选', () => {

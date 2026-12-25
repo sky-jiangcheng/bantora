@@ -9,7 +9,7 @@
  */
 import { el, byId } from '../lib/dom';
 import { t } from '../i18n';
-import { scenarioPrompt, scenariosUpTo, suggestedOpenness, type Scenario } from '../lib/scenarios';
+import { scenarioPrompt, SCENARIOS, suggestedOpenness, type Scenario } from '../lib/scenarios';
 import { revisitLine, practicesInLast7Days } from '../lib/telemetry';
 import { awardsFrom } from '../lib/awards';
 import { thresholds, store } from '../state/store';
@@ -45,7 +45,9 @@ export function scenarioTasks(): HTMLElement {
   const scores = store.progress?.scores ?? [];
   const crowns = awardsFrom(scores, thresholds(store.config).confirm).crowns;
   const openness = suggestedOpenness(crowns);
-  const tasks = scenariosUpTo(openness);
+  // 职场碎片化：全部任务始终可见、直接点，开放度建议只作为提示不再筛。
+  // 每个任务本来就是一轮小事，限制可见量反而挡住了赶时间的人。
+  const tasks = SCENARIOS;
 
   const list = el('div', 'scene-list');
   for (const s of tasks) list.append(scenarioChip(s));

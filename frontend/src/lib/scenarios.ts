@@ -23,12 +23,16 @@ export interface Scenario {
   openness: Openness;
 }
 
-/** 情境短任务表。顺序即界面推荐顺序：从贴近日常到更正式的场景。 */
+/** 情境短任务表。顺序即界面推荐顺序：职场碎片化任务在前，生活场景在后。 */
 export const SCENARIOS: Scenario[] = [
-  { id: 'smalltalk', sceneKey: 'scene.smalltalk', taskKey: 'scene.smalltalk.task', sceneSeed: 'Everyday small talk', openness: 1 },
-  { id: 'travel', sceneKey: 'scene.travel', taskKey: 'scene.travel.task', sceneSeed: 'Travel planning', openness: 2 },
+  { id: 'standup', sceneKey: 'scene.standup', taskKey: 'scene.standup.task', sceneSeed: 'Daily standup update', openness: 1 },
+  { id: 'email-followup', sceneKey: 'scene.emailFollowup', taskKey: 'scene.emailFollowup.task', sceneSeed: 'Client email follow-up', openness: 2 },
+  { id: 'client-apology', sceneKey: 'scene.clientApology', taskKey: 'scene.clientApology.task', sceneSeed: 'Apologizing for a delayed delivery', openness: 2 },
   { id: 'interview', sceneKey: 'scene.interview', taskKey: 'scene.interview.task', sceneSeed: 'Job interview', openness: 2 },
   { id: 'meeting', sceneKey: 'scene.meeting', taskKey: 'scene.meeting.task', sceneSeed: 'Business meeting', openness: 3 },
+  { id: 'weekly-report', sceneKey: 'scene.weeklyReport', taskKey: 'scene.weeklyReport.task', sceneSeed: 'Weekly progress report to your manager', openness: 3 },
+  { id: 'smalltalk', sceneKey: 'scene.smalltalk', taskKey: 'scene.smalltalk.task', sceneSeed: 'Everyday small talk', openness: 1 },
+  { id: 'travel', sceneKey: 'scene.travel', taskKey: 'scene.travel.task', sceneSeed: 'Travel planning', openness: 2 },
 ];
 
 /** 按开放度上限筛选任务：等级越低，任务越具体、越好开口。 */
