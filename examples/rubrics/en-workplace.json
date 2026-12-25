@@ -1,0 +1,27 @@
+{
+  "rubric": {
+    "dimensions": [
+      {
+        "name": "语气得体",
+        "weight": 0.25
+      },
+      {
+        "name": "简洁清晰",
+        "weight": 0.25
+      },
+      {
+        "name": "专业措辞",
+        "weight": 0.25
+      },
+      {
+        "name": "任务完成",
+        "weight": 0.25
+      }
+    ]
+  },
+  "thresholds": {
+    "confirm_score": 85,
+    "auto_pass_score": 90,
+    "max_attempts": 3
+  }
+}

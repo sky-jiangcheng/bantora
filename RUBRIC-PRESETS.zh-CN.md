@@ -7,7 +7,8 @@
 
 | 语言 | 文件 | 参照 | 说明 |
 | :--- | :--- | :--- | :--- |
-| 英语 | `examples/rubrics/en.json` | IELTS 口语 | 与当前默认 rubric 逐字一致，用于零回归对照 |
+| 英语（通用） | `examples/rubrics/en.json` | IELTS 口语 | 与当前默认 rubric 逐字一致，用于零回归对照 |
+| 英语（职场） | `examples/rubrics/en-workplace.json` | 职场沟通习惯 | 邮件 / 汇报 / 客户沟通场景；换用后评分口径向职场倾斜 |
 | 日语 | `examples/rubrics/ja.json` | JLPT 语言知识 + 口语自建 | **JLPT 不设口语科目**，本预设不是官方口语标准 |
 | 德语 | `examples/rubrics/de.json` | TestDaF / Goethe 口语要求 | 参考任务完成度、表达丰富度、语言正确性，非官方评分细则 |
 | 西语 | `examples/rubrics/es.json` | DELE 口语 | 参考流利度、正确性、词汇、连贯 |
@@ -20,6 +21,24 @@
   "thresholds": { "confirm_score": 85, "auto_pass_score": 90, "max_attempts": 3 }
 }
 ```
+
+## 1.1 英语·职场预设（2026-12-25 新增）
+
+职场碎片化定位下的英语预设：四维从「语言正确性」转向「沟通效果」，
+适合跟同事 / 上司 / 客户练短汇报、跟进邮件与延误致歉：
+
+| 维度 | 权重 | 考察点 |
+| :--- | :--- | :--- |
+| 语气得体 | 0.25 | 正式度、礼貌策略、称呼与开场收尾、对上司 / 客户的分寸 |
+| 简洁清晰 | 0.25 | 信息密度、一次只求一件事、短句直给、不冗长 |
+| 专业措辞 | 0.25 | 职场搭配（follow up / action item…）、动词与名词化选择、避免直译腔 |
+| 任务完成 | 0.25 | 时间 / 请求 / 下一步是否说全、是否推进了事情 |
+
+- 阈值沿用 `85 / 90 / 3`，与其它预设保持可比。
+- 启用方式：把 `examples/rubrics/en-workplace.json` 的内容整段替换进配置的
+  `correction` 段（对话逐句评分）。作文预设不受影响。
+- 模型输出的英文标签（register / tone / conciseness / clarity / professional /
+  task completion 等）已进 `Rubric::ALIASES`，不会再因标签写法不同触发重试。
 
 ## 2. 四套维度
 

@@ -1244,6 +1244,14 @@ impl Rubric {
         ("句型", "句式"),
         ("coherence", "连贯"),
         ("cohesion", "连贯"),
+        // 职场预设（en-workplace）的维度：模型常给出这些英文标签。
+        ("register", "语气"),
+        ("tone", "语气"),
+        ("appropriateness", "语气"),
+        ("conciseness", "简洁"),
+        ("clarity", "简洁"),
+        ("professional", "专业"),
+        ("task completion", "任务"),
     ];
 
     /// 把模型给的维度名对到 rubric 维度：精确 → 忽略大小写空白 → 别名 → 包含。
