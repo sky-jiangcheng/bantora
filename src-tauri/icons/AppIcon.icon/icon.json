@@ -1,18 +1,18 @@
 {
   "fill": {
-    "automatic-gradient": "srgb:0.95294,0.92941,0.88235,1.00000"
+    "automatic-gradient": "srgb:0.02353,0.30588,0.23137,1.00000"
   },
   "fill-specializations": {
     "dark": {
-      "automatic-gradient": "srgb:0.15686,0.14118,0.12157,1.00000"
+      "automatic-gradient": "srgb:0.01569,0.07843,0.05882,1.00000"
     }
   },
   "groups": [
     {
       "layers": [
         {
-          "image-name": "mascot.png",
-          "name": "mascot"
+          "image-name": "plate.png",
+          "name": "plate"
         }
       ]
     }

@@ -129,7 +129,7 @@ jobs:
           tauriScript: tauri
           args: ${{ matrix.args }}
           tagName: ${{ steps.meta.outputs.tag }}
-          releaseName: 'SentenceCraft ${{ steps.meta.outputs.tag }}'
+          releaseName: 'Bantora ${{ steps.meta.outputs.tag }}'
           releaseDraft: false
           prerelease: ${{ steps.meta.outputs.prerelease == 'true' }}
           generateReleaseNotes: true
@@ -149,9 +149,9 @@ jobs:
 
             安装提示：
 
-            - macOS 未签名版本首次打开需右键选择「打开」，或执行 `xattr -cr /Applications/SentenceCraft.app`。
+            - macOS 未签名版本首次打开需右键选择「打开」，或执行 `xattr -cr /Applications/Bantora.app`。
             - Windows 未签名版本可能被 SmartScreen 拦截，点击「更多信息 → 仍要运行」。
-            - Linux AppImage 需先 `chmod +x SentenceCraft*.AppImage`。
+            - Linux AppImage 需先 `chmod +x Bantora*.AppImage`。
 
       - name: Release summary
         if: always()

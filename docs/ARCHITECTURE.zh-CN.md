@@ -1,4 +1,4 @@
-# 架构设计 · SentenceCraft 磨句
+# 架构设计 · Bantora 伴叨
 
 > **简体中文** · [English](ARCHITECTURE.md)
 

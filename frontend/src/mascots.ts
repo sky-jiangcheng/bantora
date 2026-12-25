@@ -1,5 +1,5 @@
 /**
- * 「磨句家族」in-app 插画接入层。
+ * 「茶水间同事」in-app 插画接入层。
  *
  * 资产在 frontend/public/mascots/，由 brand/prompts/generate_family.py 生成，
  * 设计规范见 brand/prompts/family_style.txt。

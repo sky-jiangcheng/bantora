@@ -1,14 +1,18 @@
-/* SentenceCraft 设计令牌（Design Tokens）。
+/* Bantora 设计令牌（Design Tokens）。
  *
  * 全局唯一的视觉常量来源：颜色、字号、间距、圆角、阴影、动效。
  * 页面与组件样式一律引用这里的变量，不允许再写死具体色值。
  *
- * 取向：暖色纸感、低饱和、几乎无渐变与高光，
- * 靠留白、字重与 1px 细线建立层级；强调色是陶土橙，只用于「可交互」与「当前态」。
+ * 取向：森林绿 → 天青蓝，低饱和、几乎无渐变与高光，
+ * 靠留白、字重与 1px 细线建立层级；强调色是茶水绿，只用于「可交互」与「当前态」。
+ * 渐变（#064E3B → #0E9F6E → #0EA5E9）只给装饰面，不进按钮底。
+ * 对比度实测见 brand/BRAND.md §5，不达标的值不许进这张表。
  */
 
 :root {
   /* ---------- 字体 ---------- */
+  /* 标题/展示字体：暂无自带字重文件，先与 UI 字体同源，避免字体闪烁。 */
+  --font-display: var(--font-ui);
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text",
     "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei",
     sans-serif;
@@ -53,45 +57,58 @@
   --dur-4: 400ms;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
+  /* ---------- 圆角（Bantora：柔和但不到胶囊；与「茶水间」气质一致） ---------- */
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
   /* ---------- 暗色主题（默认） ---------- */
-  --bg: #1e1d1c;
-  --bg-side: #171614;
-  --bg-panel: #262624;
-  --bg-elevated: #30302e;
+  --bg: #0f1512;
+  --bg-side: #0b100e;
+  --bg-panel: #151e1a;
+  --bg-elevated: #1b2621;
   --bg-hover: rgba(255, 255, 255, 0.055);
   --bg-active: rgba(255, 255, 255, 0.095);
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.14);
   --line-soft: rgba(255, 255, 255, 0.045);
-  --text: #f6f5ef;
-  --text-dim: #bcbab0;
-  --text-faint: #8d8b82;
+  --text: #ecf5f0;
+  --text-dim: #b7c7bf;
+  --text-faint: #83958c;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
-  --text-soft: #a6a49a;
-  /* 批改橙（品牌开口橙 #FF6B4A）：按钮、强调、当前态。
-     按钮文字一律墨蓝（--on-accent），白字对比度仅 2.82 不达标，勿改回。 */
-  --accent: #ff6b4a;
-  --accent-strong: #f2502f;
-  --accent-soft: rgba(255, 107, 74, 0.16);
-  /* 声波青：达标/分数/正反馈专用（品牌手册 §5），取代旧绿 */
-  --good: #3dd6c4;
-  --warn: #d9a03c;
-  --bad: #e0564b;
-  --warn-soft: rgba(217, 160, 60, 0.14);
-  /* 中文提示（小译）：与暖色主调刻意拉开，一眼分清「这句是提示，不是对话」 */
-  --hint: #63a8a0;
-  --hint-soft: rgba(99, 168, 160, 0.14);
+  --text-soft: #9db0a6;
+  /* 茶水绿（品牌主色 #0E9F6E）：按钮、强调、当前态。
+     按钮文字一律深林墨（--on-accent）：白字对比度仅 3.39 不达标，勿改回。 */
+  --accent: #0e9f6e;
+  --accent-strong: #12b77f;
+  --accent-soft: rgba(14, 159, 110, 0.16);
+  /* 天青蓝：达标/分数/正反馈专用（品牌手册 §5），取代旧声波青 */
+  --good: #35c6e8;
+  --warn: #e9b949;
+  --bad: #e4675c;
+  --warn-soft: rgba(233, 185, 73, 0.14);
+  /* 中文提示（小译）：与主色刻意拉开，一眼分清「这句是提示，不是对话」 */
+  --hint: #7fc7c0;
+  --hint-soft: rgba(127, 199, 192, 0.14);
   --border: rgba(255, 255, 255, 0.08);
   --track: rgba(255, 255, 255, 0.1);
-  --user-bubble: #30302e;
+  --user-bubble: #1b2621;
   --user-border: rgba(255, 255, 255, 0.06);
-  --on-accent: #1b2a41;
-  --overlay: rgba(10, 9, 8, 0.58);
+  --on-accent: #032019;
+  --overlay: rgba(4, 10, 8, 0.58);
   --shadow-menu: 0 10px 28px rgba(0, 0, 0, 0.42);
   --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.5);
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.16);
   --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.18);
+  /* 控件态阴影与危险色别名（历史类名沿用，值统一走本套令牌）。 */
+  --shadow-control: var(--shadow-soft);
+  --danger: var(--bad);
   --scroll-thumb: rgba(255, 255, 255, 0.1);
+
+  /* ---------- 品牌装饰面（只给 hero / 空状态 / 图标，不给按钮） ---------- */
+  --brand-gradient: linear-gradient(135deg, #064e3b 0%, #0e9f6e 56%, #0ea5e9 100%);
+  --brand-lamp: #ffd76e;
 
   /* ---------- 奖牌（金银铜 + 皇冠） ---------- */
   --medal-gold: #e0b23c;
@@ -105,7 +122,7 @@
   --surface-panel: var(--bg-panel);
   --surface-raise: var(--bg-elevated);
   /* 输入控件比面板更「凹」，与面板拉开一档 */
-  --surface-control: #1a1918;
+  --surface-control: #0c1210;
   --surface-hover: var(--bg-hover);
   --surface-active: var(--bg-active);
   --text-strong: var(--text);
@@ -116,49 +133,56 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(61, 214, 196, 0.14);
-  --bad-soft: rgba(224, 86, 75, 0.14);
+  --good-soft: rgba(53, 198, 232, 0.14);
+  --bad-soft: rgba(228, 103, 92, 0.14);
   --accent-wash: var(--accent-soft);
 
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #fbfaf6;
-  --bg-side: #f2f0e9;
+  --bg: #f3f8f6;
+  --bg-side: #e9f2ee;
   --bg-panel: #ffffff;
-  --bg-elevated: #f7f5ef;
-  --bg-hover: rgba(31, 30, 29, 0.045);
-  --bg-active: rgba(31, 30, 29, 0.08);
-  --line: rgba(31, 30, 29, 0.1);
-  --line-strong: rgba(31, 30, 29, 0.17);
-  --line-soft: rgba(31, 30, 29, 0.055);
-  --text: #1f1e1d;
-  --text-dim: #5c5b55;
-  --text-faint: #8b8981;
+  --bg-elevated: #f7faf8;
+  --bg-hover: rgba(18, 33, 28, 0.045);
+  --bg-active: rgba(18, 33, 28, 0.08);
+  --line: rgba(18, 33, 28, 0.1);
+  --line-strong: rgba(18, 33, 28, 0.17);
+  --line-soft: rgba(18, 33, 28, 0.055);
+  --text: #12211c;
+  --text-dim: #5c6b62;
+  --text-faint: #83958c;
   /* 次要但「必须读得清」的文案（目标栏、设置说明、模型名）：对比度 ≥4.5:1 */
-  --text-soft: #6b6a63;
-  /* 亮主题 accent 文字用深化批改橙：原色 #ff6b4a 在亮背景仅 2.70 不达标 */
-  --accent: #c93a20;
-  --accent-strong: #ae2f18;
-  --accent-soft: rgba(201, 58, 32, 0.11);
-  --good: #0b7a6f;
-  --warn: #976812;
+  --text-soft: #6b7a71;
+  /* 亮主题主色用深化茶水绿：原色 #0E9F6E 在雾绿纸上仅 3.4 不达标 */
+  --accent: #067a55;
+  --accent-strong: #056247;
+  --accent-soft: rgba(6, 122, 85, 0.11);
+  /* 亮主题里天青蓝只做渐变与装饰（白底 2.77 ✗），正反馈走深青 */
+  --good: #0b7285;
+  --warn: #8a5a00;
   --bad: #c0392f;
-  --warn-soft: rgba(151, 104, 18, 0.11);
+  --warn-soft: rgba(138, 90, 0, 0.11);
   --hint: #3d8880;
   --hint-soft: rgba(61, 136, 128, 0.11);
-  --border: rgba(31, 30, 29, 0.1);
-  --track: rgba(31, 30, 29, 0.09);
-  --user-bubble: #f1eee6;
-  --user-border: rgba(31, 30, 29, 0.06);
-  --on-accent: #1b2a41;
-  --overlay: rgba(31, 30, 29, 0.34);
-  --shadow-menu: 0 10px 28px rgba(31, 30, 29, 0.12);
-  --shadow-modal: 0 24px 60px rgba(31, 30, 29, 0.16);
-  --shadow-soft: 0 1px 2px rgba(31, 30, 29, 0.05);
-  --shadow-composer: 0 1px 2px rgba(31, 30, 29, 0.05), 0 8px 24px rgba(31, 30, 29, 0.06);
-  --scroll-thumb: rgba(31, 30, 29, 0.14);
+  --border: rgba(18, 33, 28, 0.1);
+  --track: rgba(18, 33, 28, 0.09);
+  --user-bubble: #eef5f1;
+  --user-border: rgba(18, 33, 28, 0.06);
+  /* 亮主题按钮文字用白：白色压 #067A55 为 5.35 ✓；压原色只有 3.39 */
+  --on-accent: #ffffff;
+  --overlay: rgba(18, 33, 28, 0.34);
+  --shadow-menu: 0 10px 28px rgba(12, 24, 19, 0.12);
+  --shadow-modal: 0 24px 60px rgba(12, 24, 19, 0.16);
+  --shadow-soft: 0 1px 2px rgba(12, 24, 19, 0.05);
+  --shadow-composer: 0 1px 2px rgba(12, 24, 19, 0.05), 0 8px 24px rgba(12, 24, 19, 0.06);
+  --shadow-control: var(--shadow-soft);
+  --danger: var(--bad);
+  --scroll-thumb: rgba(18, 33, 28, 0.14);
+
+  --brand-gradient: linear-gradient(135deg, #064e3b 0%, #0e9f6e 56%, #0ea5e9 100%);
+  --brand-lamp: #ffd76e;
 
   /* ---------- 奖牌（金银铜 + 皇冠） ---------- */
   --medal-gold: #a8781a;
@@ -170,7 +194,7 @@
   --surface-sunken: var(--bg-side);
   --surface-panel: var(--bg-panel);
   --surface-raise: var(--bg-elevated);
-  --surface-control: #fdfcf9;
+  --surface-control: #fdfefd;
   --surface-hover: var(--bg-hover);
   --surface-active: var(--bg-active);
   --text-strong: var(--text);
@@ -181,7 +205,7 @@
   --line-border: var(--line);
   --line-emphasis: var(--line-strong);
   --focus-ring: 0 0 0 3px var(--accent-soft);
-  --good-soft: rgba(11, 122, 111, 0.11);
+  --good-soft: rgba(11, 114, 133, 0.11);
   --bad-soft: rgba(192, 57, 47, 0.1);
   --accent-wash: var(--accent-soft);
 

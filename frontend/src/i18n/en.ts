@@ -2,7 +2,7 @@
 import { zh } from './zh';
 
 export const en: Record<keyof typeof zh, string> = {
-  'app.title': 'SentenceCraft',
+  'app.title': 'Bantora',
 
   'side.collapse': 'Collapse sidebar',
   'side.expand': 'Expand sidebar',
@@ -50,7 +50,7 @@ export const en: Record<keyof typeof zh, string> = {
   'session.filterTranslate': 'Translated',
 
   'top.defaultTitle': 'New practice',
-  'top.defaultSub': 'Set a topic and start speaking',
+  'top.defaultSub': 'Pick a pantry scene and start today’s small talk',
   'view.switcher': 'Switch view',
   'practice.tabs': 'Practice sections',
   'view.chat': 'Chat',
@@ -523,9 +523,9 @@ export const en: Record<keyof typeof zh, string> = {
   'speak.failed': 'Read-aloud failed: {msg}',
   'system.announce': '{title}: {message}',
 
-  'welcome.title': 'Which sentence will you write today?',
+  'welcome.title': 'Fancy a chat in the pantry?',
   'welcome.body':
-    'Write a sentence. I’ll flag the one line worth fixing and give you an expression you can copy straight.',
+    'Pick a scene, write the line you would say, and I’ll flag the one thing worth changing plus a line you can copy.',
 
   'restart.done': 'Round restarted. Please answer again.',
   'restart.failed': "Couldn't restart the round",
@@ -699,10 +699,15 @@ export const en: Record<keyof typeof zh, string> = {
   'metrics.empty': 'No data yet — it starts once you say your first sentence',
 
   // Phase 2 (P1): scenario practice + return motivation
-  'scene.title': 'Practice by scenario',
-  'scene.hint': 'Pick a short task — one tap and you can start speaking',
+  'scene.title': 'Pick a pantry scene',
+  'scene.hint': 'Pick a scene; the task fills the box and you start when you send.',
   'scene.levelNote': 'Based on your progress, start with openness level {level}; every task below is clickable.',
   'scene.openness': 'Openness {level} (more dots = more freedom)',
+  'scene.pantryChat': 'Pantry chat',
+  'scene.elevator30': 'Elevator, 30 seconds',
+  'scene.icebreaker': 'Meeting icebreaker',
+  'scene.fridayPlan': 'Friday wind-down',
+  'scene.pantryHot': 'Pantry hot list',
   'scene.smalltalk': 'Small talk',
   'scene.travel': 'Travel',
   'scene.interview': 'Job interview',
@@ -744,8 +749,8 @@ export const en: Record<keyof typeof zh, string> = {
   'role.whySwitched': 'Switched to {name}: practice "{purpose}", {tone} tone.',
 
   // Newcomer first experience: friendly intro + progressive disclosure
-  'welcome.bodyFriendly': 'Write one sentence, then make it better. No pressure.',
-  'welcome.more': 'Want to explore? Pick a partner · a scenario · voice practice',
+  'welcome.bodyFriendly': 'One line is enough. No pressure.',
+  'welcome.more': 'More ways in: switch partner · browse scenes · speak it',
   'start.shadowHint': 'Copy a simple line',
   'start.answerHint': 'Answer a small question',
   'start.freeHint': 'Write about anything you like',

@@ -2,7 +2,7 @@
 import { zh } from './zh';
 
 export const ja: Record<keyof typeof zh, string> = {
-  'app.title': 'SentenceCraft',
+  'app.title': 'Bantora',
 
   'side.collapse': 'サイドバーを閉じる',
   'side.expand': 'サイドバーを開く',
@@ -699,6 +699,11 @@ export const ja: Record<keyof typeof zh, string> = {
   'scene.hint': '短いタスクを選ぶだけ。タップすればすぐ話せます',
   'scene.levelNote': '今の進み具合なら開放度{level}から始めるのがおすすめです。下のタスクはどれでも選べます。',
   'scene.openness': '開放度{level}（点が多いほど自由）',
+  'scene.pantryChat': '給湯室の雑談',
+  'scene.elevator30': 'エレベーター30秒',
+  'scene.icebreaker': '会議のアイスブレイク',
+  'scene.fridayPlan': '金曜の退社前',
+  'scene.pantryHot': '給湯室の話題ランキング',
   'scene.smalltalk': '雑談',
   'scene.travel': '旅行',
   'scene.interview': '就職面接',

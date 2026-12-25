@@ -1,12 +1,12 @@
 /**
- * 「磨句家族」的文案：角色会说话，所以文案也归家族管。
+ * 「茶水间同事」的文案：角色会说话，所以文案也归家族管。
  *
  * 单独成文件而不是塞进 zh.ts / en.ts，是为了和界面文案解耦：
  * 家族成员增减时只改这里，不动主字典。
  */
 
 export const familyZh: Record<string, string> = {
-  'family.empty.sessions': '还没有练习记录。选择一个工作场景，开始第一次表达。',
+  'family.empty.sessions': '还没有练习记录。去茶水间挑一个场景，开始第一次闲聊。',
   'family.empty.timeline': '还没有练习轨迹。练一轮，这里会记下每一步。',
   'family.empty.progress': '还没有评分记录。完成练习后可查看反馈；积累多次记录后再观察趋势。',
   'family.empty.records': '还没有可回看的分轮记录，先聊几句。',
@@ -28,7 +28,7 @@ export const familyZh: Record<string, string> = {
   'family.who.dad': '爸爸',
   'family.who.pulu': '噗噜',
   'family.who.yi': '小译',
-  'family.who.hint': '磨句家族',
+  'family.who.hint': '茶水间同事',
 
   'family.role.kou': '就是你——整个产品里的主角',
   'family.role.grey': '帮你纠错的严谨老师',
@@ -42,7 +42,7 @@ export const familyZh: Record<string, string> = {
   'family.role.pulu': '窗台上的小鹦鹉，天真好逗',
   'family.role.yi': '坐在旁边的中文提示助手',
 
-  'family.settings.title': '磨句家族',
+  'family.settings.title': '茶水间同事',
   'family.settings.note': '界面里的每个角色都有分工，认脸比记图标快。',
 
   // --- 等级与奖牌 ---
@@ -103,7 +103,7 @@ export const familyEn: Record<string, string> = {
   'family.who.dad': 'Dad',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'The SentenceCraft family',
+  'family.who.hint': 'The Bantora crew',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -120,7 +120,7 @@ export const familyEn: Record<string, string> = {
   'family.role.pulu': 'The little parrot on the windowsill',
   'family.role.yi': 'The Chinese-tutoring buddy sitting next to you',
 
-  'family.settings.title': 'The SentenceCraft family',
+  'family.settings.title': 'The Bantora crew',
   'family.settings.note': 'Every character has a job — recognising faces is faster than reading icons.',
 
   // --- level & medals ---
@@ -180,7 +180,7 @@ export const familyJa: Record<string, string> = {
   'family.who.dad': 'お父さん',
   'family.who.pulu': 'プル',
   'family.who.yi': 'イー',
-  'family.who.hint': 'SentenceCraft ファミリー',
+  'family.who.hint': 'Bantora の仲間',
   'family.who.emma': 'エマ',
   'family.who.vince': 'ヴィンス',
   'family.who.daniel': 'ダニエル',
@@ -197,7 +197,7 @@ export const familyJa: Record<string, string> = {
   'family.role.pulu': '窓辺の小さなインコ。無邪気で可愛い',
   'family.role.yi': '隣に座っている中国語のヒント役',
 
-  'family.settings.title': 'SentenceCraft ファミリー',
+  'family.settings.title': 'Bantora の仲間',
   'family.settings.note': '画面の登場人物にはそれぞれ役割があります。アイコンより顔で覚えるほうが早いです。',
 
   'profile.name': 'コウ',
@@ -256,7 +256,7 @@ export const familyDe: Record<string, string> = {
   'family.who.dad': 'Papa',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'Die SentenceCraft-Familie',
+  'family.who.hint': 'Die Bantora-Crew',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -273,7 +273,7 @@ export const familyDe: Record<string, string> = {
   'family.role.pulu': 'Der kleine Papagei auf der Fensterbank',
   'family.role.yi': 'Der Chinesisch-Helfer an deiner Seite',
 
-  'family.settings.title': 'Die SentenceCraft-Familie',
+  'family.settings.title': 'Die Bantora-Crew',
   'family.settings.note': 'Jede Figur hat eine Aufgabe — Gesichter merkt man sich schneller als Symbole.',
 
   'profile.name': 'Kou',
@@ -332,7 +332,7 @@ export const familyEs: Record<string, string> = {
   'family.who.dad': 'Papá',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'La familia SentenceCraft',
+  'family.who.hint': 'La pandilla de Bantora',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -349,7 +349,7 @@ export const familyEs: Record<string, string> = {
   'family.role.pulu': 'El lorito de la ventana',
   'family.role.yi': 'El ayudante de chino sentado a tu lado',
 
-  'family.settings.title': 'La familia SentenceCraft',
+  'family.settings.title': 'La pandilla de Bantora',
   'family.settings.note': 'Cada personaje tiene su papel: las caras se recuerdan antes que los iconos.',
 
   'profile.name': 'Kou',

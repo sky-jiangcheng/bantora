@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>NSMicrophoneUsageDescription</key>
-  <string>SentenceCraft uses the microphone to transcribe your spoken English answers for speaking practice. Audio is processed locally or sent to your configured speech-to-text provider only when you start recording.</string>
+  <string>Bantora uses the microphone to transcribe your spoken answers for small-talk practice. Audio is processed locally or sent to your configured speech-to-text provider only when you start recording.</string>
   <key>CFBundleIconName</key>
   <string>AppIcon</string>
   <key>CFBundleIconFile</key>

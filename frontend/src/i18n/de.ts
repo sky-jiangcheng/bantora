@@ -2,7 +2,7 @@
 import { zh } from './zh';
 
 export const de: Record<keyof typeof zh, string> = {
-  'app.title': 'SentenceCraft',
+  'app.title': 'Bantora',
 
   'side.collapse': 'Seitenleiste einklappen',
   'side.expand': 'Seitenleiste ausklappen',
@@ -701,6 +701,11 @@ export const de: Record<keyof typeof zh, string> = {
   'scene.hint': 'Wähle eine kurze Aufgabe – ein Tippen, und du kannst sprechen',
   'scene.levelNote': 'Nach deinem Fortschritt startest du mit Offenheit {level}; jede Aufgabe unten ist anklickbar.',
   'scene.openness': 'Offenheit {level} (mehr Punkte = mehr Freiheit)',
+  'scene.pantryChat': 'Kaffeeküchen-Smalltalk',
+  'scene.elevator30': '30 Sekunden im Aufzug',
+  'scene.icebreaker': 'Icebreaker vor dem Meeting',
+  'scene.fridayPlan': 'Freitag vor Feierabend',
+  'scene.pantryHot': 'Kaffeeküchen-Trends',
   'scene.smalltalk': 'Small Talk',
   'scene.travel': 'Reisen',
   'scene.interview': 'Bewerbungsgespräch',

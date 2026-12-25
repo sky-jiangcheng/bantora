@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "SentenceCraft 主窗口：允许事件监听与基础窗口能力",
+  "description": "Bantora 主窗口：允许事件监听与基础窗口能力",
   "windows": ["main"],
   "permissions": ["core:default", "core:window:allow-start-dragging"]
 }

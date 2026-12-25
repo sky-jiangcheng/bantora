@@ -3,13 +3,13 @@
 export const zh = {
   // 窗口标题跟系统层（macOS 菜单栏 productName、原生窗口标题）保持同一个名字：
   // 屏幕上再写一遍就是同一个品牌摆两处。
-  'app.title': 'SentenceCraft 磨句',
+  'app.title': 'Bantora 伴叨',
 
   'side.collapse': '收起侧栏',
   'side.expand': '展开侧栏',
   'side.history': '会话',
   'side.navLabel': '主视图导航',
-  'side.avatar': '练',
+  'side.avatar': '叨',
   'side.meName': '练习者',
   'nav.new': '新对话',
   'nav.newTitle': '新对话 ⌘T',
@@ -51,7 +51,7 @@ export const zh = {
   'session.filterTranslate': '翻译会话',
 
   'top.defaultTitle': '新的练习',
-  'top.defaultSub': '设定一个话题，开始开口练习',
+  'top.defaultSub': '选一个茶水间场景，开始今天的闲聊练习',
   'view.switcher': '视图切换',
   'practice.tabs': '练习内分段',
   'view.chat': '对话',
@@ -523,9 +523,9 @@ export const zh = {
   'speak.failed': '朗读失败：{msg}',
   'system.announce': '{title}：{message}',
 
-  'welcome.title': '今天想改哪一句？',
+  'welcome.title': '今天去茶水间叨两句？',
   'welcome.body':
-    '写一句，我会指出最值得改的一点，并给你一句能直接照抄的表达。',
+    '选一个场景，写下你开口想说的那句；我指出最值得改的一点，再给你一句能直接照抄的说法。',
 
   'restart.done': '已重新开始本轮，请重新作答。',
   'restart.failed': '重新开始失败',
@@ -695,10 +695,15 @@ export const zh = {
   'metrics.empty': '还没有数据，说第一句后开始记录',
 
   // 阶段二 P1：情境练习 + 回访动机
-  'scene.title': '按场景练几句',
-  'scene.hint': '选择时间预算和工作场景，任务会填入输入框，发送后开始。',
+  'scene.title': '去茶水间挑个场景',
+  'scene.hint': '选一个茶水间场景，任务会填进输入框，发送后开始。',
   'scene.levelNote': '按你现在的进度，先试开放度 {level} 的任务更顺；全部任务也都可以直接点。',
   'scene.openness': '开放度 {level}（越多点越自由）',
+  'scene.pantryChat': '茶水间闲聊',
+  'scene.elevator30': '电梯寒暄 30 秒',
+  'scene.icebreaker': '会议破冰',
+  'scene.fridayPlan': '周五下班前',
+  'scene.pantryHot': '茶水间热榜',
   'scene.smalltalk': '日常寒暄',
   'scene.travel': '旅行',
   'scene.interview': '求职面试',
@@ -740,8 +745,8 @@ export const zh = {
   'role.whySwitched': '换上 {name}：练「{purpose}」，语气{tone}。',
 
   // 新手首体验：友好引导 + 渐进披露
-  'welcome.bodyFriendly': '写一句，改一句。不用想太多，先写出来。',
-  'welcome.more': '更多练习方式：选择陪练 · 浏览场景 · 语音练习',
+  'welcome.bodyFriendly': '不用想太多，先叨一句。写下来，就已经开场了。',
+  'welcome.more': '更多入口：换搭子 · 逛场景 · 语音开口',
   'start.shadowHint': '照着一句简单的写',
   'start.answerHint': '回答一个小问题',
   'start.freeHint': '自己写想说的',

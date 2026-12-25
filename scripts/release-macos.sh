@@ -105,11 +105,11 @@ if [ ! -f "$DMG" ]; then
   cp -R "$APP_DIR" "$STAGE/"
   ln -s /Applications "$STAGE/Applications"
   cat > "$STAGE/首次打开请右键.txt" <<'README'
-SentenceCraft 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
+Bantora 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
 
-安装：把这个窗口里的 SentenceCraft.app 拖到右边的 Applications 文件夹。
-打开：在「应用程序」里按住 Control 点 SentenceCraft → 打开 → 再点一次「打开」。
-      或者执行：xattr -cr /Applications/SentenceCraft.app
+安装：把这个窗口里的 Bantora.app 拖到右边的 Applications 文件夹。
+打开：在「应用程序」里按住 Control 点 Bantora → 打开 → 再点一次「打开」。
+      或者执行：xattr -cr /Applications/Bantora.app
 README
   hdiutil create -volname "$PRODUCT" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
   rm -rf "$STAGE" "$DMG_DIR"/rw.*.dmg

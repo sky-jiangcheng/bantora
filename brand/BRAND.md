@@ -1,242 +1,228 @@
-# SentenceCraft 磨句 · 品牌手册 v4
+# Bantora 伴叨 · 品牌手册 v5
 
-> 一句话：**给不敢开口的人，一个每天都想打开的英语陪练。**
+> 一句话：**办公室里的英语搭子 —— 每天去茶水间叨五分钟，把闲聊练成底气。**
 >
-> **v3（2026-12-24）定位升级落地**：UI 主色切换为批改橙 `#FF6B4A`（本手册 §5 自此与代码一致）、声波青复活为达标专用色、新增「批改痕」符号系统与字标、吉祥物改为「会改句子」姿态体系。决策记录见 [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md)。
+> **v5（2026-12-25）品牌外壳切换**：展示名从 `SentenceCraft / 磨句` 换成 **`Bantora / 伴叨`**，视觉从「批改橙 + 暖纸」换成 **「森林绿 → 天青蓝」**，产品叙事从「写一句、改一句」换成 **「茶水间闲聊」**。依据是同日产出的《Bantora 品牌深化方案（平行版）》。引擎（rubric 打分、错题本、轨迹、学习工作台）不动，换的是品牌层与场景层。
 >
-> **v4（2026-12-24）命名迁移**：展示名改为 **SentenceCraft / 磨句**。原因：OpenSay 的 “Say” 与中文「开口」都把第一预期指向口语，而产品优势是「写一句 → 逐句批改 → 改写」。TalkMe 已排除：同名 AI 口语产品已存在于 App Store 与 talkme.ai。技术标识保持 `opensay`（bundle id、配置目录、仓库、crate），不属于展示层；本手册 v3 章节中的旧名与旧资产文件名按历史记录理解。
+> **技术标识不随品牌改名**：bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`、crate 名 `opensay-*`、仓库名一律保留。它们属于实现层，不属于展示层。
 
-## 1. 命名决策（含查重结论）
+## 0. 沿革
 
-原推荐 **Parlo** 经线上核查已被占用，不能使用。核查结果：
+| 版本 | 名称 | 视觉 | 定位 |
+|---|---|---|---|
+| v1–v2 | OpenSay | 气泡声波 / 扁平矢量 | 口语陪练，「开口」 |
+| v3（2026-12-24） | OpenSay | 批改橙 + 暖纸，批改痕符号 | 写一句、改一句 |
+| v4（2026-12-24） | SentenceCraft / 磨句 | 同上，字标换名 | 英文表达练习（打字） |
+| **v5（2026-12-25）** | **Bantora / 伴叨** | **森林绿 → 天青蓝，B 双气泡** | **茶水间职场闲聊** |
 
-| 候选 | 核查结果 | 结论 |
+v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/sentencraft-lockup*.svg`、`brand/v3-concepts/`，按历史理解，不再作为现行口径。
+
+## 1. 命名
+
+| 层 | 取值 | 说明 |
 |---|---|---|
-| Parlo | `parlo.io` 现属 ServiceNow（同名 AI 对话公司被收购） | ❌ 商标风险高 |
-| Parley | `parley.app` 已有同名录音 App；`parley.ai` 挂牌 18 万美元 | ❌ 冲突 |
-| Patter | `patter.com` 为真实公司；`patter.ai` 挂牌 28 万美元 | ❌ 冲突 |
-| Voca | `voca.app` / `voca.ai` 均为待售域名 | ⚠️ 需高价收购 |
-| **OpenSay** | `opensay.app` 无 DNS 解析，可注册 | ⚠️ v3 采用，v4 退役（名字偏口语） |
-| **TalkMe** | 已有同名 AI 口语产品与 talkme.ai | ❌ 直接竞品，排除 |
-| **SentenceCraft** | `sentencraft.com` / `.app` 初查无解析；GitHub/npm/PyPI 未占用 | ✅ **v4 采用** |
+| 英文名 | **Bantora** | banter（同事间轻松调侃）+ -ora 国际感后缀；生造词，检索天然干净 |
+| 中文名 | **伴叨**（Bàn Dāo） | 伴 = 陪伴式英语搭子，叨 = 轻松唠嗑；发音与 Bant- 衔接 |
+| 备选 / 防御注册 | 班托拉 | 标准音译，作为商标防御性第二名称，不做日常称呼 |
+| 域名 | `bantora.app` / `.ai`（待注册） | `.com` 为墨西哥建筑公司持有，跨行业可谈 |
+| 技术标识 | `opensay` | 见文首，不随品牌改 |
 
-**最终命名（v4）：中文「磨句」 / 英文「SentenceCraft」 / 域名 `sentencraft.app`（待注册）**
+**查重状态（必须如实标注）**：全网检索未见同名产品；`bantora.app/.ai` 可注册；**USPTO / CNIPA 官方库实测尚未做**——中文名属生造词，第 9 / 41 类近似查询终审前不得视为已获商标安全。
 
-> 商标仍需在**第 9 类（软件）+ 第 41 类（教育）**做正式检索，线上核查不能替代商标查询。
+## 2. 定位
 
-## 2. 品牌定位
+- **品类**：职场英语闲聊练习（不是口语课，不是 AI 聊天，不是背单词）。
+- **核心承诺**：每天三五分钟，跟一个 AI 同事在茶水间聊两句；聊完你就知道哪句该换个说法。
+- **差异点**：场景是**办公室的真实三五分钟**（茶水间、电梯、会前破冰、周五下班），不是泛化的「日常英语」。练习方式是「先写下来、被指出一句最值得改的、照抄一句更好的、再读出来」——文字可打分、可对比、可回滚，语音是出口不是入口。
+- **人群**：外企 / 出海团队里「想得出、说不出」的中级学习者；需要英文寒暄与破冰的职场人；雅思托福口语里卡在 small talk 的备考者。
+- **人格**：圆润、往返、陪伴、轻快——一个「愿意跟你多聊两句」的同事。默认鼓励型，可切严谨批改。
 
-- **品类**：英文表达练习（不是口语课，不是 AI 聊天，不是背单词）
-- **核心承诺**：写一句，改一句；改完的句子，才说得出来。
-- **差异点**：以**打字**为练习方式。文字是唯一能被逐句打分、逐句对比、逐句回滚的载体。AI 只做三件事——出题、指出一句最值得改的地方、给一句能直接照抄的表达。不做题库、不做打卡绑架、不做发音评分。
-- **人群**：雅思 / 托福备考者（口语与写作共用同一套表达底子）、需要英文书面输出的职场人（邮件、汇报、面试）、被「想得出、说不出」卡住的中级学习者。
-- **人格**：默认「鼓励型编辑」——先说这句哪里说对了，再指出一句最值得改的，可切换「严谨批改老师」。与产品的双 Persona 一致。
+### 2.1 为什么品牌层换、引擎层不换
 
-### 2.1 为什么是打字
-
-口语的瓶颈通常不在发音，而在「想不到词、句子结构单一、说出来不地道」。发音评分这条赛道已经过度拥挤，且很难做到可信；文字批改则可以解释、可以对比、可以归档——这正是 `core/` 里 rubric 打分、错题本、轨迹三件事存在的前提。
-
-**打字不是对说话的降级，而是把「表达」从「发音」里拆出来单独练**：先解决说什么、怎么说，再用朗读把这句话说出来。所以语音在产品里的位置是**出口**（朗读、跟读），不是入口。
-
-这条决定 UI 的主屏形态：默认界面是「情境 + 稿纸 + 批改」，不是聊天窗口。聊天流退为其下的「这段对话」子视图。
+「茶水间」是**场景层**，负责情感共鸣；商标安全、视觉识别是**品牌层**；rubric 打分、错题归档、连续学习是**引擎层**。三层解耦，所以这次重构只动前两层：场景表加五个茶水间任务，视觉换色与标识，文案换口径。引擎与数据结构保持兼容，旧会话、旧评分、旧学习单元全部继续可读。
 
 ## 3. Slogan
 
-- 主：**先写对，再开口。**
-- 英：**Write it right. Then say it.**
-- 备选：写一句，改一句，会一句。 / 每一句都被改过。
+- 英文主：**Banter on.**
+- 中文主：**把闲聊，练成底气。**
+- 组合式（主组合）：`Bantora ／ 伴叨 ｜ Banter on. ／ 把闲聊，练成底气。`
+- 备选（英）：Turn small talk into your edge. / Chat like a colleague. Learn like a pro.
+- 备选（中）：办公室里的英语搭子。 / 聊着聊着，英语就顺了。
+- 社媒：`#BanterOn` ／ `#办公室英语搭子`
 
 ## 4. 语气（Voice & Tone）
 
-1. **说人话，不说教**——不写"您应当注意"，写"这句试试这样说"。
-2. **先肯定，再纠错**——每次反馈先给一句"这句能听懂"，再指出问题。
-3. **不制造焦虑**——不说"你还差得远"，说"这次比上次顺了"。
-4. **短句、动词开头**——"改这一句""换个说法""读一下"。
+1. **像同事说话，不像老师训话**——写「这句换个说法更顺」，不写「您应当注意」。
+2. **先接住，再改一句**——每次反馈最多指出一个最值得改的点，其余放过。
+3. **不制造焦虑**——不说「你还差得远」，说「这句已经能听懂了，再顺一点」。
+4. **短句、动词开头**——「叨一句」「换个说法」「读一下」。
+5. **办公室边界感**——话题落在工作日常：项目、周五安排、会前寒暄；不探隐私、不聊八卦是非。
 
 ## 5. 色彩
 
-> **v3 起本表即 UI 现实**：`frontend/src/styles/tokens.css` 是唯一来源，本表与它逐值对齐（此前手册的开口橙从未进过代码，2026-12-24 起生效）。
+> **全站唯一来源是 `frontend/src/styles/tokens.css`**，本表与它逐值对齐。对比度为本机实测（WCAG 相对亮度），不达标的值不许进代码。
 
-| 角色 | 名称 | HEX | 用途 | 对比度实测 |
-|---|---|---|---|---|
-| 主色 | 批改橙 | `#FF6B4A` | 按钮底、强调、暗主题 accent 文字 | 暗背景 5.97 ✓ |
-| 主色深 | 深橙 | `#F2502F` | 渐变、按压态 | 白字 3.52（仅大字号） |
-| 亮主题主色 | 深批改橙 | `#C93A20` | 亮主题 accent 文字/链接 | 4.89 ✓（原色亮背景 2.70 ✗） |
-| 按钮文字 | 墨蓝 | `#1B2A41` | **压橙底的按钮/徽章文字** | 5.13 ✓（白字 2.82 ✗ 已弃用） |
-| 文字 | 墨蓝 | `#1B2A41` | 正文、深色背景 | — |
-| 辅助 | 声波青 | `#3DD6C4` / 亮 `#0B7A6F` | 分数、达标、正反馈（`--good`） | 暗 9.31 / 亮 ≈4.9 ✓ |
-| 背景 | 米白 | `#F6F4F1` | 页面底色（tokens 暖纸中性系不变） | — |
-| 批改红 | 鲜红 | `#E8322A` | **仅批改痕语义**（删除线、红叉），不作通用错误色 | — |
-
-橙色对应"开口/行动"，青色对应"被听见/正反馈"。错误提示仍走 tokens 的 `--bad`，红色只出现在批改语义（diff 删除痕、红笔叉）。**按钮一律橙底墨蓝字**——这条已写进 tokens 注释，不许改回白字。
-
-### 5.1 标识色板（吉祥物专用，随 v2 标识新增）
-
-产品 UI 色板与**标识色板**是两套，后者只服务于「开口 girl」这个形象，两者不要混用。
+### 5.1 品牌基色
 
 | 角色 | 名称 | HEX | 用途 |
 |---|---|---|---|
-| 底板 | 奶油米 | `#F3EDE1` | 圆角方形底板、整体留白 |
-| 主服装 | 宝蓝 | `#2F62C4` | T 恤、品牌主色块 |
-| 强调 | 明黄 | `#FFC93C` | 闪电徽章、视觉重音 |
-| 点睛 | 鲜红 | `#E8322A` | 发绳、舌头、活力点缀 |
-| 肤色 | 可可棕 | `#C08048` | 面部主色 |
-| 发色 | 墨棕黑 | `#1A1210` | 头发 |
+| 深林 | 森林绿 | `#064E3B` | 渐变起点、深色装饰底、锁定色 |
+| 主色 | 茶水绿 | `#0E9F6E` | 主按钮底、强调、当前态、标识主色 |
+| 副色 | 天青蓝 | `#0EA5E9` | 渐变终点、达标 / 正反馈、链接强调 |
+| 点缀 | 暖黄 | `#FFD76E` | 茶水间那盏灯：成就、热榜、稀疏点缀 |
+| 纸底 | 雾绿纸 | `#F3F8F6` | 浅色主题页面底色 |
+| 墨色 | 深林墨 | `#12211C` | 浅色主题正文 |
 
-> 闪电徽章是标识里唯一的"品类符号"——"瞬间开口、话匣子一下打开"，比麦克风更轻，比字母 O 更专属。
+**渐变用法**：`linear-gradient(135deg, #064E3B, #0E9F6E 56%, #0EA5E9)` 只用于**装饰面**（欢迎 hero、空状态、应用图标、品牌板）。**可交互控件一律实色**——白字压 `#0E9F6E` 只有 3.39，按钮文字必须用深墨 `#032019`（5.07 ✓）。
+
+### 5.2 UI 令牌（暗色主题，默认）
+
+| 令牌 | 值 | 实测 |
+|---|---|---|
+| `--bg` | `#0F1512` | — |
+| `--bg-side` | `#0B100E` | — |
+| `--bg-panel` | `#151E1A` | — |
+| `--accent` | `#0E9F6E` | 对面板 5.03 ✓ |
+| `--accent-strong` | `#12B77F` | 7.13 ✓ |
+| `--on-accent` | `#032019` | 压主色 5.07 ✓ |
+| `--good` | `#35C6E8` | 9.15 ✓ |
+| `--warn` | `#E9B949` | 10.12 ✓ |
+| `--bad` | `#E4675C` | 5.63 ✓ |
+| `--text` | `#ECF5F0` | 15.9 ✓ |
+| `--text-dim` | `#B7C7BF` | 10.50 ✓ |
+| `--text-faint` | `#83958C` | 5.85 ✓ |
+
+### 5.3 UI 令牌（浅色主题）
+
+| 令牌 | 值 | 实测 |
+|---|---|---|
+| `--bg` | `#F3F8F6` | — |
+| `--bg-side` | `#E9F2EE` | — |
+| `--bg-panel` | `#FFFFFF` | — |
+| `--accent` | `#067A55`（深茶水绿） | 底 4.99 / 白 5.35 ✓ |
+| `--accent-strong` | `#056247` | 7.1 ✓ |
+| `--good` | `#0B7285` | 5.20 ✓ |
+| `--warn` | `#8A5A00` | 5.93 ✓ |
+| `--bad` | `#C0392F` | 5.43 ✓ |
+| `--text` | `#12211C` | 15.53 ✓ |
+| `--text-dim` | `#5C6B62` | 5.24 ✓ |
+
+> **`#0EA5E9` 不能直接当浅色主题的文字色**（白底 2.77 ✗），浅色主题里只做渐变与装饰；需要「像链接」时用 `--accent`。
+
+### 5.4 标识色板
+
+只服务标识与应用图标，与 UI 色板不混用：
+
+| 角色 | 值 |
+|---|---|
+| 标识主色 | `#0E9F6E` |
+| 标识墨（压渐变时） | `#FFFFFF` |
+| 灯点 | `#FFD76E` |
+| 底板渐变 | `#064E3B → #0E9F6E 56% → #0EA5E9` |
 
 ## 6. 字体
 
-- 中文：**PingFang SC**（macOS）/ 思源黑体（跨平台兜底）
-- 英文：**Inter** 或 SF Pro
-- 分数/数字：**等宽字体**（如 JetBrains Mono），让 85 / 92 这类数字对齐、有"测量感"
+- 拉丁：**Quicksand**（SemiBold 600，OFL）——几何圆体，圆弧呼应 B 的双气泡。备选 Nunito。
+- 中文：**思源黑体 / Noto Sans SC**（OFL）；「叨」允许手写体点缀（仅限活动物料，不进 UI）。
+- UI 正文：系统字体栈（PingFang SC / SF Pro / Segoe UI）不变——界面要快、要稳。
+- 分数 / 数字：等宽字体（JetBrains Mono / SF Mono），保留「测量感」。
 
-## 7. 标识概念
+## 7. 标识
 
-### 7.1 v3 标识：批改痕 + 会改句子的女孩（现行，2026-12-24 起）
+### 7.1 概念
 
-> v2「捧脸说话」降级为次要表情（形象接替随家族资产批次重跑执行）；决策依据见 [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md)。
+一个 **B = 两个相扣的对话气泡**（你一句、我一句）：上下两个半圆来自 Quicksand 的 B，腰线的凹弧本身就是那道「微笑」的负空间；右上角一枚暖黄点是茶水间那盏灯。两个气泡尾巴分别朝右上与右下挑出，强调「往返」——这是与单气泡 logo 的差异点。
 
-**符号系统：批改痕（品牌第一记忆，先于吉祥物）**
+- 矢量源：[`brand/bantora-mark.svg`](bantora-mark.svg)；压渐变用单色版 [`brand/bantora-mark-mono.svg`](bantora-mark-mono.svg)
+- **≤32px 简化版**：绿色圆角底 + 白色 B + 灯点，去掉尾巴（小尺寸会糊成一团）→ `frontend/public/favicon.svg`
+- 生成脚本：[`scripts/render-mark.py`](../scripts/render-mark.py)（字形转曲 + 几何追加，无字体运行时依赖）
 
-- **删除线 / 红叉**（`#E8322A`）＝ 删掉错的 → UI diff 的删除标记
-- **上扬下划线 + 箭头**（`#FF6B4A`）＝ 改对的往上走 → 「升级表达」标记、得分上升
-- 矢量源：[`v3-concepts/mark-correction.svg`](v3-concepts/mark-correction.svg)；**≤32px 只用箭头**（64px 实测红叉糊、箭头可辨）
-- 应用位：字标 lockup、favicon、加载动画（描边动画 = 批改笔写字）、diff 高亮、评分卡
+### 7.2 字标
 
-**吉祥物 v3 姿态（角色设定不变，改姿态叙事）**
+- 横版 lockup：B 标识 + `Bantora`（Quicksand 600）+ `伴叨`（Noto Sans SC 500），全轮廓转曲，下方一条 1.2px 分隔线。
+- 定稿：[`brand/bantora-lockup.svg`](bantora-lockup.svg)；深色：[`brand/bantora-lockup-dark.svg`](bantora-lockup-dark.svg)
+- 生成：[`scripts/render-lockup-v5.py`](../scripts/render-lockup-v5.py)，改文案或字号后重跑即可。
+- 应用位：README 头部、官网、App Store 截图模板、品牌板；单 mark 用于 favicon、水印、加载动画。
 
-| 姿态 | 定位 | 用途 | 概念图 |
-|---|---|---|---|
-| **伏案改句** | 主姿态 | 欢迎页 hero、官网、App 图标 | [`v3-concepts/pose-desk.jpg`](v3-concepts/pose-desk.jpg) |
-| **举笔宣言** | 达标时刻 | 达标庆祝、等级提升（接替 kou-cheer） | [`v3-concepts/pose-pencil.jpg`](v3-concepts/pose-pencil.jpg) |
-| **探出稿纸** | 引导 | 空状态、批改面板装饰 | [`v3-concepts/pose-mark.jpg`](v3-concepts/pose-mark.jpg) |
+### 7.3 应用图标
 
-**角色设定（不可改）**
+- 源图：[`brand/bantora-appicon.svg`](bantora-appicon.svg) → 1024 PNG [`brand/bantora-appicon-source.png`](bantora-appicon-source.png)（满幅渐变 + 白色 B，无自带圆角）。
+- 平台变体：`scripts/render-brand.mjs` 出 Windows / Linux / Android / iOS 全套与 `.ico`；macOS 分层图标由 `scripts/build-appicon.mjs` 用 Xcode `actool` 编译 `Assets.car` + `AppIcon.icns`。
+- 两条铁律不变：**iOS 必须无 alpha**；**满幅源图不能自带圆角/底板**。
+- 重跑命令：
+  ```bash
+  /path/to/python3 scripts/render-mark.py
+  sips -s format png -Z 1024 brand/bantora-appicon.svg --out brand/bantora-appicon-source.png
+  PYTHON=/path/to/python3 node scripts/render-brand.mjs
+  node scripts/build-appicon.mjs
+  ```
 
-- 暖深棕肤色，齐刘海，黑色头发扎成左右两个大圆丸子头，**各系一根鲜红发绳**
-- 超大圆眼 + 大黑瞳孔 + 睫毛，眼神要"在认真听你说话"
-- **张嘴大笑**：上排白牙 + 红舌头
-- **双手抬起按住自己的脸颊**（标志性姿态 = 惊喜 + 鼓励）
-- 宝蓝 T 恤，胸前一枚**明黄闪电徽章**
-
-**渲染标准（豆包级细腻质感）**
-
-- 黏土质感 3D：哑光圆润体积、大面积柔和高光、皮肤次表面散射
-- 柔和全局光，左上主光 + 暖补光，无硬高光斑
-- 微观细节：发丝逐根渲染、眼球双高光、脸颊腮红与暖渐变、T 恤织物纹理、闪电徽章柔倒角、指尖与脸颊的接触阴影
-
-**构图规则（v3 更新）**
-
-- App 图标 = **满幅奶油米 `#F3EDE1` 底 + 伏案半身**，人物占约 78%，丸子头/脸/铅笔/本子都收在中心 88% 圆内（平台遮罩安全）
-- **≤32px 简化版** = 双丸子头剪影 + 橙色下划线箭头（去蓝盘、去红叉；64px 实测箭头可辨）
-- 正面微俯镜头，无透视变形；无文字、无水印
-
-### 7.2 v1 标识：「气泡里的声波」（已废弃，资产已删除）
-
-- 圆角方形橙底，中央一个白色对话气泡；
-- 气泡内嵌 4 根高低不一的珊瑚色声波柱，形成"正在说话"的节拍；
-- 不用麦克风（太工具）、不用字母 O（Parlo 已占）、不用笑脸（太泛）。
-
-> v1 的矢量资产、渲染脚本与品牌板（`opensay-icon.svg` / `opensay-icon.png` / `render_icon.py` / `brand-board.html`）已全部停用并从仓库移除，历史上可从 git 记录取回。
-
-### 7.3 交付资产
-
-| 文件 | 尺寸 | 用途 |
-|---|---|---|
-| `opensay-brand-mark-3d.png` | 2048×2048 | 主标识 / 品牌板里的 App 图标（自带圆角底板） |
-| `opensay-brand-mascot-3d.png` | 1728×2304 | 吉祥物立绘：官网 Hero、贴纸、社媒头像 |
-| `opensay-brand-board-3d.png` | 2624×1472 | 品牌应用板：横版锁定、尺寸阶梯、深色底变体 |
-| `opensay-appicon-source.png` | 2048×2048 | **应用图标源图**：满幅奶油底、无自带底板 |
-| `opensay-mascot-transparent.png` | 2048×2048 | 角色透明底图层（供 Icon Composer 分层图标用） |
-| `opensay-logo.png` | 512×512 | **README / 网页标识**：与应用图标同源同遮罩，透明圆角（由 `scripts/render-brand.mjs` 生成） |
-| `prompts/prompt_A~G_*.txt` | — | 可复现的生成提示词（英文，含全部材质与构图约束；D=应用图标源图、E/F/G=v3 三姿态） |
-| `v3-concepts/pose-{desk,pencil,mark}.jpg` | 2048 | **v3 姿态概念图（评审用，带 Z.AI 水印）** |
-| `v3-concepts/mark-correction.svg` | 矢量 | 批改痕标记 v1（定稿矢量源） |
-| `v3-concepts/opensay-lockup-v1.png` | 2638×760 | 字标 lockup 初稿（已被 SVG 定稿取代，见 §7.6） |
-| `v3-concepts/opensay-lockup.svg` | 矢量 | **字标定稿**：Inter SemiBold + 思源黑体 Medium 全轮廓转曲（`scripts/render-lockup.py`） |
-| `opensay-mascot-v3-{desk,cheer,peek}.png` | 2048 | **v3 三姿态定稿**（伏案改句 / 举笔宣言 / 探出稿纸，无水印） |
-| [`BRAND-v3-PROPOSAL.md`](BRAND-v3-PROPOSAL.md) | — | v3 定位升级决策记录（含方向 B 备选与对比度核算） |
-
-生成执行（2026-12-24 起）：**不再预设 agnes**（脚本已移除），改由 AI 图像工具按提示词生成（Loomy 内置图像生成执行过 v3 定稿批次），提示词源仍是 `prompts/prompt_*.txt`；透明层用图像工具去背景，缩放用 `sips`。v3 定稿批次已完成：①D/E/F/G 无水印 2K 定稿（`opensay-appicon-source.png` / `opensay-mascot-v3-{desk,cheer,peek}.png`）；②家族姿态 kou-cheer 接替为「举笔宣言」、kou-listen 更新（`public/mascots/`）；③图标管线已重跑（§7.4）。
-
-### 7.4 应用图标管线
-
-> **v3 状态（2026-12-24）：已重跑。** 应用图标源图已换为「满幅奶油米 + 伏案半身」定稿（旧蓝盘口径备份在 `prompt_D_appsource-v2-blue-disc.txt.bak`）；分层图标的透明人物层同步重抠（`opensay-mascot-transparent.png`），底板色改奶油米 `#F3EDE1`（暗模式暖深可可，与 UI 暗主题同族）；`node scripts/render-brand.mjs && node scripts/build-appicon.mjs` 已重出全套。≤32px 简化版规范见 §7.1。
-
-**现行是白色外椭圆 + 浅蓝内圆盘 + 完整头发出框**，一条命令重生成全套（含 Windows `.ico` 与 iOS 图标）：
-
-```bash
-python3 scripts/render-brand-circle.py     # 需要 Pillow
-```
-
-设计口径（对着 Loomy / 豆包那类图标收的）：
-
-| 元素 | 取值 | 为什么 |
-|---|---|---|
-| 白色外底 | 1024 坐标系中横半径 492、纵半径 490 的纯白椭圆 | 蓝圆外有明确白底，不再透明或满幅浅蓝 |
-| 浅蓝圆盘 | 半径 385，竖向渐变 `#EBF5FF → #B0D2FF` | 白底内收蓝圆；头发从上沿探出，下半身收在圆内 |
-| 角色出框 | 上半部保留透明源图完整轮廓；下半部按圆盘半径 `R` 裁剪 | 丸子头完整探出圆边，衣服和手臂不从圆盘底部溢出 |
-| 圆盘体积 | 左上柔光 + 底部偏深蓝 + 内圈 165α 玻璃亮边 | 避免「纯色圆片」的廉价感 |
-| 角色投影 | 22α 墨蓝、下移 10px、高斯 9 | 让角色浮在盘面上，而不是贴上去 |
-| iOS | 同一构图，纯白不透明方图承托白色外椭圆与浅蓝内圆 | App Store 拒收带 alpha 的图，圆角交给系统 |
-
-主图 `brand/opensay-appicon-circle.png`（2048，圆外透明）→ `brand/opensay-logo.png`（512，README/网页）→ `src-tauri/icons/**`（含 `.ico`、Android mipmap、iOS、`AppIcon.icns`、Icon Composer 图层）。
-
-历史管线仍保留，但只作为参考：
-
-| 脚本 | 职责 |
-|---|---|
-| `scripts/render-brand.mjs` | 满幅源图 → Windows Store / Linux / Android / `.ico` / iOS 全套 PNG |
-| `scripts/build-appicon.mjs` | 透明底角色 → Icon Composer `.icon` → `Assets.car` + `AppIcon.icns`（macOS 分层图标） |
-
-两条铁律：
-
-1. **v3 的源图是透明底吉祥物**（`opensay-mascot-transparent.png`），圆盘由脚本画；旧的满幅奶油底源图（`opensay-appicon-source.png`）只服务 v2 管线。
-2. **iOS 必须无 alpha**。脚本用不透明版本导出 iOS 全套，App Store 会拒收带 alpha 的图。
-
-macOS 深色模式由 Icon Composer 的 `fill-specializations.dark` 处理：底板变墨蓝、角色保持高亮，角色本身不变暗。
-
-### 7.5 标识分层：平台定稿 vs 应用内家族
+### 7.4 标识分层：品牌 mark vs 应用内角色
 
 | 载体 | 用什么 | 原因 |
 |---|---|---|
-| 应用图标（Dock / 桌面 / 商店 / 官网） | 3D 黏土吉祥物定稿 | 需要温度感和亲和力，豆包那一挂的质感 |
-| 应用内大插画（≥64px：欢迎页、空状态、得分反馈） | 家族插画（透明底、压低饱和、无高光无投影） | 要融进暗色暖纸感界面，不能自带底板和高光 |
-| 应用内小头像（32–34px：侧边栏品牌位、消息头像） | 家族简化头像 | 小尺寸永远用简化头像，把插画缩下去只会糊成一团 |
+| 应用图标 / Dock / 商店 / README / 官网 | **B 标识** | 品牌识别第一层，几何、可缩、可单色 |
+| 应用内大插画（≥64px） | 茶水间同事插画（家族资产） | 界面里说话的是「人」，需要温度 |
+| 应用内小头像（32–34px） | 同事简化头像 | 小尺寸缩插画只会糊 |
 
-**矢量标识已全部退役。** 旧的橙色嘴形（`frontend/src/brand.ts`）、v1 气泡声波与 v2 扁平矢量试验品（`opensay-icon-v2.svg`）都与现行 3D 定稿不一致，已从代码与仓库中移除。README / 网页统一用与应用图标同源的 [`opensay-logo.png`](opensay-logo.png)，品牌板用 [`opensay-brand-board-3d.png`](opensay-brand-board-3d.png)。
+角色家族（阿叩、格瑞、克莱尔、艾玛、文森、丹尼尔、小卡、妈妈、爸爸、噗噜、小译）沿用，改称呼为**茶水间同事 / Bantora crew**，造型规范仍见 [`FAMILY.md`](FAMILY.md)。品牌 mark 与角色插画是两层，不要求同形。
 
-应用内插画的接入层是 `frontend/src/mascots.ts`，家族设计规范见 [`FAMILY.md`](FAMILY.md)。
+## 8. 「茶水间」场景体系
 
-### 7.6 字标（v3 新增）
+品牌层负责商标安全，场景层负责情感共鸣。App 内五个核心场景（`frontend/src/lib/scenarios.ts` 已落地，按此顺序排在场景列表最前）：
 
-- **组合**：批改痕 mark + "SentenceCraft" + 「磨句」，横版 lockup；**v4 定稿**：[`sentencraft-lockup.svg`](sentencraft-lockup.svg)，深色模式用 [`sentencraft-lockup-dark.svg`](sentencraft-lockup-dark.svg)；Inter SemiBold + 思源黑体 Medium 全轮廓转曲（墨蓝字 + 批改橙/鲜红 mark），由 `scripts/render-lockup.py` 一次生成两版，改字体或文案后重跑即可。v3 的 `v3-concepts/opensay-lockup.svg` 仅作历史留档。
-- **字体决策**：拉丁字 Inter（2026-12-24 拍板，备选 Manrope/Nunito 弃用）；中文用思源黑体（Noto Sans SC，OFL 可商用）。
-- **应用位**：README 头部（已换 SVG 定稿）、App Store 截图模板、官网、启动页；单 mark 用于 favicon（已换，≤32px 只用橙箭头）、水印、加载动画（描边动画 = 批改笔写字，与产品动作同构）。
+| 场景 | id | 开放度 | 一句话 |
+|---|---|---|---|
+| ☕️ 茶水间闲聊 | `pantry-chat` | 1 | 跟 AI 同事 3–5 分钟碎片闲聊，练开场白 |
+| 🛗 电梯寒暄 30 秒 | `elevator-30s` | 1 | 30 秒电梯 Social 微对话 |
+| 🧊 会议破冰 | `icebreaker` | 2 | 会前 2 分钟破冰话术 |
+| 🍻 周五下班前 | `friday-plan` | 2 | weekend plan / 边界感闲聊 |
+| 🔥 茶水间热榜 | `pantry-hot` | 3 | 本周热门话题，自由展开 |
 
-## 8. 产品文案
+场景 id 与界面文案键一一对应：`pantry-chat`↔`scene.pantryChat`、`elevator-30s`↔`scene.elevator30`、`icebreaker`↔`scene.icebreaker`、`friday-plan`↔`scene.fridayPlan`、`pantry-hot`↔`scene.pantryHot`（五语齐全，`node scripts/check-brand.mjs` 会校验 id 是否落地）。
+
+用户路径文案：**「今天去茶水间叨两句？」** —— 把产品动词化（「叨两句」），让中文名长进用户日常用语。原职场任务（站会、客户跟进、延误致歉、周报）保留为「工位任务」，排在其后。
+
+## 9. 产品文案
 
 **App Store**
-- 名称：SentenceCraft 磨句 — 英文表达练习
-- 副标题：写一句，改一句，说出来
-- 首句：每天 15 分钟，把想说的话写成英文。它会指出最值得改的一句，陪你改到能说出口。
+- 名称：`伴叨 — 办公室里的英语搭子`
+- 副标题：每天叨五分钟，把闲聊练成底气
+- 首句：选一个茶水间场景，写下你开口想说的那句；它会指出最值得改的一点，陪你改到能说出口。
 
 **一句话介绍**
-> SentenceCraft 磨句 是一个先把话写对、再陪你把它说出来的桌面练习台。
+> Bantora 伴叨 是一个把办公室闲聊练成英语底气的桌面练习台。
 
-**空状态文案**
-- 还没有练习记录 →「今天还没写。写一句，就算开始。」
-- 打分低于阈值 →「意思到了，差一点地道。这句可以这样说。」
-- 达标 →「这句可以了。读一遍，再写下一句？」
+**空状态**
+- 还没有练习 →「今天还没叨。写一句，就算开场。」
+- 意思到了但不地道 →「意思到了，就差一点地道。这句可以这样说。」
+- 达标 →「这句能开口了。读一遍，再叨下一句？」
 
-## 9. 命名检查清单（待办）
+**Onboarding**
+- 标题：「今天去茶水间叨两句？」
+- 正文：「选一个场景，写下你开口想说的那句；我指出最值得改的一点，再给你一句能直接照抄的说法。」
+- 更多入口：「换搭子 · 逛场景 · 语音开口」
 
-- [x] `opensay.app` 可用性（v3 记录）
-- [x] `sentencraft.com` / `.app` 初查无解析（DNS/HTTP），GitHub/npm/PyPI 未占用
-- [ ] 在注册商确认 `sentencraft.com` / `.app` 可注册并完成注册
-- [ ] 中国商标网 第 9 类 / 第 41 类检索
-- [ ] UKIPO 第 41 类检索（英国已有一家教师备课平台使用 SentenceCraft）
-- [ ] USPTO 第 9 类 / 第 41 类检索
-- [ ] App Store / Google Play 搜 "SentenceCraft" 确认无同名教育应用
-- [ ] 口播测试：让 3 位非英语专业朋友听写 "SentenceCraft"
+## 10. 落地清单（待办）
+
+- [x] `bantora.app` / `.ai` 初查可注册（同日方案）
+- [ ] 注册商确认并注册 `bantora.app` / `.ai` / `.io`；`.com` 询价
+- [ ] USPTO 第 9 / 41 类实测（Bantora）
+- [ ] CNIPA 第 9 / 42 类实测（Bantora / 伴叨 / 班托拉）
+- [ ] App Store / Google Play 搜「Bantora」「伴叨」确认无同名
+- [ ] 口播测试：让 3 位非英语专业朋友听写 "Bantora"
+- [ ] 品牌片 / 商店截图模板按 §7.2 字标与 §5.1 渐变重做
+
+## 11. v4 → v5 迁移记录
+
+| 层 | 改了什么 | 文件 |
+|---|---|---|
+| 名称 | 展示名 `SentenceCraft 磨句` → `Bantora 伴叨` | `tauri.conf.json`、`index.html`、`i18n/*.ts`（`app.title`）、`config.rs` 默认 `app.name` |
+| 视觉 | 批改橙暖纸 → 森林绿/天青/暖黄 | `frontend/src/styles/tokens.css`（唯一来源）、`styles.css`、`components.css` |
+| 标识 | 批改痕 + 吉祥物图标 → B 双气泡 | `brand/bantora-*.svg`、`frontend/public/favicon.*`、`src-tauri/icons/**` |
+| 场景 | 工位任务为主 → 茶水间五景在前 | `frontend/src/lib/scenarios.ts`、`i18n` 的 `scene.*` |
+| 文案 | 写作口径 → 闲聊口径 | `i18n/zh.ts`、`en.ts`、`family.ts`、`README*` |
+| 角色 | 磨句家族 → 茶水间同事 | `i18n/family.ts`、`mascots.ts`、`ui/roles.ts` 注释 |
+| 门禁 | 巡检改查新名 | `scripts/check-brand.mjs` |
+
+**没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id 与配置目录。

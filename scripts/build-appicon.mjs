@@ -1,18 +1,17 @@
 /**
- * Build the macOS/iOS layered app icon (Icon Composer `.icon`) from the mascot.
+ * Build the macOS/iOS layered app icon (Icon Composer `.icon`) from the Bantora plate.
  *
  * Usage:
  *   node scripts/build-appicon.mjs            # render layers + compile Assets.car / AppIcon.icns
  *   node scripts/build-appicon.mjs --review   # also export the four looks into /tmp/appicon-review
  *
- * The artwork is the 3D clay mascot, cut out on a transparent background
- * (brand/opensay-mascot-transparent.png). macOS renders the rounded mask, the
+ * The artwork is the full-bleed plate (brand/bantora-appicon-source.png): the
+ * forest→cyan gradient with the white B. macOS renders the rounded mask, the
  * Liquid Glass highlights, the shadow and the dark / tinted / clear looks itself,
- * so the document only carries flat layers: the mascot on top of the cream fill,
- * no rounded tile, no margin, no highlight stroke.
+ * so the document carries one flat full-bleed layer, no tile of its own, no margin.
  *
  * The flat platform icons (Windows store, Linux, Android, iOS) are produced by
- * scripts/render-brand.mjs from brand/opensay-appicon-source.png.
+ * scripts/render-brand.mjs from the same source.
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICON_DIR = path.join(ROOT, 'src-tauri/icons/AppIcon.icon');
 const ASSETS = path.join(ICON_DIR, 'Assets');
 const OUT = path.join(ROOT, 'src-tauri/icons');
-const SOURCE = path.join(ROOT, 'brand/opensay-mascot-transparent.png');
+const SOURCE = path.join(ROOT, 'brand/bantora-appicon-source.png');
 const TMP = '/tmp/appicon';
 const REVIEW = '/tmp/appicon-review';
 /**
@@ -36,11 +35,11 @@ const ICTOOL = [
   '/Applications/Xcode.app/Contents/Developer/usr/bin/ictool',
 ].find((p) => fs.existsSync(p)) ?? '';
 
-/** 奶油米底板（v3）：与 brand/opensay-appicon-source.png（#F3EDE1）保持一致。
+/** 底板主色森林绿（#064E3B）：满幅图层盖在上面，fill 只兜底与暗色回退。
  *  脚本常量必须与提交的 icon.json 同色，否则每次构建都会把底色重生成别的颜色。 */
-const CREAM = 'srgb:0.95294,0.92941,0.88235,1.00000';
-/** Dark-mode fill（暖深可可，与 UI 暗主题暖棕同族）so the ivory tile does not glow against a dark Dock. */
-const CREAM_DARK = 'srgb:0.15686,0.14118,0.12157,1.00000';
+const CREAM = 'srgb:0.02353,0.30588,0.23137,1.00000';
+/** Dark-mode fill（更深的森林墨，压住 Dock 上的发光） */
+const CREAM_DARK = 'srgb:0.01569,0.07843,0.05882,1.00000';
 
 function main() {
   fs.mkdirSync(TMP, { recursive: true });
@@ -49,8 +48,8 @@ function main() {
     throw new Error(`missing mascot source: ${SOURCE} (see brand/prompts/prompt_D_appsource.txt)`);
   }
 
-  // The mascot is already a 2048px transparent render; Icon Composer wants 1024.
-  const mascot = path.join(ASSETS, 'mascot.png');
+  // The plate is already a 1024px full-bleed render; keep the resolution as-is.
+  const mascot = path.join(ASSETS, 'plate.png');
   execFileSync('sips', ['-z', '1024', '1024', SOURCE, '--out', mascot], { stdio: 'ignore' });
 
   // macOS derives the tinted and clear looks from the layers; only the background
@@ -62,7 +61,7 @@ function main() {
     },
     groups: [
       {
-        layers: [{ 'image-name': 'mascot.png', name: 'mascot' }],
+        layers: [{ 'image-name': 'plate.png', name: 'plate' }],
       },
     ],
     'supported-platforms': { squares: ['macOS'] },

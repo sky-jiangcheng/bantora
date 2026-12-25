@@ -39,8 +39,127 @@ export interface CriteriaSet {
   checks: readonly string[];
 }
 
-/** 情境短任务表。顺序即界面推荐顺序：职场碎片化任务在前，生活场景在后。 */
+/**
+ * 情境短任务表。顺序即界面推荐顺序：
+ * 「茶水间」五景在最前（品牌场景层，见 brand/BRAND.md §8），
+ * 工位任务（站会 / 客户跟进 / 延误致歉 / 周报）次之，生活场景在后。
+ */
 export const SCENARIOS: Scenario[] = [
+  {
+    id: 'pantry-chat',
+    sceneKey: 'scene.pantryChat',
+    openness: 1,
+    text: {
+      en: {
+        task: 'Open with one line to a colleague you bump into in the pantry.',
+        seed: 'Pantry small talk with a colleague',
+      },
+      de: {
+        task: 'Beginne mit einer Kollegin ein Gespräch, die du in der Teeküche triffst.',
+        seed: 'Small Talk in der Teeküche',
+      },
+      es: {
+        task: 'Abre la conversación con un compañero que encuentras en la cocina.',
+        seed: 'Charla en la cocina de la oficina',
+      },
+      ja: {
+        task: 'オフィスの給湯室で会った同僚に、最初のひと言をかけてください。',
+        seed: '給湯室での雑談',
+      },
+    },
+  },
+  {
+    id: 'elevator-30s',
+    sceneKey: 'scene.elevator30',
+    openness: 1,
+    text: {
+      en: {
+        task: 'In 30 seconds, greet a colleague from another team and say one thing about your day.',
+        seed: 'Thirty-second elevator chat',
+      },
+      de: {
+        task: 'Begrüße in 30 Sekunden eine Kollegin aus einem anderen Team und sag eine Sache zu deinem Tag.',
+        seed: '30-Sekunden-Gespräch im Aufzug',
+      },
+      es: {
+        task: 'En 30 segundos, saluda a alguien de otro equipo y di una cosa de tu día.',
+        seed: 'Charla de 30 segundos en el ascensor',
+      },
+      ja: {
+        task: '30秒で他部署の人にあいさつし、今日のことを一つ話してください。',
+        seed: 'エレベーターでの30秒トーク',
+      },
+    },
+  },
+  {
+    id: 'icebreaker',
+    sceneKey: 'scene.icebreaker',
+    openness: 2,
+    text: {
+      en: {
+        task: 'Open a meeting with a two-line icebreaker for a team you have just joined.',
+        seed: 'Icebreaker before a meeting',
+      },
+      de: {
+        task: 'Eröffne ein Meeting mit einem zweiseiligen Icebreaker für ein neues Team.',
+        seed: 'Icebreaker vor dem Meeting',
+      },
+      es: {
+        task: 'Abre una reunión con un rompehielos de dos frases para un equipo nuevo.',
+        seed: 'Rompehielos antes de la reunión',
+      },
+      ja: {
+        task: '新しいチームの会議を、二文のアイスブレイクで始めてください。',
+        seed: '会議前のアイスブレイク',
+      },
+    },
+  },
+  {
+    id: 'friday-plan',
+    sceneKey: 'scene.fridayPlan',
+    openness: 2,
+    text: {
+      en: {
+        task: 'Ask a colleague about their weekend plan without prying.',
+        seed: 'Friday afternoon chat about weekend plans',
+      },
+      de: {
+        task: 'Frag eine Kollegin nach ihren Wochenendplänen, ohne zu weit zu gehen.',
+        seed: 'Freitagnachmittag: Pläne fürs Wochenende',
+      },
+      es: {
+        task: 'Pregunta a un compañero por sus planes del fin de semana sin ser entrometido.',
+        seed: 'Viernes por la tarde: planes del fin de semana',
+      },
+      ja: {
+        task: '同僚に週末の予定を、踏み込みすぎないように聞いてください。',
+        seed: '金曜午後の週末の予定',
+      },
+    },
+  },
+  {
+    id: 'pantry-hot',
+    sceneKey: 'scene.pantryHot',
+    openness: 3,
+    text: {
+      en: {
+        task: 'Take a friendly side on this week’s hot topic in the pantry, and give one reason.',
+        seed: 'This week’s pantry hot topic',
+      },
+      de: {
+        task: 'Bezieh freundlich Stellung zum Trendthema der Woche in der Teeküche und nenne einen Grund.',
+        seed: 'Das Kaffeeküchen-Trendthema der Woche',
+      },
+      es: {
+        task: 'Da tu opinión, con buen rollo, sobre el tema de moda de la semana en la cocina y una razón.',
+        seed: 'El tema de moda de la semana en la cocina',
+      },
+      ja: {
+        task: '今週の給湯室の話題について、やわらかい雰囲気で意見を一つと理由を述べてください。',
+        seed: '今週の給湯室の話題',
+      },
+    },
+  },
   {
     id: 'standup',
     sceneKey: 'scene.standup',
@@ -204,6 +323,108 @@ export const SCENARIOS: Scenario[] = [
  * 拿英语条件去核对德语作答，用户只能自己先翻译一遍才算得清。
  */
 const CRITERIA: Record<string, Record<TaskLang, CriteriaSet>> = {
+  'pantry-chat': {
+    en: {
+      recipient: 'A colleague',
+      checks: ['A greeting or opener', 'One light topic', 'Room for the other side to reply'],
+    },
+    de: {
+      recipient: 'Eine Kollegin',
+      checks: ['Begrüßung oder Einstieg', 'Ein leichtes Thema', 'Platz für eine Antwort'],
+    },
+    es: {
+      recipient: 'Un compañero',
+      checks: ['Saludo o apertura', 'Un tema ligero', 'Espacio para que responda'],
+    },
+    ja: {
+      recipient: '同僚',
+      checks: ['あいさつか切り出し', '軽い話題を一つ', '相手が返せる余白'],
+    },
+  },
+  'elevator-30s': {
+    en: {
+      recipient: 'A colleague from another team',
+      checks: [
+        'Greeting by name or role',
+        'One concrete detail about today',
+        'A clean close in under 30 seconds',
+      ],
+    },
+    de: {
+      recipient: 'Kolleg:in aus einem anderen Team',
+      checks: [
+        'Begrüßung mit Name oder Rolle',
+        'Ein konkretes Detail zum Tag',
+        'Sauberer Abschluss in unter 30 Sekunden',
+      ],
+    },
+    es: {
+      recipient: 'Alguien de otro equipo',
+      checks: [
+        'Saludo con nombre o rol',
+        'Un detalle concreto del día',
+        'Cierre limpio en menos de 30 segundos',
+      ],
+    },
+    ja: {
+      recipient: '他部署の人',
+      checks: ['名前か役割を添えたあいさつ', '今日の具体的なことを一つ', '30秒以内のきれいな締め'],
+    },
+  },
+  icebreaker: {
+    en: {
+      recipient: 'A new team',
+      checks: ['A warm opening', 'One easy question', 'A bridge back to the meeting'],
+    },
+    de: {
+      recipient: 'Ein neues Team',
+      checks: ['Warmer Einstieg', 'Eine leichte Frage', 'Brücke zurück zum Meeting'],
+    },
+    es: {
+      recipient: 'Un equipo nuevo',
+      checks: ['Apertura cálida', 'Una pregunta fácil', 'Puente de vuelta a la reunión'],
+    },
+    ja: {
+      recipient: '新しいチーム',
+      checks: ['あたたかい切り出し', '答えやすい質問を一つ', '会議へ戻すつなぎ'],
+    },
+  },
+  'friday-plan': {
+    en: {
+      recipient: 'A colleague',
+      checks: ['A light question', 'Respect for the boundary', 'Your own plan offered back'],
+    },
+    de: {
+      recipient: 'Eine Kollegin',
+      checks: ['Eine leichte Frage', 'Grenze respektieren', 'Eigener Plan als Antwort'],
+    },
+    es: {
+      recipient: 'Un compañero',
+      checks: ['Una pregunta ligera', 'Respeto al límite', 'Tu propio plan como respuesta'],
+    },
+    ja: {
+      recipient: '同僚',
+      checks: ['軽い質問', '踏み込みの線を守る', '自分の予定も返す'],
+    },
+  },
+  'pantry-hot': {
+    en: {
+      recipient: 'Colleagues in the pantry',
+      checks: ['A clear take', 'One reason', 'Friendly tone if others disagree'],
+    },
+    de: {
+      recipient: 'Kolleg:innen in der Teeküche',
+      checks: ['Klare Position', 'Ein Grund', 'Freundlicher Ton bei Widerspruch'],
+    },
+    es: {
+      recipient: 'Compañeros en la cocina',
+      checks: ['Postura clara', 'Una razón', 'Tono amable si no comparten'],
+    },
+    ja: {
+      recipient: '給湯室の同僚',
+      checks: ['はっきりした意見', '理由を一つ', '意見が違ってもやわらかい語調'],
+    },
+  },
   standup: {
     en: {
       recipient: 'Team colleagues',

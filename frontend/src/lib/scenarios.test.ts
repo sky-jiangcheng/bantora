@@ -12,8 +12,15 @@ import {
 } from './scenarios';
 
 describe('情境短任务', () => {
-  it('覆盖求职/旅行/会议/日常寒暄四类场景，且职场任务在前', () => {
+  it('茶水间五景排在最前，工位任务与生活场景在后', () => {
     const ids = SCENARIOS.map((s) => s.id);
+    expect(ids.slice(0, 5)).toEqual([
+      'pantry-chat',
+      'elevator-30s',
+      'icebreaker',
+      'friday-plan',
+      'pantry-hot',
+    ]);
     expect(ids).toContain('interview');
     expect(ids).toContain('travel');
     expect(ids).toContain('meeting');
@@ -24,6 +31,7 @@ describe('情境短任务', () => {
     expect(ids).toContain('client-apology');
     expect(ids).toContain('weekly-report');
     expect(ids.indexOf('standup')).toBeLessThan(ids.indexOf('smalltalk'));
+    expect(ids.indexOf('pantry-hot')).toBeLessThan(ids.indexOf('standup'));
   });
 
   it('按开放度上限筛选', () => {
@@ -73,7 +81,20 @@ describe('情境短任务', () => {
   });
 
   it('每个有条件表的场景，各语言的条件条数一致', () => {
-    for (const id of ['standup', 'email-followup', 'client-apology', 'interview', 'meeting', 'weekly-report']) {
+    const withCriteria = [
+      'pantry-chat',
+      'elevator-30s',
+      'icebreaker',
+      'friday-plan',
+      'pantry-hot',
+      'standup',
+      'email-followup',
+      'client-apology',
+      'interview',
+      'meeting',
+      'weekly-report',
+    ];
+    for (const id of withCriteria) {
       const en = criteriaFor(id, 'en');
       expect(en?.checks.length).toBe(3);
       for (const language of ['de', 'es', 'ja']) {

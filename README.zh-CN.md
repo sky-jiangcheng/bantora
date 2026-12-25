@@ -1,14 +1,14 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sentencraft-lockup-dark.svg"><img src="brand/sentencraft-lockup.svg" width="420" alt="SentenceCraft 磨句" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
 </p>
 
-<h1 align="center">SentenceCraft 磨句</h1>
+<h1 align="center">Bantora 伴叨</h1>
 
 <p align="center">
-  <b>本地优先的英文表达练习：写一句 → 逐句批改 → 改一遍 → 说出来。</b><br/>
-  设定情境 → 用目标语言写下你要说的话 → 按 rubric 拿到四维分数和一句升级表达 → 改完前后对比，再朗读出来。<br/>
+  <b>把闲聊，练成底气。Banter on.</b><br/>
+  本地优先的办公室闲聊练习：设定茶水间情境 → 用目标语言写下你要说的话 → 按 rubric 拿到四维分数和一句升级表达 → 改完前后对比，再朗读出来。<br/>
   英语 / 日语 / 德语 / 西班牙语；本地配置与 SQLite 会话库都放在自己机器上；模型可以跑在 Ollama，也可以接任意 OpenAI 兼容服务。<br/>
   英语是实测基线；日语 / 德语 / 西班牙语已全链路可用，但仍是 🧪 未实测状态。
 </p>
@@ -33,17 +33,22 @@
 
 ---
 
-## 为什么是 SentenceCraft？
+## 为什么叫 Bantora 伴叨？
 
-大多数工具停在「看和听」，真正缺的是**写下来、被具体纠正、再改一遍**的闭环。
+**Bantora = banter（闲聊）+ ora（时刻）。中文名「伴叨」：陪你叨两句。**
 
-| 今天的问题 | SentenceCraft 的做法 |
+口语最常卡住的地方不是会议室，是茶水间——那两分钟没有稿子、没有议题，只想得起一句 "Yeah, busy"。工具都在教你怎么演讲，没人陪你练怎么闲聊。
+
+| 今天的问题 | Bantora 的做法 |
 | :--- | :--- |
-| 🎙️ **语音工具只练发音**：说不地道，多半不是因为音不准，而是因为没想好怎么说。 | **打字练表达**：文字能逐句打分、逐句对比、逐句回滚；改完再朗读出来，发音交给最后一步。 |
-| 🗣️ **只输入不输出**：背单词、看范文，临场还是写不出也说不出。 | **强制输出闭环**：每轮必须提交一句，提交一次就给出打分、升级表达与点评，然后接着下一轮。 |
+| ☕ **茶水间里只会说 "Yeah, busy"**：临场想不起话题，寒暄两句就断。 | **茶水间五景**：茶水间闲聊、电梯寒暄 30 秒、会议破冰、周五下班前、茶水间热榜；每个场景一句可交付的开场，按开放度 1→3 递进。 |
+| 🎙️ **语音工具只练发音**：说不地道，多半不是因为音不准，而是因为没想好怎么说。 | **先写再说**：文字能逐句打分、逐句对比、逐句回滚；改完再朗读出来，发音交给最后一步。 |
+| 🗣️ **只输入不输出**：背单词、看范文，临场还是说不出。 | **强制输出闭环**：每轮必须提交一句，提交一次就给出打分、升级表达与点评，然后接着下一轮。 |
 | 🎯 **评分是黑盒**：只给一个总分，不知道错在哪、怎么改。 | **可解释打分**：目标语言的四维 rubric（英语为语法 / 用词地道性 / 句式多样性 / 连贯性），带权重、评语与改进建议。 |
 | 🔒 **数据默认上云**：练习记录、口音、API Key 都交给第三方。 | **本地优先**：默认 Ollama + SQLite；API Key 加密落盘；局域网同步只返回剥离密钥的只读快照。 |
 | 🧩 **多个入口各一套**：配置、会话、判定规则到处漂移。 | **一套内核**：业务规则只在 `core/`，桌面 App 与评测 CLI 共用同一份实现与配置。 |
+
+> 品牌规范见 [`brand/BRAND.md`](brand/BRAND.md)（v5）；命名查重（USPTO / CNIPA）尚未实测，发布期双名并行。
 
 ---
 
@@ -69,7 +74,7 @@
 | Windows | `*.msi` 或 `*-setup.exe` |
 | Linux | `*.AppImage` 或 `*.deb` |
 
-安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/SentenceCraft.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
+安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/Bantora.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
 
 ### 方式 B：从源码构建
 
@@ -241,7 +246,7 @@ npm --prefix frontend run build
 
 ## 参与贡献
 
-- 如果 SentenceCraft 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
+- 如果 Bantora 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
 - 遇到问题请开 Issue；提交 PR 前建议跑一遍 `cargo test` 与 `node scripts/check-parity.mjs`。
 - 贡献代码即表示同意以 MIT 许可发布。
 
@@ -249,7 +254,7 @@ npm --prefix frontend run build
 
 ## 许可证
 
-SentenceCraft 以 [MIT License](LICENSE) 发布。简单说：
+Bantora 以 [MIT License](LICENSE) 发布。简单说：
 
 | 你可以 | 你需要 | 你不必 |
 | :--- | :--- | :--- |
@@ -260,7 +265,7 @@ SentenceCraft 以 [MIT License](LICENSE) 发布。简单说：
 - **二次开发可以闭源**，只要保留原始版权与许可声明。
 - 第三方依赖分别遵循各自许可证；完整条款以 [LICENSE](LICENSE) 为准。
 
-Copyright © 2026 SentenceCraft contributors.
+Copyright © 2026 Bantora contributors.
 
 ---
 

@@ -1,19 +1,17 @@
 /**
- * Rasterize the SentenceCraft mascot into the Tauri icon assets.
+ * Rasterize the Bantora app icon into the Tauri icon assets.
  *
  * Usage:
- *   node scripts/render-brand.mjs            # write PNG/ICO into src-tauri/icons
- *   node scripts/render-brand.mjs --preview  # only write /tmp/brand/preview.png
+ *   PYTHON=/path/to/python3 node scripts/render-brand.mjs            # write PNG/ICO into src-tauri/icons
+ *   PYTHON=/path/to/python3 node scripts/render-brand.mjs --preview  # only write /tmp/brand/preview.png
  *
- * Source of truth: brand/opensay-appicon-source.png — a full-bleed 3D clay render of
- * the mascot (cream background edge to edge, no rounded tile of its own). The artwork
- * has to be full-bleed because macOS, iOS and Windows all draw their own icon mask on
+ * Source of truth: brand/bantora-appicon-source.png — the full-bleed plate rendered
+ * from brand/bantora-appicon.svg (forest→cyan gradient + white B). The artwork has
+ * to be full-bleed because macOS, iOS and Windows all draw their own icon mask on
  * top of it; a tile baked into the PNG would show up as a square inside the mask.
  *
- * The in-app UI uses the mascot family instead (frontend/src/mascots.ts + brand/FAMILY.md):
- * large spots get the full illustration, 32-34px avatars get the simplified head.
- * The old vector mouth (frontend/src/brand.ts) was retired in v2 — its palette fought
- * the new identity and it collapsed into noise below 20px.
+ * The in-app UI still uses the character family (frontend/src/mascots.ts +
+ * brand/FAMILY.md) as the pantry colleagues; the brand mark itself is the B mark.
  *
  * The macOS Dock/Finder icon is a layered Icon Composer icon and comes from
  * scripts/build-appicon.mjs.
@@ -25,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICONS = path.join(ROOT, 'src-tauri/icons');
-const SOURCE = path.join(ROOT, 'brand/opensay-appicon-source.png');
+const SOURCE = path.join(ROOT, 'brand/bantora-appicon-source.png');
 const TMP = '/tmp/brand';
 
 /** Corner radius of the rounded-square mask, as a fraction of the edge. */
@@ -33,7 +31,7 @@ const CORNER = 14 / 64;
 
 /** Run an inline python snippet; the repo already depends on PIL for icon work. */
 function py(code, ...args) {
-  return execFileSync('python3', ['-c', code, ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
+  return execFileSync(process.env.PYTHON || 'python3', ['-c', code, ...args], { stdio: ['ignore', 'ignore', 'pipe'] });
 }
 
 function main() {
@@ -65,14 +63,14 @@ masked_im = src.copy()
 masked_im.putalpha(mask)
 masked_im.save(masked)
 
-opaque_im = Image.new('RGB', src.size, (255, 240, 212))
+opaque_im = Image.new('RGB', src.size, (243, 248, 246))
 opaque_im.paste(src.convert('RGB'), (0, 0))
 opaque_im.save(opaque)
 
 # 同样是满幅不透明画面，但带 alpha 通道（alpha 全 255）。
 # iOS 除 1024 上架图外都必须走这一版：Tauri 的 generate_context! 宏校验图标
 # 色彩类型，非 RGBA 会让 iOS 编译直接 panic（"icon ... is not RGBA"）。
-opaque_rgba_im = Image.new('RGBA', src.size, (255, 240, 212, 255))
+opaque_rgba_im = Image.new('RGBA', src.size, (243, 248, 246, 255))
 opaque_rgba_im.paste(src.convert('RGB'), (0, 0))
 opaque_rgba_im.save(opaque_rgba)
 `;
@@ -98,7 +96,7 @@ opaque_rgba_im.save(opaque_rgba)
   png('256x256.png', 256);
   png('icon.png', 512);
   // README / 网页标识：与平台图标同源同遮罩，透明圆角，供 GitHub 深浅色背景直接使用
-  resize(maskedPng, path.join(ROOT, 'brand', 'opensay-logo.png'), 512);
+  resize(maskedPng, path.join(ROOT, 'brand', 'bantora-logo.png'), 512);
   png('StoreLogo.png', 50);
   for (const [name, size] of [
     ['Square30x30Logo.png', 30],

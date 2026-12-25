@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * 品牌一致性巡检：展示名、窗口标题、字标、README 与品牌手册必须同为
- * SentenceCraft / 磨句。技术标识（bundle id、配置目录、crate 名）不在此检查范围。
+ * Bantora / 伴叨（v5）。v3/v4 的 SentenceCraft / 磨句 不得回流。
+ * 技术标识（bundle id、配置目录、crate 名）不在此检查范围，且不应随品牌改名。
  */
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -34,42 +35,70 @@ function expectExcludes(path, needle, label) {
 }
 
 // 打包与窗口
-expectIncludes('src-tauri/tauri.conf.json', '"productName": "SentenceCraft"', '产品名应为 SentenceCraft');
-expectIncludes('src-tauri/tauri.conf.json', '"title": "SentenceCraft"', '窗口标题应为 SentenceCraft');
+expectIncludes('src-tauri/tauri.conf.json', '"productName": "Bantora"', '产品名应为 Bantora');
+expectIncludes('src-tauri/tauri.conf.json', '"title": "Bantora"', '窗口标题应为 Bantora');
 expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.opensay.desktop"', '技术标识不应随品牌改名');
 expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "opensay"', '主二进制名不应随品牌改名');
+expectExcludes('src-tauri/tauri.conf.json', 'SentenceCraft', '打包配置仍含 v4 品牌名');
 
 // 运行时标题
-expectIncludes('frontend/index.html', '<title>SentenceCraft 磨句</title>', 'HTML 标题应为 SentenceCraft 磨句');
-expectIncludes('frontend/src/i18n/zh.ts', "'app.title': 'SentenceCraft 磨句'", '中文界面标题');
+expectIncludes('frontend/index.html', '<title>Bantora 伴叨</title>', 'HTML 标题应为 Bantora 伴叨');
+expectIncludes('frontend/src/i18n/zh.ts', "'app.title': 'Bantora 伴叨'", '中文界面标题');
 for (const locale of ['en', 'ja', 'de', 'es']) {
-  expectIncludes(`frontend/src/i18n/${locale}.ts`, "'app.title': 'SentenceCraft'", `${locale} 界面标题`);
+  expectIncludes(`frontend/src/i18n/${locale}.ts`, "'app.title': 'Bantora'", `${locale} 界面标题`);
+}
+expectExcludes('frontend/src/ui/settings.ts', '磨句家族', '设置页家族名兜底仍含 v4 品牌名');
+
+// 品牌口径
+expectIncludes('README.zh-CN.md', '把闲聊，练成底气', '中文标语');
+expectIncludes('README.md', 'Banter on', '英文标语');
+expectIncludes('brand/BRAND.md', 'Bantora', '品牌手册主名');
+
+// 场景体系：茶水间五景必须落地在场景表
+for (const id of ['pantry-chat', 'elevator-30s', 'icebreaker', 'friday-plan', 'pantry-hot']) {
+  expectIncludes('frontend/src/lib/scenarios.ts', `id: '${id}'`, `茶水间场景 ${id}`);
 }
 
 // 家族文案
-expectIncludes('frontend/src/i18n/family.ts', '磨句家族', '中文家族名');
-expectExcludes('frontend/src/i18n/family.ts', 'OpenSay', '家族文案仍含旧品牌');
+expectIncludes('frontend/src/i18n/family.ts', '茶水间同事', '中文家族名');
+expectExcludes('frontend/src/i18n/family.ts', '磨句家族', '家族文案仍含 v4 品牌');
 
 // README 与字标
-expectIncludes('README.md', '<h1 align="center">SentenceCraft</h1>', '英文 README 标题');
-expectIncludes('README.md', 'brand/sentencraft-lockup.svg', '英文 README 字标');
+expectIncludes('README.md', '<h1 align="center">Bantora', '英文 README 标题');
+expectIncludes('README.md', 'brand/bantora-lockup.svg', '英文 README 字标');
+expectExcludes('README.md', 'SentenceCraft', '英文 README 仍含 v4 品牌');
 expectExcludes('README.md', 'OpenSay', '英文 README 仍含旧品牌');
-expectIncludes('README.zh-CN.md', '<h1 align="center">SentenceCraft 磨句</h1>', '中文 README 标题');
-expectIncludes('README.zh-CN.md', 'brand/sentencraft-lockup.svg', '中文 README 字标');
+expectIncludes('README.zh-CN.md', '<h1 align="center">Bantora 伴叨</h1>', '中文 README 标题');
+expectIncludes('README.zh-CN.md', 'brand/bantora-lockup.svg', '中文 README 字标');
+expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品牌');
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
 // 品牌手册与安装提示
-expectIncludes('brand/BRAND.md', 'SentenceCraft 磨句 · 品牌手册 v4', '品牌手册版本');
-expectIncludes('src-tauri/Info.macos.plist', 'SentenceCraft uses the microphone', 'macOS 麦克风说明');
+expectIncludes('brand/BRAND.md', '品牌手册 v5', '品牌手册版本');
+expectIncludes('src-tauri/Info.macos.plist', 'Bantora uses the microphone', 'macOS 麦克风说明');
 expectExcludes('.github/workflows/release.yml', '/Applications/OpenSay.app', 'Release 安装提示仍含旧包名');
+expectExcludes('.github/workflows/release.yml', '/Applications/SentenceCraft.app', 'Release 安装提示仍含 v4 包名');
 expectExcludes('scripts/release-macos.sh', '/Applications/OpenSay.app', '本地打包提示仍含旧包名');
+expectExcludes('scripts/release-macos.sh', '/Applications/SentenceCraft.app', '本地打包提示仍含 v4 包名');
 
 // 字标文件本体
-for (const lockup of ['brand/sentencraft-lockup.svg', 'brand/sentencraft-lockup-dark.svg']) {
-  expectIncludes(lockup, '<title>SentenceCraft 磨句', '字标标题');
+for (const lockup of ['brand/bantora-lockup.svg', 'brand/bantora-lockup-dark.svg']) {
+  expectIncludes(lockup, '<title>Bantora 伴叨', '字标标题');
   if (!read(lockup).includes('<path')) {
     failures.push(`${lockup}：字标没有转曲路径`);
   }
+}
+
+// 标识与图标资产
+for (const asset of [
+  'brand/bantora-mark.svg',
+  'brand/bantora-mark-mono.svg',
+  'brand/bantora-appicon.svg',
+  'brand/bantora-appicon-source.png',
+  'brand/bantora-logo.png',
+  'frontend/public/favicon.svg',
+]) {
+  if (!existsSync(resolve(ROOT, asset))) failures.push(`缺少品牌资产：${asset}`);
 }
 
 if (failures.length) {
@@ -78,4 +107,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log('品牌巡检通过：SentenceCraft / 磨句 在窗口、界面、README、字标与安装提示中一致。');
+console.log('品牌巡检通过：Bantora / 伴叨 在窗口、界面、场景表、README、字标与安装提示中一致。');

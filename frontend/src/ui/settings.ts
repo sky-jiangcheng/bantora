@@ -545,7 +545,7 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
             <div class="card">
               <div class="card-head">
                 <div>
-                  <h4 class="card-title" data-i18n="family.settings.title">磨句家族</h4>
+                  <h4 class="card-title" data-i18n="family.settings.title">茶水间同事</h4>
                   <p class="card-desc" data-i18n="family.settings.note">界面里的每个角色都有分工，认脸比记图标快。</p>
                 </div>
               </div>

@@ -1,13 +1,14 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sentencraft-lockup-dark.svg"><img src="brand/sentencraft-lockup.svg" width="420" alt="SentenceCraft 磨句" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/opensay"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
 </p>
 
-<h1 align="center">SentenceCraft</h1>
+<h1 align="center">Bantora 伴叨</h1>
 
 <p align="center">
-  <b>A local-first expression practice app for English, Japanese, German and Spanish.</b><br/>
+  <b>Banter on. Turn small talk into confidence.</b><br/>
+  A local-first office-small-talk practice app for English, Japanese, German and Spanish.
   Pick a scenario → type what you would say → get a four-dimension rubric score plus one upgrade expression → rewrite it, compare the two, then read it out loud.<br/>
   One config file and one SQLite session store, all on your machine; run models on Ollama or any OpenAI-compatible endpoint.<br/>
   English is the measured baseline; Japanese, German and Spanish run end to end but are still 🧪 unmeasured.
@@ -33,17 +34,22 @@
 
 ---
 
-## Why SentenceCraft?
+## Why Bantora?
 
-Most tools stop at input. What learners lack is a loop that **forces output, gives one specific correction, and makes them rewrite it until they would actually say it**.
+**Bantora = banter + ora (a moment). The Chinese name is 伴叨 — "come banter with me".**
 
-| The problem today | What SentenceCraft does |
+Speaking rarely falls apart in a meeting room. It falls apart at the pantry: two minutes, no agenda, and the only line you can find is "Yeah, busy." Every app teaches you to give a talk; none rehearse the small talk.
+
+| The problem today | What Bantora does |
 | :--- | :--- |
-| 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Typing trains expression**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
-| 🗣️ **Input without output**: vocabulary and sample answers do not make you write or speak. | **A forced output loop**: every turn requires a line; you submit once and get a rubric score with an upgrade expression and commentary, then move on. |
-| 🎯 **Black-box scoring**: one total score tells you nothing about what to fix. | **Explainable scoring**: the four dimensions of your target language (English: grammar / idiomatic wording / sentence variety / coherence), with weights, comments, and concrete suggestions. |
-| 🔒 **Cloud by default**: practice history, voice, and API keys go to a third party. | **Local-first**: Ollama + SQLite by default; API keys are encrypted at rest; LAN sync returns a read-only snapshot with secrets stripped. |
+| ☕ **At the pantry you only manage "Yeah, busy"**: no topic at hand, and the exchange dies after two lines. | **Five pantry scenes**: pantry chat, 30-second elevator hello, meeting icebreaker, Friday wrap-up, pantry hot topic — each with one deliverable opener, openness 1 → 3. |
+| 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Write first, say it after**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
+| 🗣️ **Input without output**: vocabulary and sample answers do not make you speak. | **A forced output loop**: every turn requires a line; you submit once and get a rubric score with an upgrade expression and commentary. |
+| 🎯 **Black-box scoring**: one total score tells you nothing about what to fix. | **Explainable scoring**: four dimensions of your target language (English: grammar / idiomatic wording / sentence variety / coherence), with weights, comments, and concrete suggestions. |
+| 🔒 **Cloud by default**: practice history, voice, and API keys go to a third party. | **Local-first**: Ollama + SQLite by default; API keys encrypted at rest; LAN sync returns a read-only snapshot with secrets stripped. |
 | 🧩 **Rules drift across entry points**: config, sessions, and verdicts diverge. | **One core**: business rules live only in `core/`; the desktop app and eval CLI share the same implementation and config. |
+
+> Brand spec: [`brand/BRAND.md`](brand/BRAND.md) (v5). Trademark clearance (USPTO / CNIPA) is still untested, so ship with both names in parallel.
 
 ---
 
@@ -69,7 +75,7 @@ Get the installer for your platform from [GitHub Releases](https://github.com/sk
 | Windows | `*.msi` or `*-setup.exe` |
 | Linux | `*.AppImage` or `*.deb` |
 
-Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/SentenceCraft.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
+Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/Bantora.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
 
 ### Option B: build from source
 
@@ -241,7 +247,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## Contributing
 
-- If SentenceCraft helps you, a **Star** or a share with someone practicing speaking is appreciated.
+- If Bantora helps you, a **Star** or a share with someone practicing speaking is appreciated.
 - Open an issue for bugs; before a PR, run `cargo test` and `node scripts/check-parity.mjs`.
 - By contributing, you agree that your contribution is released under the MIT License.
 
@@ -249,7 +255,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## License
 
-SentenceCraft is released under the [MIT License](LICENSE). In plain English:
+Bantora is released under the [MIT License](LICENSE). In plain English:
 
 | You can | You must | You don't have to |
 | :--- | :--- | :--- |
@@ -260,7 +266,7 @@ SentenceCraft is released under the [MIT License](LICENSE). In plain English:
 - **Forks can stay closed-source**, as long as the original copyright and license notice are kept.
 - Third-party dependencies keep their own licenses; the full terms are in [LICENSE](LICENSE).
 
-Copyright © 2026 SentenceCraft contributors.
+Copyright © 2026 Bantora contributors.
 
 ---
 
