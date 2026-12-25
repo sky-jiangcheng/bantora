@@ -118,7 +118,7 @@ export interface PersistenceConfig {
 }
 
 /** 可选的对话对象；与后端 core/src/roles.rs 的 RoleId 一一对应。 */
-export type RoleId = 'teacher' | 'classmate' | 'mum' | 'dad' | 'friend';
+export type RoleId = 'teacher' | 'colleague' | 'boss' | 'client' | 'classmate' | 'mum' | 'dad' | 'friend';
 
 /** 角色注册表下发的只读视图。 */
 export interface RoleInfo {

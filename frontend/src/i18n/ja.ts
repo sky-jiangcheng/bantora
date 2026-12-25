@@ -708,6 +708,12 @@ export const ja: Record<keyof typeof zh, string> = {
 
   'role.purpose.teacher': '発音と文法の体系的な修正',
   'role.tone.teacher': '厳しく、要点を押さえる',
+  'role.purpose.colleague': '職場の雑談とプロジェクト連携',
+  'role.tone.colleague': 'フレンドリー、頼れる',
+  'role.purpose.boss': '短い報告とフィードバック',
+  'role.tone.boss': '端的、要点だけ',
+  'role.purpose.client': 'クライアント対応とフォローアップ',
+  'role.tone.client': '丁寧、プロフェッショナル',
   'role.purpose.classmate': '日常のカジュアル会話',
   'role.tone.classmate': '気軽でおしゃべり',
   'role.purpose.mum': '暮らしと気遣いの話題',

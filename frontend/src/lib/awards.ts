@@ -113,6 +113,11 @@ export interface Awards {
 /** 陪练角色解锁所需的通关次数。老师一直可用，其余按难度递增。 */
 export const ROLE_UNLOCK_AT: Record<RoleId, number> = {
   teacher: 0,
+  // 职场三角色：艾玛一开始就能用（职场人群打开就能跟同事练），
+  // 文森/丹尼尔低门槛进阶，保留一点成长感。
+  colleague: 0,
+  boss: 2,
+  client: 4,
   classmate: 1,
   mum: 3,
   dad: 6,

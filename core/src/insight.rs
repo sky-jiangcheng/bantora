@@ -271,6 +271,9 @@ fn parse_role(id: &str) -> Option<RoleId> {
     let key = id.trim().to_ascii_lowercase();
     match key.as_str() {
         "teacher" | "老师" | "教练" => Some(RoleId::Teacher),
+        "colleague" | "coworker" | "同事" => Some(RoleId::Colleague),
+        "boss" | "manager" | "上司" | "老板" | "领导" => Some(RoleId::Boss),
+        "client" | "customer" | "客户" => Some(RoleId::Client),
         "classmate" | "同学" | "同桌" => Some(RoleId::Classmate),
         "mum" | "mom" | "mother" | "妈妈" => Some(RoleId::Mum),
         "dad" | "father" | "爸爸" => Some(RoleId::Dad),

@@ -1,7 +1,8 @@
-//! 对话角色注册表：主角女孩生活圈里会遇到的人。
+//! 对话角色注册表：主角生活圈里会遇到的人——校园与家庭之外，还有职场。
 //!
 //! 每个角色是「关系 + 场景 + 说话方式」的组合：
-//! - **关系**决定语气——妈妈唠叨、爸爸稳重、老师严谨、同学活泼、鹦鹉天真；
+//! - **关系**决定语气——妈妈唠叨、爸爸稳重、老师严谨、同学活泼、鹦鹉天真、
+//!   同事轻松、上司直接、客户礼貌；
 //! - **场景**决定默认话题——同一段话，跟不同的人聊的东西本来就不一样；
 //! - **说话方式**进 system prompt，让同一个模型演出不同的人。
 //!
@@ -29,6 +30,12 @@ mod ja;
 pub enum RoleId {
     /// 格瑞：口语老师，负责纠错与示范。
     Teacher,
+    /// 艾玛：隔壁工位的同事，负责职场闲聊与项目协作。
+    Colleague,
+    /// 文森：上司，负责短汇报、要反馈、就事论事。
+    Boss,
+    /// 丹尼尔：重要客户，负责礼貌专业的商务沟通。
+    Client,
     /// 小卡：同桌同学，负责闲聊与互相打气。
     Classmate,
     /// 妈妈：家常、关心、唠叨。
@@ -40,9 +47,12 @@ pub enum RoleId {
 }
 
 impl RoleId {
-    /// 全部角色，按界面展示顺序。
-    pub const ALL: [RoleId; 5] = [
+    /// 全部角色，按界面展示顺序：职场圈紧跟老师，生活圈在后。
+    pub const ALL: [RoleId; 8] = [
         RoleId::Teacher,
+        RoleId::Colleague,
+        RoleId::Boss,
+        RoleId::Client,
         RoleId::Classmate,
         RoleId::Mum,
         RoleId::Dad,
@@ -52,6 +62,9 @@ impl RoleId {
     pub fn as_str(self) -> &'static str {
         match self {
             RoleId::Teacher => "teacher",
+            RoleId::Colleague => "colleague",
+            RoleId::Boss => "boss",
+            RoleId::Client => "client",
             RoleId::Classmate => "classmate",
             RoleId::Mum => "mum",
             RoleId::Dad => "dad",
@@ -62,6 +75,9 @@ impl RoleId {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "teacher" => Some(RoleId::Teacher),
+            "colleague" => Some(RoleId::Colleague),
+            "boss" => Some(RoleId::Boss),
+            "client" => Some(RoleId::Client),
             "classmate" => Some(RoleId::Classmate),
             "mum" => Some(RoleId::Mum),
             "dad" => Some(RoleId::Dad),
@@ -104,6 +120,9 @@ fn content(language: Language, id: RoleId) -> Content {
 fn identity(id: RoleId) -> (&'static str, &'static str) {
     match id {
         RoleId::Teacher => ("格瑞老师", "陪你练口语的老师，严谨但护着你"),
+        RoleId::Colleague => ("艾玛", "隔壁工位的同事，项目搭子"),
+        RoleId::Boss => ("文森", "你的上司，开会只讲重点"),
+        RoleId::Client => ("丹尼尔", "重要的客户，礼貌又专业"),
         RoleId::Classmate => ("小卡", "同桌，最爱和你八卦"),
         RoleId::Mum => ("妈妈", "总在催你早睡的那个"),
         RoleId::Dad => ("爸爸", "带你运动、带你修东西的那个"),

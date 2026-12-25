@@ -21,6 +21,9 @@ export type MascotName =
   | 'ka-blank'
   | 'kou-avatar'
   | 'grey-avatar'
+  | 'emma-avatar'
+  | 'vince-avatar'
+  | 'daniel-avatar'
   | 'ka-avatar'
   | 'mum-avatar'
   | 'dad-avatar'
@@ -35,6 +38,9 @@ export const MASCOT_SRC: Record<MascotName, string> = {
   'ka-blank': '/mascots/ka-blank.png',
   'kou-avatar': '/mascots/kou-avatar.png',
   'grey-avatar': '/mascots/grey-avatar.png',
+  'emma-avatar': '/mascots/emma-avatar.png',
+  'vince-avatar': '/mascots/vince-avatar.png',
+  'daniel-avatar': '/mascots/daniel-avatar.png',
   'ka-avatar': '/mascots/ka-avatar.png',
   'mum-avatar': '/mascots/mum-avatar.png',
   'dad-avatar': '/mascots/dad-avatar.png',

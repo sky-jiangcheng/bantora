@@ -709,6 +709,12 @@ export const es: Record<keyof typeof zh, string> = {
 
   'role.purpose.teacher': 'Corrección sistemática y gramática',
   'role.tone.teacher': 'Estricto, directo',
+  'role.purpose.colleague': 'Conversación laboral y colaboración en proyectos',
+  'role.tone.colleague': 'Simpática, fiable',
+  'role.purpose.boss': 'Actualizaciones breves y opiniones',
+  'role.tone.boss': 'Directo, al grano',
+  'role.purpose.client': 'Comunicación con clientes y seguimiento',
+  'role.tone.client': 'Cortés, profesional',
   'role.purpose.classmate': 'Conversación cotidiana relajada',
   'role.tone.classmate': 'Desenfadado, charlatán',
   'role.purpose.mum': 'Temas de día a día y cuidado',

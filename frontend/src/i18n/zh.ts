@@ -710,6 +710,12 @@ export const zh = {
   // 阶段三 P2-1：角色价值（用途 / 语气 / 切换理由）
   'role.purpose.teacher': '系统纠音与语法',
   'role.tone.teacher': '严谨、就事论事',
+  'role.purpose.colleague': '职场日常与项目协作',
+  'role.tone.colleague': '轻松、靠谱',
+  'role.purpose.boss': '短汇报与要反馈',
+  'role.tone.boss': '直接、就事论事',
+  'role.purpose.client': '客户沟通与跟进',
+  'role.tone.client': '礼貌、专业',
   'role.purpose.classmate': '轻松日常对话',
   'role.tone.classmate': '随意、爱接话',
   'role.purpose.mum': '生活与关心的话题',

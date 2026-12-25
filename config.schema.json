@@ -42,7 +42,7 @@
         },
         "role": {
           "type": ["string", "null"],
-          "enum": ["teacher", "classmate", "mum", "dad", "friend", null],
+          "enum": ["teacher", "colleague", "boss", "client", "classmate", "mum", "dad", "friend", null],
           "description": "当前陪练角色；缺省时用默认角色（老师）。"
         },
         "user_profile": {

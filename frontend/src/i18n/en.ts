@@ -714,6 +714,12 @@ export const en: Record<keyof typeof zh, string> = {
   // Phase 3 (P2-1): role value (purpose / tone / switch reason)
   'role.purpose.teacher': 'Systematic correction and grammar',
   'role.tone.teacher': 'Strict, to the point',
+  'role.purpose.colleague': 'Everyday work talk and project collaboration',
+  'role.tone.colleague': 'Friendly, dependable',
+  'role.purpose.boss': 'Short updates and feedback',
+  'role.tone.boss': 'Direct, to the point',
+  'role.purpose.client': 'Client communication and follow-ups',
+  'role.tone.client': 'Polite, professional',
   'role.purpose.classmate': 'Casual everyday talk',
   'role.tone.classmate': 'Relaxed, chatty',
   'role.purpose.mum': 'Daily life and caring topics',
