@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { SCENARIOS, scenarioPrompt, scenariosUpTo, suggestedOpenness } from './scenarios';
+import {
+  baseLang,
+  criteriaFor,
+  SCENARIOS,
+  scenarioPrompt,
+  scenariosUpTo,
+  seedFor,
+  suggestedOpenness,
+  taskFor,
+} from './scenarios';
 
 describe('情境短任务', () => {
   it('覆盖求职/旅行/会议/日常寒暄四类场景，且职场任务在前', () => {
@@ -29,19 +38,49 @@ describe('情境短任务', () => {
     expect(suggestedOpenness(10)).toBe(3);
   });
 
-  it('每个场景都带语境种子', () => {
-    expect(SCENARIOS.every((s) => s.sceneSeed.trim().length > 0)).toBeTruthy();
+  it('每个场景在每种目标语言下都有语境种子与任务', () => {
+    for (const language of ['en', 'de', 'es', 'ja']) {
+      expect(
+        SCENARIOS.every(
+          (s) => seedFor(s, language).trim().length > 0 && taskFor(s, language).trim().length > 0,
+        ),
+      ).toBeTruthy();
+    }
   });
 
   it('开场话把场景语境放在任务前，教练才知道是什么场景', () => {
     const interview = SCENARIOS.find((s) => s.id === 'interview')!;
-    const prompt = scenarioPrompt(interview, 'Introduce yourself.');
+    const prompt = scenarioPrompt(interview, 'Introduce yourself.', 'en');
     expect(prompt).toContain('Job interview');
     expect(prompt.indexOf('Job interview')).toBeLessThan(prompt.indexOf('Introduce'));
   });
 
   it('任务为空时只留场景语境', () => {
     const travel = SCENARIOS.find((s) => s.id === 'travel')!;
-    expect(scenarioPrompt(travel, '')).toBe('Travel planning');
+    expect(scenarioPrompt(travel, '', 'en')).toBe('Travel planning');
+  });
+
+  it('任务与条件跟目标语言走，不跟界面语言走', () => {
+    const standup = SCENARIOS.find((s) => s.id === 'standup')!;
+    expect(taskFor(standup, 'de')).toContain('30 Sekunden');
+    expect(seedFor(standup, 'ja')).toBe('毎日の朝会');
+    expect(criteriaFor('standup', 'de')?.recipient).toBe('Teamkolleg:innen');
+    // 口音变体与未知语言都要能落到一套确定的文案上。
+    expect(baseLang('en-GB')).toBe('en');
+    expect(baseLang('fr')).toBe('en');
+    expect(taskFor(standup, 'en-GB')).toBe(taskFor(standup, 'en'));
+  });
+
+  it('每个有条件表的场景，各语言的条件条数一致', () => {
+    for (const id of ['standup', 'email-followup', 'client-apology', 'interview', 'meeting', 'weekly-report']) {
+      const en = criteriaFor(id, 'en');
+      expect(en?.checks.length).toBe(3);
+      for (const language of ['de', 'es', 'ja']) {
+        expect(criteriaFor(id, language)?.checks.length).toBe(en?.checks.length);
+      }
+    }
+    // 没有条件表的场景不能凭空造一组通用要求。
+    expect(criteriaFor('smalltalk', 'en')).toBeUndefined();
+    expect(criteriaFor('travel', 'de')).toBeUndefined();
   });
 });

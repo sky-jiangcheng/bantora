@@ -9,7 +9,7 @@
  */
 import { el, byId } from '../lib/dom';
 import { t } from '../i18n';
-import { scenarioPrompt, SCENARIOS, type Scenario } from '../lib/scenarios';
+import { scenarioPrompt, SCENARIOS, taskFor, type Scenario } from '../lib/scenarios';
 import { revisitLine, practicesInLast7Days } from '../lib/telemetry';
 import { store } from '../state/store';
 import { updateSendState } from './shell';
@@ -81,10 +81,13 @@ function scenarioChip(s: Scenario): HTMLElement {
   chip.dataset.scene = s.id;
   const name = el('span', 'scene-chip-name', t(s.sceneKey));
   chip.append(name);
-  chip.title = t(s.taskKey);
+  // 任务正文跟目标语言走（练德语就给德语任务），界面语言只管场景名与按钮。
+  const language = store.config?.app.language ?? 'en';
+  const task = taskFor(s, language);
+  chip.title = task;
   // 填入带场景语境的开场话：教练开场就知道是面试/旅行/会议，
   // 而不是把任务当成普通闲聊。用户仍可随意改成自己的话。
-  chip.addEventListener('click', () => fillInput(scenarioPrompt(s, t(s.taskKey))));
+  chip.addEventListener('click', () => fillInput(scenarioPrompt(s, task, language)));
   return chip;
 }
 

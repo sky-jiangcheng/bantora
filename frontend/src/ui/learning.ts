@@ -24,7 +24,7 @@ import {
   replaceLearningUnits,
   saveLearningUnit,
 } from '../lib/learning-store';
-import { SCENARIOS, WORKPLACE_CRITERIA } from '../lib/scenarios';
+import { criteriaFor, SCENARIOS, taskFor } from '../lib/scenarios';
 import { asrLanguage } from '../lib/voiceLang';
 import { store } from '../state/store';
 
@@ -274,11 +274,12 @@ export function learningPanel(): HTMLElement {
         );
       }
       const list = el('div', 'scene-list');
-      for (const scenario of SCENARIOS.filter((s) => WORKPLACE_CRITERIA[s.id])) {
+      for (const scenario of SCENARIOS.filter((s) => criteriaFor(s.id, active))) {
         list.append(
           button(t(scenario.sceneKey), async () => {
-            const context = WORKPLACE_CRITERIA[scenario.id];
-            const goal = `${t(scenario.taskKey)}\n${text('沟通对象', 'Recipient')}: ${context.recipient}\n${text('完成条件', 'Completion criteria')}: ${context.checks.join(' · ')}`;
+            const context = criteriaFor(scenario.id, active);
+            if (!context) return;
+            const goal = `${taskFor(scenario, active)}\n${text('沟通对象', 'Recipient')}: ${context.recipient}\n${text('完成条件', 'Completion criteria')}: ${context.checks.join(' · ')}`;
             await save({
               ...createUnit(active, scenario.id, goal),
               criteria: [...context.checks],
