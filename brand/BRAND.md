@@ -244,6 +244,6 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 | 页面元素 | 打字指示器改三色点（蓝→天蓝→橙）；首屏加完整版品牌符号；成长头像渐层转品牌蓝 | `frontend/src/ui/brand-mark.ts`（新增）、`ui/messages.ts`、`styles.css` |
 | 门禁 | 巡检新增条纹资产、八条红线（禁渐变）与三色令牌校验 | `scripts/check-brand.mjs` |
 
-v5 的 B 双气泡资产（`brand/bantora-mark*.svg`、`render-mark.py`、`render-lockup-v5.py`）保留作历史，不再作为现行口径。
+v5 的 B 双气泡资产（`brand/bantora-mark*.svg`、`render-mark.py`、`render-lockup-v5.py`）已删除，git 历史里仍可取回。
 
 **没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`。
