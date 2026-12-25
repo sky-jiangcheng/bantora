@@ -108,6 +108,7 @@ pub fn run() {
             commands::translate_chat,
             commands::boost_chat,
             commands::polish_paragraph,
+            commands::assess_learning_answer,
             commands::score_article,
             commands::article_scores,
             commands::chat_opening,

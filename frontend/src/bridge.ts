@@ -44,7 +44,7 @@ import type {
 } from './types/desktop';
 import type { TtsRequest } from './types/tts';
 import type { UserAvatarStyle } from './lib/userAvatar';
-import type { StoredLearningUnit } from './lib/learning';
+import type { CriterionVerdict, StoredLearningUnit } from './lib/learning';
 
 type CommandArgs = Record<string, unknown>;
 
@@ -329,6 +329,20 @@ export const api = {
     call<number>('replace_learning_units', { payloads }),
   /** 清空全部语言的学习单元。 */
   clearLearningUnits: () => call<number>('clear_learning_units'),
+
+  /**
+   * 逐项核对一个学习任务的完成条件（调用已配置模型）。
+   *
+   * 只判「任务要求的几件事说了没有」，不评语言分、不判独立性；
+   * 条件条数与返回条数一一对应，解析失败会重试，最终失败就抛错由界面显示「未核对」。
+   */
+  assessLearningAnswer: (goal: string, recipient: string, criteria: string[], answer: string) =>
+    call<{ verdicts: CriterionVerdict[]; note: string }>('assess_learning_answer', {
+      goal,
+      recipient,
+      criteria,
+      answer,
+    }),
 
   /** 目标语言：连预设评分维度与音色 locale 一起切。 */
   saveTargetLanguage: (targetLanguage: Language) =>

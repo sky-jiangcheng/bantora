@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { advanceUnit, beginRecall, captureChatUnit, createUnit, learningBackupUnits, nextUnit, parseUnits, readLearningUnits, scheduleUnit } from './learning';
+import {
+  advanceUnit,
+  answerForStage,
+  beginRecall,
+  captureChatUnit,
+  createUnit,
+  latestAssessment,
+  learningBackupUnits,
+  nextUnit,
+  parseUnits,
+  readLearningUnits,
+  recordAssessment,
+  scheduleUnit,
+  type LearningUnit,
+} from './learning';
 const DAY = 86400000;
 describe('continuous learning', () => {
   it('captures chat feedback once without claiming independent mastery', () => {
@@ -91,5 +105,52 @@ describe('continuous learning', () => {
     expect(parseUnits(JSON.stringify([{ ...unit, stage: 'mastered' }]))).toEqual([]);
     expect(parseUnits(JSON.stringify([{ ...unit, reviews: [null] }]))).toEqual([]);
     expect(parseUnits(JSON.stringify([{ ...unit, due: -1 }]))).toEqual([]);
+  });
+
+  it('keeps the criteria snapshot and model verdicts as a separate column from self-assessment', () => {
+    let unit: LearningUnit = {
+      ...createUnit('en', 'standup', 'Standup update', 100),
+      criteria: ['Completed work', 'Next step', 'Blocker'],
+      recipient: 'Team colleagues',
+    };
+    unit = advanceUnit(unit, 'answer', 'I finished the API.', 200);
+    expect(answerForStage(unit, 'feedback')).toBe('I finished the API.');
+    unit = recordAssessment(
+      unit,
+      'feedback',
+      [
+        { met: true, evidence: 'finished the API' },
+        { met: false, evidence: '未见下一步' },
+        { met: false, evidence: '未见阻碍' },
+      ],
+      '补一句下周计划',
+      300,
+    );
+    const stored = parseUnits(JSON.stringify([unit]))[0];
+    expect(stored.criteria).toEqual(['Completed work', 'Next step', 'Blocker']);
+    expect(stored.recipient).toBe('Team colleagues');
+    expect(latestAssessment(stored, 'feedback')?.verdicts[1].met).toBe(false);
+    // 模型核对不写 reviews：自评仍是空的，两者不互相顶替。
+    expect(stored.reviews).toEqual([]);
+    // 别的步骤不能被这一次核对冒充。
+    expect(latestAssessment(stored, 'compare')).toBeUndefined();
+  });
+
+  it('refuses verdicts that do not line up with the criteria', () => {
+    const unit: LearningUnit = { ...createUnit('en', 'standup', 'goal', 100), criteria: ['A', 'B'] };
+    expect(() => recordAssessment(unit, 'feedback', [{ met: true, evidence: 'x' }], '', 200)).toThrow();
+    expect(() => recordAssessment(createUnit('en', 'standup', 'goal', 100), 'feedback', [], '', 200)).toThrow();
+    // 错位的判定不能写进库：条数不符的记录按损坏处理，不猜它对应哪一条。
+    const misaligned = { ...unit, assessments: [{ at: 1, stage: 'feedback', verdicts: [{ met: true, evidence: 'x' }], note: '' }] };
+    expect(parseUnits(JSON.stringify([misaligned]))).toEqual([]);
+  });
+
+  it('caps assessment history instead of growing the payload forever', () => {
+    let unit: LearningUnit = { ...createUnit('en', 'standup', 'goal', 100), criteria: ['A'] };
+    for (let i = 0; i < 15; i++) {
+      unit = recordAssessment(unit, 'feedback', [{ met: i % 2 === 0, evidence: `e${i}` }], '', 200 + i);
+    }
+    expect(unit.assessments).toHaveLength(12);
+    expect(latestAssessment(unit, 'feedback')?.verdicts[0].evidence).toBe('e14');
   });
 });

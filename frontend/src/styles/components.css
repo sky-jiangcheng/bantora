@@ -23,6 +23,13 @@
   border-radius: var(--r-sm);
 }
 [data-learning-panel] .btn { height: auto; min-height: 32px; white-space: normal; line-height: 1.5; margin: 2px; }
+/* 条件核对：结论标记、条件文本、证据三段并排；证据用弱色，免得看起来像第二条结论。 */
+[data-learning-panel] .learning-criteria-title { margin: var(--sp-3) 0 var(--sp-2); font-weight: 600; color: var(--text-strong); }
+[data-learning-panel] .learning-criteria { margin: 0; padding: 0; list-style: none; }
+[data-learning-panel] .learning-criterion { display: flex; gap: var(--sp-2); align-items: baseline; padding: 2px 0; }
+[data-learning-panel] .learning-mark { flex: none; width: 1.1em; text-align: center; color: var(--text-muted); }
+[data-learning-panel] .learning-criterion-text { flex: 1 1 auto; color: var(--text-strong); }
+[data-learning-panel] .learning-evidence { flex: 0 1 auto; max-width: 52%; font-size: var(--fs-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 
 /* ============ 按钮 ============ */
 

@@ -939,6 +939,25 @@ pub async fn polish_paragraph(
         .await?)
 }
 
+/// 逐项核对一个学习任务：任务条件说了没有。
+///
+/// 只判「有没有覆盖」，不评语言分、不判独立性；返回结构与条件一一对应，
+/// 解析失败由服务层重试，界面拿不到结果就显示「未核对」，不自造判定。
+#[tauri::command]
+pub async fn assess_learning_answer(
+    state: State<'_, AppState>,
+    goal: String,
+    recipient: String,
+    criteria: Vec<String>,
+    answer: String,
+) -> Result<opensay_core::CriteriaAssessment, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state
+        .service
+        .assess_learning_answer(&config, &goal, &recipient, criteria, &answer)
+        .await?)
+}
+
 /// 批改整篇文章：按作文 rubric（结构 / 内容与论点 / 衔接 / 语言）打分并落库。
 ///
 /// 与逐句评分分开：句子题看「这句对不对」，文章题看「整篇立不立得住」。

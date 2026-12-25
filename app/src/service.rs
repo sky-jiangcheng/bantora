@@ -8,9 +8,11 @@ use opensay_core::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
     coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
     coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
-    hint_system_prompt, hint_user_message, language_retry_hint, level_assessment_prompt,
+    hint_system_prompt, hint_user_message, language_retry_hint, learning_criteria_system_prompt,
+    learning_criteria_user_message, level_assessment_prompt,
     level_assessment_user_message, memory_block, memory_extract_system_prompt,
-    memory_extract_user_message, parse_boost_reply, parse_coach_turn, parse_level_assessment,
+    memory_extract_user_message, parse_boost_reply, parse_coach_turn, parse_criteria_reply,
+    parse_level_assessment,
     parse_memory_drafts, parse_report, parse_session_review, parse_translate_reply,
     parse_word_entry, passage_translation_prompt, passage_translation_user_message,
     score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
@@ -18,11 +20,13 @@ use opensay_core::{
     translation_prompt, translation_user_message, writing_polish_system_prompt,
     writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
     writing_translate_system_prompt, ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport,
-    BackfillReport, BoostReply, CoachError, CoachTurn, Config, Language, LevelAssessment,
-    LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord, ModelEndpoint,
+    BackfillReport, BoostReply, CoachError, CoachTurn, Config, CriteriaAssessment, Language,
+    LevelAssessment, LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord,
+    ModelEndpoint,
     ProgressOverview, ProgressScore, ScoreRecord,
     ScoreReport, Secret, Session, SessionExport, SessionFilter, SessionHistory, SessionMode,
     SessionSort, Thresholds, TranslateReply, TurnRecord, UiLanguage, WordEntry,
+    LEARNING_CRITERIA_MAX,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -1103,6 +1107,72 @@ impl CoachService {
             .await
             .map_err(CoachError::from)?;
         Ok(polished.trim().to_string())
+    }
+
+    /// 逐项核对一个学习任务的完成条件。
+    ///
+    /// 与打分、润色的分工：打分回答「说得好不好」，润色回答「更地道怎么说」，
+    /// 这里只回答「任务要求的几件事说了没有」。不评语言水平、不给分，也不判断
+    /// 用户是否独立完成——独立性由用户自评，模型看不到当时的提示环境。
+    ///
+    /// 只由用户点按钮时调用，没有后台自动请求；条件条数必须与返回条数一致，
+    /// 少一条就判解析失败重试，不做补位——错位的判定比没有判定更误导。
+    pub async fn assess_learning_answer(
+        &self,
+        config: &Config,
+        goal: &str,
+        recipient: &str,
+        criteria: Vec<String>,
+        answer: &str,
+    ) -> Result<CriteriaAssessment, CoachError> {
+        let answer = answer.trim();
+        if answer.is_empty() {
+            return Err(CoachError::Internal("要核对的表达不能为空".to_string()));
+        }
+        if answer.chars().count() > 6000 {
+            return Err(CoachError::Internal("表达过长，请精简后再核对".to_string()));
+        }
+        let criteria: Vec<String> = criteria
+            .into_iter()
+            .map(|check| check.trim().to_string())
+            .filter(|check| !check.is_empty())
+            .collect();
+        if criteria.is_empty() || criteria.len() > LEARNING_CRITERIA_MAX {
+            return Err(CoachError::Internal(format!(
+                "完成条件条数不合法（1-{LEARNING_CRITERIA_MAX}）"
+            )));
+        }
+        let expected = criteria.len();
+        let endpoint = config.model.chat_endpoint();
+        let api_key = Self::api_key(&endpoint);
+        tracing::info!(
+            criteria = expected,
+            chars = answer.chars().count(),
+            "开始逐项核对任务条件"
+        );
+
+        let assessment = json_with_retry(
+            &self.model,
+            &endpoint,
+            api_key.as_deref(),
+            &learning_criteria_system_prompt(config.app.language, config.app.ui_language),
+            &learning_criteria_user_message(goal, recipient, &criteria, answer),
+            RetryPolicy::default(),
+            |text| {
+                parse_criteria_reply(text, expected).map_err(|e| {
+                    opensay_model::ModelError::Truncated {
+                        detail: format!("条件核对结果解析失败：{e}"),
+                        hint_max_tokens: None,
+                    }
+                })
+            },
+        )
+        .await
+        .map_err(|e| {
+            tracing::warn!(error = %e, "条件核对失败");
+            CoachError::from(e)
+        })?;
+        Ok(assessment)
     }
 
     /// Keep the article context bounded to the newest paragraphs.

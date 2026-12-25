@@ -3,11 +3,15 @@ import { getLang, t } from '../i18n';
 import { el } from '../lib/dom';
 import {
   advanceUnit,
+  answerForStage,
   beginRecall,
   createUnit,
+  latestAssessment,
   learningBackupUnits,
   nextUnit,
+  recordAssessment,
   scheduleUnit,
+  type AssessedStage,
   type LearningUnit,
 } from '../lib/learning';
 import {
@@ -69,7 +73,8 @@ export function learningPanel(): HTMLElement {
     return saved;
   };
 
-  const button = (label: string, action: () => Promise<void>) => {
+  /** 失败提示由调用方决定：核对失败和保存失败不是一件事，别用一句话糊过去。 */
+  const button = (label: string, action: () => Promise<void>, fail = failNote) => {
     const b = el('button', 'btn btn--ghost btn--sm', label);
     b.type = 'button';
     b.disabled = pending;
@@ -81,7 +86,7 @@ export function learningPanel(): HTMLElement {
         try {
           await action();
         } catch (err) {
-          status.textContent = isLearningConflict(err) ? conflictNote() : failNote();
+          status.textContent = isLearningConflict(err) ? conflictNote() : fail();
         } finally {
           pending = false;
           await render();
@@ -145,6 +150,90 @@ export function learningPanel(): HTMLElement {
     host.append(status);
   };
 
+  /**
+   * 任务条件核对块：模型逐项判「信息说了没有」，与下面的自评分栏。
+   *
+   * 没有条件快照的单元（从聊天反馈采集来的）不显示这块——没有条件可核对时
+   * 编一组「通用要求」去问模型，等于把产品假设冒充任务标准。
+   */
+  const renderCriteria = (unit: LearningUnit, stage: AssessedStage) => {
+    const criteria = unit.criteria ?? [];
+    if (criteria.length === 0) return;
+    const answer = answerForStage(unit, stage).trim();
+    const latest = latestAssessment(unit, stage);
+    host.append(
+      el('p', 'learning-criteria-title', text('任务条件核对 · 模型', 'Task criteria · model')),
+    );
+    const list = el('ul', 'learning-criteria');
+    criteria.forEach((check, index) => {
+      const verdict = latest?.verdicts[index];
+      const item = el('li', 'learning-criterion');
+      item.append(
+        el('span', 'learning-mark', verdict ? (verdict.met ? '✓' : '○') : '·'),
+        el('span', 'learning-criterion-text', check),
+      );
+      // 证据是原文里的词；没给证据就明确说「未给证据」，不补一句像是有依据的话。
+      if (verdict) {
+        item.append(
+          el('span', 'learning-evidence', verdict.evidence || text('（未给证据）', '(no evidence)')),
+        );
+      }
+      list.append(item);
+    });
+    host.append(list);
+    if (latest?.note) {
+      host.append(el('p', 'entry-note', text('模型建议：', 'Model note: ') + latest.note));
+    }
+    if (answer) {
+      host.append(
+        button(
+          latest
+            ? text('重新核对本步（调用已配置模型）', 'Re-check this step with the configured model')
+            : text('让模型逐项核对本步（调用已配置模型）', 'Check each criterion with the configured model'),
+          async () => {
+            status.textContent = text('正在逐项核对…', 'Checking criteria…');
+            const result = await api.assessLearningAnswer(
+              unit.goal,
+              unit.recipient ?? '',
+              criteria,
+              answer,
+            );
+            // 迟到响应前先回源：这一步可能已被改写或整条删除，不能把旧判定写回去。
+            const latestUnit = (await loadLearningUnits({ fresh: true })).find(
+              (u) => u.id === unit.id,
+            );
+            if (!latestUnit || answerForStage(latestUnit, stage) !== answer) return;
+            await enqueue(() =>
+              save(
+                recordAssessment(latestUnit, stage, result.verdicts, result.note),
+                latestUnit,
+              ),
+            );
+          },
+          () =>
+            text(
+              '核对没有完成（模型未返回可用结果）。本步照常可以继续，可以稍后重试。',
+              'The check did not complete (no usable model result). You can continue; retry later.',
+            ),
+        ),
+      );
+    } else {
+      host.append(
+        el('p', 'entry-note', text('这一步还没有可核对的表达。', 'Nothing to check in this step yet.')),
+      );
+    }
+    host.append(
+      el(
+        'p',
+        'entry-note',
+        text(
+          '核对只判任务要求的信息是否齐全，不评语言水平，也不代表记住或掌握；下面的自评是另一栏证据，两者都不改写对方。',
+          'The check only covers whether required information is present. It is not a language score and not mastery; self-assessment below is a separate column.',
+        ),
+      ),
+    );
+  };
+
   const render = async (): Promise<void> => {
     const token = ++renderToken;
     outline();
@@ -188,7 +277,11 @@ export function learningPanel(): HTMLElement {
           button(t(scenario.sceneKey), async () => {
             const context = WORKPLACE_CRITERIA[scenario.id];
             const goal = `${t(scenario.taskKey)}\n${text('沟通对象', 'Recipient')}: ${context.recipient}\n${text('完成条件', 'Completion criteria')}: ${context.checks.join(' · ')}`;
-            await save(createUnit(active, scenario.id, goal));
+            await save({
+              ...createUnit(active, scenario.id, goal),
+              criteria: [...context.checks],
+              recipient: context.recipient,
+            });
           }),
         );
       }
@@ -298,6 +391,7 @@ export function learningPanel(): HTMLElement {
             ),
           );
         }
+        if (stage === 'feedback') renderCriteria(currentUnit, 'feedback');
         if (stage === 'feedback') {
           if (!currentUnit.reference) {
             host.append(
@@ -349,6 +443,7 @@ export function learningPanel(): HTMLElement {
               el('p', '', text('迁移表达：', 'Transfer: ') + currentUnit.transfer),
             );
           }
+          renderCriteria(currentUnit, stage as AssessedStage);
           host.append(
             el(
               'p',
