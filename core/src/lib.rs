@@ -41,8 +41,8 @@ pub use error::{CoachError, ErrorPayload, Retryable};
 pub use export::{export_session, session_json, session_markdown, ExportFormat, SessionExport};
 pub use insight::{
     parse_boost_reply, parse_level_assessment, parse_memory_drafts, parse_session_review,
-    parse_translate_reply, BoostReply, InsightError, LevelAssessment, ReviewIssue, SessionReview,
-    TranslateReply,
+    parse_suggested_topics, parse_translate_reply, BoostReply, InsightError, LevelAssessment,
+    ReviewIssue, SessionReview, TranslateReply,
 };
 pub use json::extract_json;
 pub use language::{
@@ -61,10 +61,11 @@ pub use prompt::{
     level_assessment_user_message, memory_block, memory_extract_system_prompt,
     memory_extract_user_message, passage_translation_prompt, passage_translation_user_message,
     score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
-    translate_chat_rule, translate_chat_system_prompt, translate_paired_system_prompt,
-    translate_paired_user_message, translation_prompt, translation_user_message,
-    writing_polish_system_prompt, writing_polish_user_message, writing_score_system_prompt,
-    writing_score_user_message, writing_translate_system_prompt, PROMPT_VERSION,
+    suggest_topics_system_prompt, suggest_topics_user_message, translate_chat_rule,
+    translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
+    translation_prompt, translation_user_message, writing_polish_system_prompt,
+    writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
+    writing_translate_system_prompt, PROMPT_VERSION,
 };
 pub use providers::{
     lookup, lookup_str, provider_infos, ProviderId, ProviderInfo, ProviderOverride, ProviderSpec,

@@ -180,10 +180,12 @@ pub struct BackfillReport {
     pub remaining: usize,
 }
 
-/// 一条用户档案记忆：AI 从聊天记录里提炼的「关于你」的可复用事实。
+/// 一条用户档案记忆：「关于你」的可复用事实。
 ///
-/// 数据只存本地 SQLite；注入范围只限陪练对话（接话更懂你），不进打分链路，
-/// 免得“熟悉了就放水”，破坏「未经验证不宣称评分准确」的边界。
+/// 来源有两种：AI 从聊天记录里提炼（`source = "ai"`），用户在档案面板
+/// 自己写下的（`source = "manual"`，角色、兴趣、目标都以它为准）。
+/// 两路汇成同一份档案：注入范围只限陪练对话（接话更懂你）与话题推荐，
+/// 不进打分链路，免得“熟悉了就放水”，破坏「未经验证不宣称评分准确」的边界。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MemoryRecord {
     pub id: Id,
@@ -191,8 +193,22 @@ pub struct MemoryRecord {
     pub content: String,
     /// 记忆分类：`goal` / `habit` / `interest` / `preference` / `weakness` / `fact`。
     pub kind: String,
+    /// 记忆来源：`ai`（从对话提炼）或 `manual`（用户自己填写）。未知值按 ai 处理。
+    #[serde(default = "default_memory_source")]
+    pub source: String,
     /// 最后一次修改时间（手动编辑或重建）。
     pub updated_at: i64,
+}
+
+fn default_memory_source() -> String {
+    "ai".to_string()
+}
+
+impl MemoryRecord {
+    /// 来源是否为用户手写；未知值一律当作 AI 来源。
+    pub fn is_manual(&self) -> bool {
+        self.source == "manual"
+    }
 }
 
 /// 一段还没被记忆提取扫过的对话：一个轮次的用户原话 + 对方接话。
@@ -515,8 +531,13 @@ pub trait SessionRepo {
     fn list_memories(&self) -> Result<Vec<MemoryRecord>, RepoError>;
 
     /// 新增一条记忆。
-    fn add_memory(&mut self, content: &str, kind: &str, at: i64)
-        -> Result<MemoryRecord, RepoError>;
+    fn add_memory(
+        &mut self,
+        content: &str,
+        kind: &str,
+        source: &str,
+        at: i64,
+    ) -> Result<MemoryRecord, RepoError>;
 
     /// 按 id 写入记忆：存在则改，不存在则建（手动编辑与自动提取共用）。
     fn put_memory(
@@ -524,6 +545,7 @@ pub trait SessionRepo {
         id: &str,
         content: &str,
         kind: &str,
+        source: &str,
         at: i64,
     ) -> Result<MemoryRecord, RepoError>;
 

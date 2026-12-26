@@ -237,7 +237,8 @@ export const es: Record<keyof typeof zh, string> = {
   'memory.empty': 'Aún no recuerda nada. Charla un poco y empezará a conocerte.',
   'memory.edit': 'Editar',
   'memory.delete': 'Eliminar',
-  'memory.saved': 'Perfil actualizado.',
+    'memory.saved': 'Perfil actualizado.',
+  'memory.sourceManual': 'Manual',
   'memory.deleted': 'Eliminado de tu perfil.',
   'memory.on': 'Memoria activada: aprende mientras practicas.',
   'memory.off': 'Memoria desactivada: no extrae ni inyecta nada.',
@@ -517,6 +518,9 @@ export const es: Record<keyof typeof zh, string> = {
   'system.announce': '{title}: {message}',
 
   'welcome.title': '¿Qué frase vas a escribir hoy?',
+  'welcome.forYou': 'Para ti',
+  'welcome.forYouDesc': 'A partir de tu perfil y tus gustos',
+  'welcome.forYouLoading': 'Pensando temas a partir de tu perfil…',
   'welcome.body':
     'Escribe una frase. Te señalo la línea que vale la pena mejorar y te doy una expresión para copiar directamente.',
 

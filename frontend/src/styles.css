@@ -231,14 +231,13 @@ button {
   min-height: 0;
 }
 
-/* 侧栏会话工具：搜索 + 排序 + 筛选。
-   搜索独占一行：一行挤三件东西时，输入框只剩 100 出头，
-   「搜索会话」会被砍成「搜索会」。 */
+/* 侧栏会话工具：搜索 + 筛选同行（省一行高度，节奏也更接近桌面应用）。
+   筛选收进图标按钮，语义走 title/aria。 */
 .side-tools {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 6px;
-  padding: 0 4px;
   margin-top: 8px;
 }
 
@@ -498,28 +497,108 @@ button {
 }
 
 .side-foot {
+  /* 身份菜单向上弹，锡点就在这一行上。 */
+  position: relative;
   border-top: 1px solid var(--line);
   margin-top: 8px;
-  padding: 10px 0 0;
+  padding: 8px 0 0;
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-/* 底部个人信息整行可点（进设置/个人页），头像 + 等级奖牌占满左侧。 */
+/* 底部身份区：头像 + 名字 + 近期记录，整行可点，弹身份菜单。 */
 .side-foot-profile {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
+  gap: 10px;
   border-radius: 12px;
-  padding: 6px 8px;
+  padding: 8px 10px;
   text-align: left;
   transition: background-color var(--dur-1) var(--ease);
 }
 
 .side-foot-profile:hover {
   background: var(--bg-hover);
+}
+
+/* hover 浮现的铅笔提示：告诉人这块是可编辑的身份区，
+   点击本体则弹菜单（菜单里有同一动作）。 */
+.profile-edit-hint {
+  display: none;
+}
+
+.side-foot-profile .profile-edit-hint {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--text-faint);
+  opacity: 0;
+  transform: translateX(-2px);
+  transition:
+    opacity var(--dur-1) var(--ease),
+    transform var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.side-foot-profile .profile-edit-hint .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.side-foot-profile:hover .profile-edit-hint,
+.side-foot-profile:focus-visible .profile-edit-hint {
+  opacity: 1;
+  transform: none;
+}
+
+/* 身份菜单：从头像向上弹，与侧栏筛选菜单同一套容器语言。 */
+.profile-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  min-width: 176px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  background: var(--bg-panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-menu);
+}
+
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 30px;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-xs);
+  color: var(--text-base);
+  font-size: var(--fs-md);
+  text-align: left;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.profile-menu-item:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
+.profile-menu-item .ui-icon {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--text-muted);
 }
 
 .side-foot .side-btn {
@@ -1082,33 +1161,34 @@ button {
   flex: none;
 }
 
+/* 筛选是一颗图标按钮，与折叠键同一套语言（34px 方钮）。
+   现在它与搜索框同行，不再带文字。 */
 .side-filter-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--line-border);
-  border-radius: var(--r-sm);
-  background: var(--surface-panel);
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
   color: var(--text-dim);
-  font-size: 12px;
-  white-space: nowrap;
   transition:
     background-color var(--dur-1) var(--ease),
-    color var(--dur-1) var(--ease),
-    border-color var(--dur-1) var(--ease);
+    color var(--dur-1) var(--ease);
 }
 
 .side-filter-btn:hover {
-  background: var(--surface-hover);
-  color: var(--text-strong);
-  border-color: var(--line-strong);
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.side-filter-btn[aria-expanded='true'] {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 
 .side-filter-btn .ui-icon {
-  width: 13px;
-  height: 13px;
+  width: 15px;
+  height: 15px;
   opacity: 0.8;
 }
 
@@ -5050,6 +5130,77 @@ button.dict-chip:hover {
 
 /* 渐进披露：探索区默认收起，首屏清爽；新手想深挖时点开就有。 */
 .welcome-more { width: min(100%, 620px); margin: var(--sp-4) auto 0; text-align: left; }
+
+/* 欢迎页「为你推荐」：档案非空时按角色与喜好生成的开场话题。
+   卡片轻量，与「更多玩法」同一宽度，不让它抢主行动的风头。 */
+.welcome-foryou {
+  width: min(100%, 620px);
+  margin: var(--sp-4) auto 0;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+  text-align: left;
+}
+
+.welcome-foryou-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+.welcome-foryou-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-strong);
+}
+
+.welcome-foryou-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.welcome-foryou-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: var(--sp-3);
+}
+
+.welcome-foryou-tag {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.welcome-foryou-chips {
+  margin-top: var(--sp-3);
+}
+
+.welcome-foryou-loading {
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
+}
+
+/* 从侧栏身份菜单跳进来的档案卡：短暂高亮一圈，标出落点。 */
+.card--flash {
+  animation: card-flash 1.2s var(--ease);
+}
+
+@keyframes card-flash {
+  25%,
+  60% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+}
 .welcome-more-summary {
   display: block;
   padding: var(--sp-2) var(--sp-3);

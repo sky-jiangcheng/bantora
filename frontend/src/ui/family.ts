@@ -6,6 +6,7 @@ import { api } from '../bridge';
 import { mascotImg } from '../mascots';
 import { userAvatarMascot } from '../lib/userAvatar';
 import { t } from '../i18n';
+import { icon } from '../icons';
 import { el } from '../lib/dom';
 import {
   awardsFrom,
@@ -118,22 +119,76 @@ export function profileBlock(): HTMLElement {
   info.append(medals);
   const best = el('div', 'profile-best');
   info.append(best);
-  block.append(avatar, info);
+  // hover 时浮现的铅笔提示：身份区可编辑（动作入口在点击后的身份菜单里）。
+  const hint = el('span', 'profile-edit-hint');
+  hint.innerHTML = icon('pencil');
+  block.append(avatar, info, hint);
   return block;
 }
 
 /**
- * 给侧栏外壳绑上「点名字就地编辑」。外壳静态存在，只需绑一次；
- * 提示走 aria-label，不占 title（title 是隐私提示的）。
+ * 侧栏身份区：点头像/名牌弹身份菜单（编辑名字、设置）。
+ *
+ * 以前整块点击直接进改名，头像的点击预期是「我的东西」，
+ * 直接弹输入框既突乙又不可预期；菜单把两个动作都摆出来。
+ * 外壳静态存在，只需绑一次；绑定挂在 .side-foot 上，
+ * profile 子节点刷新不影响监听。
  */
-export function bindNameEdit(host: HTMLElement): void {
-  if (host.dataset.nameEditBound === '1') return;
-  host.dataset.nameEditBound = '1';
-  host.setAttribute('aria-label', t('profile.editName'));
-  host.addEventListener('click', () => {
-    const name = host.querySelector<HTMLElement>('.profile-name');
-    if (name) startNameEdit(host, name);
+export function bindProfileMenu(): void {
+  const foot = document.getElementById('side-foot');
+  const btn = document.getElementById('side-profile');
+  const menu = document.getElementById('profile-menu');
+  if (!foot || !btn || !menu) return;
+  if (foot.dataset.menuBound === '1') return;
+  foot.dataset.menuBound = '1';
+
+  const isOpen = (): boolean => !menu.classList.contains('hidden');
+  const setOpen = (open: boolean): void => {
+    menu.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+
+  btn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    setOpen(!isOpen());
   });
+
+  // 编辑名字：菜单收起，名字就地变输入框（原有链路不变）。
+  menu.querySelector('#menu-edit-name')?.addEventListener('click', () => {
+    setOpen(false);
+    beginNameEdit(btn);
+  });
+
+  // 我的档案：跳到设置里的档案卡——角色、兴趣、目标都在那里维护，
+  // AI 接话与话题推荐都吃这份档案。经 app 层转发，避免反向依赖设置模块。
+  menu.querySelector('#menu-open-archive')?.addEventListener('click', () => {
+    setOpen(false);
+    document.dispatchEvent(new CustomEvent('opensay:archive'));
+  });
+
+  // 设置：复用一级视图广播，与顶栏导航同一入口。
+  menu.querySelector('#menu-open-settings')?.addEventListener('click', () => {
+    setOpen(false);
+    document.dispatchEvent(new CustomEvent('opensay:view', { detail: 'settings' }));
+  });
+
+  // 点空白处收起：弹出层不能靠再点同一颗按钮才能关掉。
+  document.addEventListener('mousedown', (event) => {
+    if (isOpen() && !foot.contains(event.target as Node)) setOpen(false);
+  });
+
+  // Esc 收起并把焦点还给头像：键盘用户的第一个反应就是 Esc。
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !isOpen()) return;
+    setOpen(false);
+    btn.focus();
+  });
+}
+
+/** 从身份菜单触发的改名入口：定位名牌后走原有的就地编辑链路。 */
+export function beginNameEdit(block: HTMLElement): void {
+  const name = block.querySelector<HTMLElement>('.profile-name');
+  if (name) startNameEdit(block, name);
 }
 
 /**
@@ -214,7 +269,6 @@ export function refreshProfileBlocks(): void {
   const side = document.querySelector<HTMLElement>('#side-profile');
   if (side) {
     side.replaceChildren(...Array.from(profileBlock().childNodes));
-    bindNameEdit(side);
   }
   renderAwards();
 }

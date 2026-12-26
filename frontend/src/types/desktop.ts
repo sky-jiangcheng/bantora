@@ -72,13 +72,15 @@ export interface BackfillReport {
   remaining: number;
 }
 
-/** 一条用户档案记忆：AI 从聊天记录里提炼的「关于你」的可复用事实。 */
+/** 一条用户档案记忆：「关于你」的可复用事实（AI 提取 + 用户手写）。 */
 export interface MemoryRecord {
   id: string;
   /** 一句话事实：学习目标、常犯错误、兴趣话题、称呼偏好…… */
   content: string;
   /** 记忆分类：goal / habit / interest / preference / weakness / fact。 */
   kind: string;
+  /** 记忆来源：ai（从对话提炼）或 manual（用户自己填写）；缺省按 ai。 */
+  source?: string;
   /** 最后一次修改时间（ms）。 */
   updated_at: number;
 }

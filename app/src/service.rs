@@ -12,18 +12,19 @@ use opensay_core::{
     learning_criteria_user_message, level_assessment_prompt, level_assessment_user_message,
     memory_block, memory_extract_system_prompt, memory_extract_user_message, parse_boost_reply,
     parse_coach_turn, parse_criteria_reply, parse_level_assessment, parse_memory_drafts,
-    parse_report, parse_session_review, parse_translate_reply, parse_word_entry,
-    passage_translation_prompt, passage_translation_user_message, score_system_prompt,
-    score_user_message, session_review_prompt, session_review_user_message,
-    translate_chat_system_prompt, translate_paired_system_prompt, translate_paired_user_message,
-    translation_prompt, translation_user_message, writing_polish_system_prompt,
-    writing_polish_user_message, writing_score_system_prompt, writing_score_user_message,
-    writing_translate_system_prompt, ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport,
-    BackfillReport, BoostReply, CoachError, CoachTurn, Config, CriteriaAssessment, Language,
-    LearningUnitInput, LearningUnitRecord, LevelAssessment, MachineSnapshot, MemoryRecord,
-    ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session,
-    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds,
-    TranslateReply, TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX,
+    parse_report, parse_session_review, parse_suggested_topics, parse_translate_reply,
+    parse_word_entry, passage_translation_prompt, passage_translation_user_message,
+    score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
+    suggest_topics_system_prompt, suggest_topics_user_message, translate_chat_system_prompt,
+    translate_paired_system_prompt, translate_paired_user_message, translation_prompt,
+    translation_user_message, writing_polish_system_prompt, writing_polish_user_message,
+    writing_score_system_prompt, writing_score_user_message, writing_translate_system_prompt,
+    ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport, BackfillReport, BoostReply,
+    CoachError, CoachTurn, Config, CriteriaAssessment, Language, LearningUnitInput,
+    LearningUnitRecord, LevelAssessment, MachineSnapshot, MemoryRecord, ModelEndpoint,
+    ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session, SessionExport,
+    SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds, TranslateReply,
+    TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX,
 };
 use opensay_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -196,7 +197,7 @@ impl CoachService {
                     for draft in drafts {
                         if self
                             .coach
-                            .put_memory(None, draft.content, draft.kind)
+                            .put_memory(None, draft.content, draft.kind, "ai".to_string())
                             .await
                             .is_ok()
                         {
@@ -246,13 +247,53 @@ impl CoachService {
     }
 
     /// 写一条记忆：有 id 是编辑，没有 id 是新增（手动维护与自动提取共用）。
+    /// `source` 由调用方声明：手动面板传 manual，AI 提取传 ai。
     pub async fn save_memory(
         &self,
         id: Option<String>,
         content: String,
         kind: String,
+        source: String,
     ) -> Result<MemoryRecord, CoachError> {
-        self.coach.put_memory(id, content, kind).await
+        self.coach.put_memory(id, content, kind, source).await
+    }
+
+    /// 话题推荐：按学习者档案生成几个可以立刻开聊的开场问题。
+    ///
+    /// 档案为空时直接返回空——没有依据就不要白烧一次模型调用；
+    /// 走对话端点（推荐要的是贴合与快，不占打分链路）。
+    pub async fn suggest_topics(
+        &self,
+        config: &Config,
+        n: usize,
+    ) -> Result<Vec<String>, CoachError> {
+        let memories = self.coach.list_memories().await.unwrap_or_default();
+        let usable: Vec<&MemoryRecord> = memories
+            .iter()
+            .filter(|m| !m.content.trim().is_empty())
+            .collect();
+        if usable.is_empty() {
+            return Ok(Vec::new());
+        }
+        let n = n.clamp(1, 5);
+        let endpoint = config.model.chat_endpoint();
+        let api_key = Self::api_key(&endpoint);
+        let raw = json_with_retry(
+            &self.model,
+            &endpoint,
+            api_key.as_deref(),
+            &suggest_topics_system_prompt(config.app.language, n),
+            &suggest_topics_user_message(&memories, n),
+            RetryPolicy::default(),
+            |text| {
+                parse_suggested_topics(text).map_err(|e| opensay_model::ModelError::Truncated {
+                    detail: format!("话题推荐结果解析失败：{e}"),
+                    hint_max_tokens: None,
+                })
+            },
+        )
+        .await?;
+        Ok(raw)
     }
 
     pub async fn delete_memory(&self, id: String) -> Result<bool, CoachError> {

@@ -238,7 +238,8 @@ export const zh = {
   'memory.empty': '还没有记住什么。多聊几句，它就会开始懂你。',
   'memory.edit': '修改',
   'memory.delete': '删除',
-  'memory.saved': '档案已更新。',
+    'memory.saved': '档案已更新。',
+  'memory.sourceManual': '手动',
   'memory.deleted': '已从档案里删掉这条。',
   'memory.on': 'AI 记录维护已开启：陪练会随练随记。',
   'memory.off': 'AI 记录维护已关闭：不再提取，也不再注入对话。',
@@ -518,6 +519,9 @@ export const zh = {
   'system.announce': '{title}：{message}',
 
   'welcome.title': '今天去茶水间叨两句？',
+  'welcome.forYou': '为你推荐',
+  'welcome.forYouDesc': '根据你的档案和喜好想的',
+  'welcome.forYouLoading': '正在按你的档案想话题…',
   'welcome.body':
     '选一个场景，写下你开口想说的那句；我指出最值得改的一点，再给你一句能直接照抄的说法。',
 

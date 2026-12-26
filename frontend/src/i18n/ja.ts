@@ -237,7 +237,8 @@ export const ja: Record<keyof typeof zh, string> = {
   'memory.empty': 'まだ何も覚えていません。少し話すと学び始めます。',
   'memory.edit': '編集',
   'memory.delete': '削除',
-  'memory.saved': 'プロフィールを更新しました。',
+    'memory.saved': 'プロフィールを更新しました。',
+  'memory.sourceManual': '手動',
   'memory.deleted': 'プロフィールから削除しました。',
   'memory.on': '記録を有効にしました：練習とともに学びます。',
   'memory.off': '記録を無効にしました：抽出も注入もしません。',
@@ -517,6 +518,9 @@ export const ja: Record<keyof typeof zh, string> = {
   'system.announce': '{title}：{message}',
 
   'welcome.title': '今日はどの一文を書きますか？',
+  'welcome.forYou': 'あなたへのおすすめ',
+  'welcome.forYouDesc': 'プロフィールと好みから考えています',
+  'welcome.forYouLoading': 'プロフィールから話題を考えています…',
   'welcome.body':
     '一文を書いてください。直すべき一点を指摘し、そのまま使える表現をお伝えします。',
 

@@ -152,6 +152,7 @@ pub enum CoachCommand {
         id: Option<String>,
         content: String,
         kind: String,
+        source: String,
         reply: Reply<MemoryRecord>,
     },
     DeleteMemory {
@@ -360,9 +361,10 @@ impl CoachActor {
                 id,
                 content,
                 kind,
+                source,
                 reply,
             } => {
-                let _ = reply.send(self.put_memory(id.as_deref(), &content, &kind));
+                let _ = reply.send(self.put_memory(id.as_deref(), &content, &kind, &source));
             }
             CoachCommand::DeleteMemory { id, reply } => {
                 let _ = reply.send(self.delete_memory(&id));
@@ -853,11 +855,13 @@ impl CoachActor {
     }
 
     /// 写一条记忆：有 id 是编辑，没有 id 是新增。内容与分类都 trim，空内容拒绝。
+    /// `source` 标记来源：手动维护传 manual，AI 提取传 ai；未知值按 ai 处理。
     fn put_memory(
         &mut self,
         id: Option<&str>,
         content: &str,
         kind: &str,
+        source: &str,
     ) -> Result<MemoryRecord, CoachError> {
         let content = content.trim();
         if content.is_empty() {
@@ -865,10 +869,14 @@ impl CoachActor {
         }
         let kind = kind.trim();
         let kind = if kind.is_empty() { "fact" } else { kind };
+        let source = match source.trim() {
+            "manual" => "manual",
+            _ => "ai",
+        };
         let now = now_millis();
         Ok(match id {
-            Some(id) => self.repo.put_memory(id, content, kind, now)?,
-            None => self.repo.add_memory(content, kind, now)?,
+            Some(id) => self.repo.put_memory(id, content, kind, source, now)?,
+            None => self.repo.add_memory(content, kind, source, now)?,
         })
     }
 
@@ -1265,11 +1273,13 @@ impl CoachHandle {
         id: Option<String>,
         content: String,
         kind: String,
+        source: String,
     ) -> Result<MemoryRecord, CoachError> {
         self.call(|reply| CoachCommand::PutMemory {
             id,
             content,
             kind,
+            source,
             reply,
         })
         .await

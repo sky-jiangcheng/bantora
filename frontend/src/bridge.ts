@@ -303,11 +303,13 @@ export const api = {
     call<BackfillMemoriesReport>('backfill_memories', { limit: limit ?? null }),
   /** 全部记忆，按更新时间倒序。 */
   listMemories: () => call<MemoryRecord[]>('list_memories', {}),
-  /** 写一条记忆：有 id 是编辑，没有 id 是新增。 */
-  saveMemory: (id: string | null, content: string, kind: string) =>
-    call<MemoryRecord>('save_memory', { id, content, kind }),
+  /** 写一条记忆：有 id 是编辑，没有 id 是新增；source 标记 manual / ai。 */
+  saveMemory: (id: string | null, content: string, kind: string, source: 'manual' | 'ai' = 'manual') =>
+    call<MemoryRecord>('save_memory', { id, content, kind, source }),
   /** 删除一条记忆，返回删除后的完整列表。 */
   deleteMemory: (id: string) => call<MemoryRecord[]>('delete_memory', { id }),
+  /** 话题推荐：按学习者档案生成几个可以立刻开聊的开场问题；档案为空返回空数组。 */
+  suggestTopics: (n = 3) => call<string[]>('suggest_topics', { n }),
   /** AI 记录维护开关：关闭后不再提取，也不注入对话。 */
   setMemoryEnabled: (enabled: boolean) => call<Config>('set_memory_enabled', { enabled }),
   /** 保存用户化身形象风格；返回落盘后的完整配置。 */

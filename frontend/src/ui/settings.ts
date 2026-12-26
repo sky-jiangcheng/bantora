@@ -346,6 +346,16 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
               <div class="card-body">
                 <div class="memory-list" id="f-memories"></div>
                 <div class="memory-add">
+                  <!-- 分类先行：写「我喜欢聊咖啡」默认进其他（fact）就成了无主事实，
+                       推荐与接话都吃不到分类的红利；先选类再写内容。 -->
+                  <select class="input select memory-kind-select" id="f-memory-kind">
+                    <option value="interest" data-i18n="memory.kind.interest">兴趣</option>
+                    <option value="preference" data-i18n="memory.kind.preference">偏好</option>
+                    <option value="goal" data-i18n="memory.kind.goal">目标</option>
+                    <option value="habit" data-i18n="memory.kind.habit">习惯</option>
+                    <option value="weakness" data-i18n="memory.kind.weakness">弱点</option>
+                    <option value="fact" data-i18n="memory.kind.fact">其他</option>
+                  </select>
                   <input type="text" class="input" id="f-memory-input" data-i18n-placeholder="settings.memoryAddPlaceholder" />
                   <button type="button" class="btn btn--ghost" id="btn-memory-add" data-i18n="settings.memoryAdd">添加</button>
                 </div>
@@ -806,12 +816,17 @@ function memoryKindLabel(kind: string): string {
   return t(MEMORY_KIND_KEYS[kind] ?? 'memory.kind.fact');
 }
 
-/** 一条记忆的行：分类标签 + 内容 + 编辑/删除。 */
+/** 一条记忆的行：分类标签 + 来源徽标 + 内容 + 编辑/删除。 */
 function memoryRow(m: MemoryRecord): HTMLElement {
   const row = el('div', 'memory-row');
   row.dataset.id = m.id;
 
   const tag = el('span', 'memory-kind', memoryKindLabel(m.kind));
+  // 手写条目值得标出来：它们是用户亲口告诉产品的喜好，
+  // 与 AI 提取的观察不同源；AI 条目不标，默认态降噪。
+  if (m.source === 'manual') {
+    tag.append(el('span', 'memory-source-badge', t('memory.sourceManual')));
+  }
 
   const content = el('span', 'memory-content', m.content);
 
@@ -892,6 +907,22 @@ export async function refreshMemoryCard(): Promise<void> {
     return;
   }
   list.replaceChildren(...memories.map(memoryRow));
+}
+
+/**
+ * 打开档案面板（练习分区的记忆卡）：侧栏身份菜单「我的档案」的落点。
+ *
+ * 滚动过去并短暂高亮，让人知道点到的东西落在了哪。
+ */
+export function openMemoryArchive(): void {
+  openSettings('practice');
+  const card = byId('f-memories')?.closest('.card');
+  if (!card) return;
+  window.setTimeout(() => {
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.classList.add('card--flash');
+    window.setTimeout(() => card.classList.remove('card--flash'), 1200);
+  }, 80);
 }
 
 /** 更新「未保存」徽标与保存按钮的可用状态。 */
@@ -1383,14 +1414,21 @@ function bindSettingsEvents(): void {
     const input = byId<HTMLInputElement>('f-memory-input');
     const text = input.value.trim();
     if (!text) return;
+    const kind = byId<HTMLSelectElement>('f-memory-kind').value || 'fact';
     void api
-      .saveMemory(null, text, 'fact')
+      .saveMemory(null, text, kind)
       .then(() => {
         input.value = '';
         void refreshMemoryCard();
         system(t('memory.saved'));
       })
       .catch((err: unknown) => system(t('memory.failed', { msg: errorMessage(err) })));
+  });
+  // 输入框里回车也能提交：添加是高频小动作，别让手离开键盘。
+  byId('f-memory-input').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    byId<HTMLButtonElement>('btn-memory-add').click();
   });
   byId('f-memories').addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLElement>('.memory-btn');

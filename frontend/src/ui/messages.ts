@@ -658,6 +658,9 @@ export function showWelcome(): void {
   // 下面三级入口按难度递进，每个带一句说明，点一下把起步话填进输入框。
   wrap.append(startLadder());
 
+  // 为你推荐：档案非空时按角色与喜好生成开场话题，异步挂载不阻塞首屏。
+  void mountForYou(wrap);
+
   // 渐进披露：角色 / 话题 / 场景 / 语音这些「探索区」收进可展开区，
   // 默认收起——新手首屏一屏放得下、不被术语淹没；想深挖的人点开就有。
   wrap.append(moreOptions(role));
@@ -784,6 +787,70 @@ function topicChip(topic: string): HTMLElement {
     updateSendState();
   });
   return chip;
+}
+
+/**
+ * 欢迎页「为你推荐」：档案非空时，按学习者的角色与喜好生成开场话题。
+ *
+ * 推荐是 AI 按档案生成的（兴趣、目标、身份），走对话端点，不占打分链路。
+ * 档案为空时整个区块不出现——没有依据就不推荐；生成失败静默收场，
+ * 推荐是锦上添花，不值得打断欢迎页。
+ * 成功结果在本次运行内缓存：来回切视图不能每次都烧一次模型调用；
+ * 档案本身每次重拉（便宜），用户刚填的喜好下一屏就能被推荐吃到。
+ */
+let forYouTopics: string[] | null = null;
+let forYouInFlight = false;
+
+async function mountForYou(wrap: HTMLElement): Promise<void> {
+  const memories = await api.listMemories().catch(() => []);
+  const usable = memories.filter((m) => m.content.trim().length > 0);
+  if (usable.length === 0) return;
+
+  const section = el('div', 'welcome-foryou');
+  const head = el('div', 'welcome-foryou-head');
+  head.append(el('span', 'welcome-foryou-title', t('welcome.forYou')));
+  head.append(el('span', 'welcome-foryou-sub', t('welcome.forYouDesc')));
+  section.append(head);
+
+  // 档案出处：手写的在前，最多三条，只读展示——让推荐有出处感。
+  const tags = el('div', 'welcome-foryou-tags');
+  const manualFirst = [...usable].sort(
+    (a, b) => Number(b.source === 'manual') - Number(a.source === 'manual'),
+  );
+  for (const m of manualFirst.slice(0, 3)) {
+    tags.append(el('span', 'welcome-foryou-tag', m.content));
+  }
+  section.append(tags);
+
+  const chips = el('div', 'chips welcome-foryou-chips');
+  section.append(chips);
+  wrap.append(section);
+
+  if (forYouTopics && forYouTopics.length > 0) {
+    for (const topic of forYouTopics) chips.append(topicChip(topic));
+    return;
+  }
+  if (forYouTopics !== null || forYouInFlight) return;
+
+  forYouInFlight = true;
+  chips.append(el('span', 'welcome-foryou-loading', t('welcome.forYouLoading')));
+  try {
+    const topics = await api.suggestTopics(3);
+    forYouTopics = topics;
+    if (!chips.isConnected) return;
+    chips.replaceChildren();
+    if (topics.length === 0) {
+      section.remove();
+      return;
+    }
+    for (const topic of topics) chips.append(topicChip(topic));
+  } catch {
+    // 失败不缓存：下次回欢迎页还有机会；本次静默收场。
+    forYouTopics = null;
+    if (chips.isConnected) section.remove();
+  } finally {
+    forYouInFlight = false;
+  }
 }
 
 /** 角色自带的话题（后端下发），取不到时退回兜底模板。 */

@@ -237,7 +237,8 @@ export const en: Record<keyof typeof zh, string> = {
   'memory.empty': 'Nothing remembered yet. Chat a little and it starts to know you.',
   'memory.edit': 'Edit',
   'memory.delete': 'Delete',
-  'memory.saved': 'Profile updated.',
+    'memory.saved': 'Profile updated.',
+  'memory.sourceManual': 'Manual',
   'memory.deleted': 'Removed from your profile.',
   'memory.on': 'Memory keeping is on: the coach learns as you practise.',
   'memory.off': 'Memory keeping is off: nothing is extracted or injected.',
@@ -518,6 +519,9 @@ export const en: Record<keyof typeof zh, string> = {
   'system.announce': '{title}: {message}',
 
   'welcome.title': 'Fancy a chat in the pantry?',
+  'welcome.forYou': 'For you',
+  'welcome.forYouDesc': 'Picked from your profile and interests',
+  'welcome.forYouLoading': 'Thinking up topics from your profile…',
   'welcome.body':
     'Pick a scene, write the line you would say, and I’ll flag the one thing worth changing plus a line you can copy.',
 

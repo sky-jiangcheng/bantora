@@ -221,6 +221,24 @@ pub fn parse_memory_drafts(raw: &str) -> Result<Vec<MemoryDraft>, InsightError> 
         .collect())
 }
 
+/// 解析话题推荐：模型返回 JSON 字符串数组，每条是一个开场问题。
+///
+/// 少于期望条数不报错——推荐是锦上添花，有三条能用的就不要让用户等重试；
+/// 全空才算失败，交给上层决定是否提示。
+pub fn parse_suggested_topics(raw: &str) -> Result<Vec<String>, InsightError> {
+    let value = parse_json(raw)?;
+    let Some(arr) = value.as_array() else {
+        return Err(InsightError::Empty);
+    };
+    Ok(arr
+        .iter()
+        .filter_map(|item| item.as_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty() && s.chars().count() <= 80)
+        .take(5)
+        .collect())
+}
+
 /// 解析翻译模式的一次调用结果。
 pub fn parse_translate_reply(raw: &str) -> Result<TranslateReply, InsightError> {
     let value = parse_json(raw)?;

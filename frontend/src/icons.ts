@@ -16,6 +16,7 @@ export type IconName =
   | 'close'
   | 'copy'
   | 'crown'
+  | 'filter'
   | 'history'
   | 'link'
   | 'medal'
@@ -24,6 +25,7 @@ export type IconName =
   | 'more'
   | 'panel'
   | 'panel-right'
+  | 'pencil'
   | 'plug'
   | 'plus'
   | 'search'
@@ -52,6 +54,7 @@ const PATHS: Record<IconName, string> = {
     '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   crown:
     '<path d="M3.5 18.5h17"/><path d="m4.5 18-1.2-10 5.4 4L12 5.5l3.3 6.5 5.4-4-1.2 10"/>',
+  filter: '<path d="M4 5.5h16l-6.2 7.2v4.8l-3.6 1.8v-6.6L4 5.5Z"/>',
   medal:
     '<circle cx="12" cy="15" r="5.2"/><path d="m8.8 10.2-2.6-6.2"/><path d="m15.2 10.2 2.6-6.2"/>',
   history:
@@ -64,6 +67,7 @@ const PATHS: Record<IconName, string> = {
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   panel:
     '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m15.5 9-3 3 3 3"/>',
+  pencil: '<path d="m4.8 16.2 10.6-10.6a2 2 0 0 1 2.8 0l0.2 0.2a2 2 0 0 1 0 2.8L7.8 19.2 4 20l0.8-3.8Z"/>',
   'panel-right':
     '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9 4v16"/><path d="m12 9 3 3-3 3"/>',
   plug:

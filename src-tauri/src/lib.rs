@@ -76,6 +76,7 @@ pub fn run() {
             commands::backfill_memories,
             commands::list_memories,
             commands::save_memory,
+            commands::suggest_topics,
             commands::delete_memory,
             commands::set_memory_enabled,
             commands::list_learning_units,

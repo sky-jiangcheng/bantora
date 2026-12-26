@@ -148,6 +148,7 @@ impl SessionRepo for FailingRepo {
         &mut self,
         _content: &str,
         _kind: &str,
+        _source: &str,
         _at: i64,
     ) -> Result<MemoryRecord, RepoError> {
         Err(RepoError::Backend("always fails".into()))
@@ -158,6 +159,7 @@ impl SessionRepo for FailingRepo {
         _id: &str,
         _content: &str,
         _kind: &str,
+        _source: &str,
         _at: i64,
     ) -> Result<MemoryRecord, RepoError> {
         Err(RepoError::Backend("always fails".into()))

@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS user_memories (
   id         TEXT PRIMARY KEY,
   content    TEXT NOT NULL,
   kind       TEXT NOT NULL DEFAULT 'fact',
+  source     TEXT NOT NULL DEFAULT 'ai',
   updated_at INTEGER NOT NULL
 );
 
@@ -135,7 +136,29 @@ impl SqliteRepo {
         self.ensure_role_column()?;
         self.ensure_mode_column()?;
         self.ensure_language_columns()?;
-        self.ensure_upgrade_columns()
+        self.ensure_upgrade_columns()?;
+        self.ensure_memory_source_column()
+    }
+
+    /// 老库的记忆表没有 source 列：补上，旧记录都是 AI 提取来源。
+    fn ensure_memory_source_column(&self) -> Result<(), RepoError> {
+        let exists: i64 = self
+            .conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('user_memories') WHERE name = 'source'",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(backend)?;
+        if exists == 0 {
+            self.conn
+                .execute(
+                    "ALTER TABLE user_memories ADD COLUMN source TEXT NOT NULL DEFAULT 'ai'",
+                    [],
+                )
+                .map_err(backend)?;
+        }
+        Ok(())
     }
 
     /// 老库没有「升级表达」这两列：补上，让旧记录也有地方存照抄句。
@@ -952,7 +975,7 @@ impl SessionRepo for SqliteRepo {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT id, content, kind, updated_at
+                "SELECT id, content, kind, source, updated_at
                  FROM user_memories
                  ORDER BY updated_at DESC",
             )
@@ -963,7 +986,8 @@ impl SessionRepo for SqliteRepo {
                     id: row.get(0)?,
                     content: row.get(1)?,
                     kind: row.get(2)?,
-                    updated_at: row.get(3)?,
+                    source: row.get(3)?,
+                    updated_at: row.get(4)?,
                 })
             })
             .map_err(backend)?
@@ -976,6 +1000,7 @@ impl SessionRepo for SqliteRepo {
         &mut self,
         content: &str,
         kind: &str,
+        source: &str,
         at: i64,
     ) -> Result<MemoryRecord, RepoError> {
         static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -983,14 +1008,16 @@ impl SessionRepo for SqliteRepo {
         let id = format!("mem_{at}_{seq}");
         self.conn
             .execute(
-                "INSERT INTO user_memories (id, content, kind, updated_at) VALUES (?1, ?2, ?3, ?4)",
-                params![&id, content, kind, at],
+                "INSERT INTO user_memories (id, content, kind, source, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![&id, content, kind, source, at],
             )
             .map_err(backend)?;
         Ok(MemoryRecord {
             id,
             content: content.to_string(),
             kind: kind.to_string(),
+            source: source.to_string(),
             updated_at: at,
         })
     }
@@ -1000,20 +1027,23 @@ impl SessionRepo for SqliteRepo {
         id: &str,
         content: &str,
         kind: &str,
+        source: &str,
         at: i64,
     ) -> Result<MemoryRecord, RepoError> {
         self.conn
             .execute(
-                "INSERT INTO user_memories (id, content, kind, updated_at)
-                 VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT(id) DO UPDATE SET content = ?2, kind = ?3, updated_at = ?4",
-                params![&id, content, kind, at],
+                "INSERT INTO user_memories (id, content, kind, source, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(id) DO UPDATE SET
+                   content = ?2, kind = ?3, source = ?4, updated_at = ?5",
+                params![&id, content, kind, source, at],
             )
             .map_err(backend)?;
         Ok(MemoryRecord {
             id: id.to_string(),
             content: content.to_string(),
             kind: kind.to_string(),
+            source: source.to_string(),
             updated_at: at,
         })
     }
@@ -1398,14 +1428,18 @@ mod memory_tests {
     #[test]
     fn memory_crud_roundtrip() {
         let mut repo = repo();
-        let added = repo.add_memory("备考雅思口语", "goal", 100).expect("新增");
+        let added = repo
+            .add_memory("备考雅思口语", "goal", "ai", 100)
+            .expect("新增");
         assert_eq!(added.content, "备考雅思口语");
         assert_eq!(added.kind, "goal");
+        assert_eq!(added.source, "ai");
 
         let edited = repo
-            .put_memory(&added.id, "想和外籍同事流利聊天", "goal", 200)
+            .put_memory(&added.id, "想和外籍同事流利聊天", "goal", "manual", 200)
             .expect("编辑");
         assert_eq!(edited.content, "想和外籍同事流利聊天");
+        assert_eq!(edited.source, "manual", "来源随最后一次写入更新");
         let list = repo.list_memories().expect("列表");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].content, "想和外籍同事流利聊天");

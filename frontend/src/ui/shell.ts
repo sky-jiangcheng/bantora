@@ -16,7 +16,7 @@ import { icon, setIcon } from '../icons';
 import { mascotImg } from '../mascots';
 import { SCENARIOS, taskFor, type Scenario } from '../lib/scenarios';
 import type { InputLang, Mode, Theme, View } from '../lib/types';
-import { bindNameEdit, profileBlock, renderAwards } from './family';
+import { bindProfileMenu, profileBlock, renderAwards } from './family';
 import { bindRail, rail, selectRail } from './nav';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
 
@@ -272,13 +272,13 @@ export function mountShell(): void {
             ${icon('search', 'search-icon')}
             <input id="session-search" type="search" data-i18n-placeholder="session.search" data-i18n-aria-label="session.searchLabel" autocomplete="off" />
           </div>
-          <!-- 排序与筛选收进一颗「筛选」按钮 + 弹出菜单：
-               两个原生下拉并排时，侧栏顶上一排六个控件，挤得跟正文抢地方。 -->
+          <!-- 排序与筛选收进一颗「筛选」图标按钮 + 弹出菜单：
+               两个原生下拉并排时，侧栏顶上一排六个控件，挤得跟正文抢地方。
+               图标与搜索框同行（省一行高度），语义走 title/aria。 -->
           <div class="side-filter">
             <button class="side-filter-btn" id="btn-session-filter" type="button" aria-haspopup="true" aria-expanded="false"
               data-i18n-title="session.filterLabel" data-i18n-aria-label="session.filterLabel">
-              ${icon('chevron-down')}
-              <span data-i18n="session.filterLabel">筛选</span>
+              ${icon('filter')}
             </button>
             <div class="side-filter-menu hidden" id="session-filter-menu" role="menu" data-i18n-aria-label="session.filterLabel">
               <div class="side-filter-group">
@@ -301,8 +301,25 @@ export function mountShell(): void {
 
         <div class="side-scroll" id="session-list"></div>
 
-        <div class="side-foot">
-          <button class="side-foot-profile" id="side-profile"></button>
+        <div class="side-foot" id="side-foot">
+          <button class="side-foot-profile" id="side-profile" type="button" aria-haspopup="menu" aria-expanded="false"
+            data-i18n-aria-label="profile.openMenu"></button>
+          <!-- 点头像/名牌弹出的身份菜单：改名与设置。
+               直接进改名太突亢——头像的点击预期是「我的东西」，菜单给出两个都能预期的动作。 -->
+          <div class="profile-menu hidden" id="profile-menu" role="menu">
+            <button class="profile-menu-item" id="menu-open-archive" type="button" role="menuitem">
+              ${icon('user')}
+              <span data-i18n="profile.openArchive">我的档案</span>
+            </button>
+            <button class="profile-menu-item" id="menu-edit-name" type="button" role="menuitem">
+              ${icon('pencil')}
+              <span data-i18n="profile.editName">编辑名字</span>
+            </button>
+            <button class="profile-menu-item" id="menu-open-settings" type="button" role="menuitem">
+              ${icon('settings')}
+              <span data-i18n="nav.settings">设置</span>
+            </button>
+          </div>
         </div>
 
         <div class="side-resize" id="side-resize" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria-label="side.resize" data-i18n-title="side.resize"></div>
@@ -661,7 +678,7 @@ function mountProfile(): void {
   const host = byId('side-profile');
   if (!host) return;
   host.replaceChildren(...Array.from(profileBlock().childNodes));
-  bindNameEdit(host);
+  bindProfileMenu();
   renderAwards();
 }
 

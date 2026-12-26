@@ -1009,6 +1009,24 @@
   min-width: 0;
 }
 
+/* 分类下拉：固定宽度，不让它跟输入框抢地方。 */
+.memory-add .memory-kind-select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+/* 手写条目的来源徽标：用户亲口告诉产品的喜好，与 AI 提取不同源。 */
+.memory-source-badge {
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: var(--r-full);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ============ 空状态 ============ */
 
 .empty {

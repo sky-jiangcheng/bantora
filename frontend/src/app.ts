@@ -61,6 +61,7 @@ import {
   closeSettings,
   leaveSettings,
   mountSettingsPanel,
+  openMemoryArchive,
   openSettings,
   refreshLangPreviewInSettings,
   refreshRoleCard,
@@ -326,6 +327,11 @@ function bindViewEvents(): void {
     // 从设置切走时先过脏状态守卫：改了没保存就走不了，避免静默丢改动。
     if (store.view === 'settings' && !leaveSettings()) return;
     switchView(next);
+  });
+  // 侧栏身份菜单「我的档案」：直接落到设置里的记忆卡（练习分区）。
+  // 设置页内部处理分区切换与滚动，这里只负责进入设置视图。
+  document.addEventListener('opensay:archive', () => {
+    openMemoryArchive();
   });
   for (const mode of MODES) {
     byId(`mode-${mode}`).addEventListener('click', () => void switchMode(mode));

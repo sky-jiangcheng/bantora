@@ -200,8 +200,10 @@ pub fn coach_turn_user_message(prompt: &str, answer: &str, recent: &str) -> Stri
     message
 }
 
-/// 把用户档案记忆拼成注入段：仅供接话参考，打分不受影响。
+/// 把用户档案拼成注入段：仅供接话与话题推荐，打分不受影响。
 ///
+/// 档案有两个来源：AI 从日常对话提炼、用户在档案面板自己写的；
+/// 注入时不区分来源，对模型来说都是「关于学习者的档案」。
 /// 没有记忆时返回 `None`，提示词保持原样——空段落只会浪费 token 还稀释指令。
 pub fn memory_block(memories: &[MemoryRecord]) -> Option<String> {
     let items: Vec<&MemoryRecord> = memories
@@ -217,7 +219,7 @@ pub fn memory_block(memories: &[MemoryRecord]) -> Option<String> {
         .collect::<Vec<_>>()
         .join("\n");
     Some(format!(
-        "关于学习者的长期档案（来自以往的对话记录）：\n{list}\n\
+        "关于学习者的档案（来自日常对话的了解与学习者自己填写的喜好）：\n{list}\n\
          这份档案**只用于接话**：让你更懂学习者、接话更贴合他的生活与目标。\
          打分必须完全不受档案影响，仍按同一把标尺只看这一句。接话时不要背诵、\
          不要复述档案内容，除非对话自然聊到相关话题。"
@@ -267,6 +269,36 @@ pub fn memory_extract_user_message(transcript: &str, existing: &[MemoryRecord]) 
         ));
     }
     message
+}
+
+/// 话题推荐的 system prompt：按档案生成可立刻开聊的开场问题。
+///
+/// 每条是一句**目标语言**的具体问题，不是话题名词；贴合档案但不复述档案。
+/// 话题是拿来打开话匣子的，难度贴日常口语，不要追问链。
+pub fn suggest_topics_system_prompt(language: Language, n: usize) -> String {
+    let coach = language.label_zh();
+    format!(
+        "你是口语陪练的话题策划。根据学习者的档案，生成 {n} 个值得和他聊的开场问题。\n\
+         规则：\n\
+         - 每条是一句用{coach}写的具体问题，能让学习者用自己的生活经历回答；\
+           不要输出话题名词，也不要追问链；\n\
+         - 优先贴档案里的兴趣、目标与身份，但不要逐字复述档案；\
+           档案之外不要自作主张换领域；\n\
+         - 每条不超过 20 个词，日常口语难度；\n\
+         - 只输出一个 JSON 字符串数组：不要 Markdown 代码块、不要解释。\n\
+         输出格式：[\"<问题 1>\", \"<问题 2>\"]"
+    )
+}
+
+/// 话题推荐的 user message：档案清单 + 期望条数。
+pub fn suggest_topics_user_message(memories: &[MemoryRecord], n: usize) -> String {
+    let list = memories
+        .iter()
+        .filter(|m| !m.content.trim().is_empty())
+        .map(|m| format!("- [{}] {}", m.kind, m.content.trim()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("学习者的档案：\n{list}\n\n按档案用目标语言写 {n} 个开场问题。")
 }
 
 /// 查词用的 system prompt。
@@ -1023,6 +1055,7 @@ mod memory_prompt_tests {
             id: "m1".into(),
             content: "   ".into(),
             kind: "fact".into(),
+            source: "ai".into(),
             updated_at: 0,
         };
         assert!(memory_block(&[blank]).is_none(), "空白内容不算记忆");
@@ -1034,6 +1067,7 @@ mod memory_prompt_tests {
             id: "m1".into(),
             content: "备考雅思口语".into(),
             kind: "goal".into(),
+            source: "ai".into(),
             updated_at: 0,
         };
         let block = memory_block(&[m]).expect("有记忆");
@@ -1050,6 +1084,7 @@ mod memory_prompt_tests {
             id: "m1".into(),
             content: "喜欢聊周末话题".into(),
             kind: "interest".into(),
+            source: "ai".into(),
             updated_at: 0,
         };
         let msg = memory_extract_user_message("user: hi\nassistant: hello", &[m]);

@@ -114,16 +114,37 @@ pub async fn list_memories(state: State<'_, AppState>) -> Result<Vec<MemoryRecor
 }
 
 /// 写一条记忆：有 id 是编辑，没有 id 是新增。
+/// `source` 标记来源：手动面板传 manual；缺省按手动处理（旧调用方兼容）。
 #[tauri::command]
 pub async fn save_memory(
     state: State<'_, AppState>,
     id: Option<String>,
     content: String,
     kind: Option<String>,
+    source: Option<String>,
 ) -> Result<MemoryRecord, ErrorPayload> {
     Ok(state
         .service
-        .save_memory(id, content, kind.unwrap_or_else(|| "fact".into()))
+        .save_memory(
+            id,
+            content,
+            kind.unwrap_or_else(|| "fact".into()),
+            source.unwrap_or_else(|| "manual".into()),
+        )
+        .await?)
+}
+
+/// 话题推荐：按学习者档案生成几个可以立刻开聊的开场问题。
+/// 档案为空时返回空数组，前端据此隐藏推荐区。
+#[tauri::command]
+pub async fn suggest_topics(
+    state: State<'_, AppState>,
+    n: Option<usize>,
+) -> Result<Vec<String>, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state
+        .service
+        .suggest_topics(&config, n.unwrap_or(3))
         .await?)
 }
 
