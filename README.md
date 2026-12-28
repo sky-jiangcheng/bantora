@@ -7,8 +7,8 @@
 <h1 align="center">Zantela</h1>
 
 <p align="center">
-  <b>Banter on. Turn small talk into confidence.</b><br/>
-  A local-first office-small-talk practice app for English, Japanese, German and Spanish.
+  <b>Quiet practice for spare moments.</b><br/>
+  A local-first language practice app for English, Japanese, German and Spanish — fit it into the spare minutes between things, in a quiet corner.
   Pick a scenario → type what you would say → get a four-dimension rubric score plus one upgrade expression → rewrite it, compare the two, then read it out loud.<br/>
   One config file and one SQLite session store, all on your machine; run models on Ollama or any OpenAI-compatible endpoint.<br/>
   English is the measured baseline; Japanese, German and Spanish run end to end but are still 🧪 unmeasured.
@@ -38,11 +38,11 @@
 
 **Zantela** is the product name: a short, three-syllable invented word chosen to be easy to say and remember. The Chinese working subtitle describes the experience — a quiet corner for practicing a language in spare moments.
 
-Speaking rarely falls apart in a meeting room. It falls apart at the pantry: two minutes, no agenda, and the only line you can find is "Yeah, busy." Every app teaches you to give a talk; none rehearse the small talk.
+Most apps push long voice drills. Zantela fits the spare minutes between things, in a quiet corner: choose a small scenario, type what you would say, refine it, then read it out loud.
 
 | The problem today | What Zantela does |
 | :--- | :--- |
-| ☕ **At the pantry you only manage "Yeah, busy"**: no topic at hand, and the exchange dies after two lines. | **Five pantry scenes**: pantry chat, 30-second elevator hello, meeting icebreaker, Friday wrap-up, pantry hot topic — each with one deliverable opener, openness 1 → 3. |
+| ☕ **Few minutes to find a topic**: no subject at hand, and the exchange dies after two lines. | **Five everyday micro-scenes**: pantry chat, 30-second elevator hello, meeting icebreaker, Friday wrap-up, pantry hot topic — each with one deliverable opener, openness 1 → 3. |
 | 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Write first, say it after**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
 | 🗣️ **Input without output**: vocabulary and sample answers do not make you speak. | **A forced output loop**: every turn requires a line; you submit once and get a rubric score with an upgrade expression and commentary. |
 | 🎯 **Black-box scoring**: one total score tells you nothing about what to fix. | **Explainable scoring**: four dimensions of your target language (English: grammar / idiomatic wording / sentence variety / coherence), with weights, comments, and concrete suggestions. |

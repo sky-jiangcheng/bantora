@@ -50,8 +50,8 @@ for (const locale of ['en', 'ja', 'de', 'es']) {
 expectExcludes('frontend/src/ui/settings.ts', '磨句家族', '设置页家族名兜底仍含 v4 品牌名');
 
 // 品牌口径
-expectIncludes('README.zh-CN.md', '把闲聊，练成底气', '中文标语');
-expectIncludes('README.md', 'Banter on', '英文标语');
+expectIncludes('README.zh-CN.md', '碎片时间，安静练表达', '中文标语');
+expectIncludes('README.md', 'Quiet practice for spare moments', '英文标语');
 expectIncludes('brand/BRAND.md', 'Zantela', '品牌手册主名');
 
 // 场景体系：茶水间五景必须落地在场景表
