@@ -21,7 +21,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const CONFIG_VERSION: &str = "1.0.0";
 
 /// 加密 API Key 用的主密钥环境变量。
-pub const MASTER_ENV: &str = "OPENSAY_MASTER_KEY";
+pub const MASTER_ENV: &str = "ZANTELA_MASTER_KEY";
 
 /// 维度权重求和允许的误差。
 pub const WEIGHT_TOLERANCE: f32 = 0.01;
@@ -60,27 +60,27 @@ fn expand_tilde_with_home(path: &str, home: Option<&str>) -> String {
     }
 }
 
-/// Windows 配置目录：APPDATA\opensay，缺 APPDATA 时用 USERPROFILE 推回同一位置。
+/// Windows 配置目录：APPDATA\zantela，缺 APPDATA 时用 USERPROFILE 推回同一位置。
 /// 非 Windows 只由单测调用，否则 clippy -D warnings 会报 dead_code。
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn windows_config_dir(appdata: Option<String>, profile: Option<String>) -> Option<PathBuf> {
     let nonempty = |v: String| (!v.trim().is_empty()).then_some(PathBuf::from(v));
     appdata
         .and_then(nonempty)
-        .map(|p| p.join("opensay"))
+        .map(|p| p.join("zantela"))
         .or_else(|| {
             profile
                 .and_then(nonempty)
-                .map(|p| p.join("AppData").join("Roaming").join("opensay"))
+                .map(|p| p.join("AppData").join("Roaming").join("zantela"))
         })
 }
 
-/// 默认配置路径：显式 XDG_CONFIG_HOME 仍优先；Windows 默认落在 APPDATA\opensay，
+/// 默认配置路径：显式 XDG_CONFIG_HOME 仍优先；Windows 默认落在 APPDATA\zantela，
 /// 其余平台沿用 XDG_CONFIG_HOME / HOME/.config，不再依赖 Windows 上缺失的 HOME。
 pub fn config_path() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("opensay").join("config.json");
+            return PathBuf::from(xdg).join("zantela").join("config.json");
         }
     }
     #[cfg(target_os = "windows")]
@@ -91,7 +91,7 @@ pub fn config_path() -> PathBuf {
     }
     PathBuf::from(home_dir().unwrap_or_default())
         .join(".config")
-        .join("opensay")
+        .join("zantela")
         .join("config.json")
 }
 
@@ -220,7 +220,7 @@ fn has_stored_ciphertext(config: &Config) -> bool {
 /// 调用方必须确认旧密文可以作废（用户重新输入了 API Key），
 /// 否则已存的密文会永远解不开。
 pub fn rotate_master_key() -> String {
-    let key = format!("opensay-{v:016x}", v = rand_u64());
+    let key = format!("zantela-{v:016x}", v = rand_u64());
     save_master_key(&key);
     key
 }
@@ -306,7 +306,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let file_name = path
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_else(|| "opensay".to_string());
+        .unwrap_or_else(|| "zantela".to_string());
     // 临时名带上进程号：桌面端与 CLI 可能同时保存配置，
     // 共用一个临时文件的话，其中一方会把对方写了一半的内容替换上去。
     let tmp = path.with_file_name(format!("{file_name}.{}.tmp", std::process::id()));
@@ -1417,7 +1417,7 @@ impl Default for Config {
             },
             asr: AsrConfig::default(),
             persistence: PersistenceConfig {
-                db_path: "~/Library/Application Support/opensay/coach.db".to_string(),
+                db_path: "~/Library/Application Support/zantela/coach.db".to_string(),
                 history_limit: default_history_limit(),
             },
         }
@@ -1617,11 +1617,11 @@ mod tests {
     /// 把配置目录指到临时路径，并禁用系统钥匙串（测试不能碰真实凭据）。
     fn temp_config_dir(tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("opensay-cfgtest-{}-{tag}", std::process::id()));
+            std::env::temp_dir().join(format!("zantela-cfgtest-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建临时目录");
         std::env::set_var("XDG_CONFIG_HOME", &dir);
-        std::env::set_var("OPENSAY_NO_KEYCHAIN", "1");
+        std::env::set_var("ZANTELA_NO_KEYCHAIN", "1");
         dir
     }
 
@@ -1643,7 +1643,7 @@ mod tests {
         );
 
         std::env::remove_var("XDG_CONFIG_HOME");
-        std::env::remove_var("OPENSAY_NO_KEYCHAIN");
+        std::env::remove_var("ZANTELA_NO_KEYCHAIN");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1664,19 +1664,19 @@ mod tests {
         );
 
         std::env::remove_var("XDG_CONFIG_HOME");
-        std::env::remove_var("OPENSAY_NO_KEYCHAIN");
+        std::env::remove_var("ZANTELA_NO_KEYCHAIN");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn expand_tilde_uses_provided_home() {
         let got = expand_tilde_with_home(
-            "~/Library/Application Support/opensay/coach.db",
+            "~/Library/Application Support/zantela/coach.db",
             Some("/home/u"),
         );
         assert_eq!(
             got,
-            PathBuf::from("/home/u/Library/Application Support/opensay/coach.db").to_string_lossy()
+            PathBuf::from("/home/u/Library/Application Support/zantela/coach.db").to_string_lossy()
         );
     }
 
@@ -1692,14 +1692,14 @@ mod tests {
         let appdata = r"C:\Users\u\AppData\Roaming";
         let profile = r"C:\Users\u";
         let got = windows_config_dir(Some(appdata.into()), Some(profile.into())).unwrap();
-        assert_eq!(got, PathBuf::from(appdata).join("opensay"));
+        assert_eq!(got, PathBuf::from(appdata).join("zantela"));
         let got = windows_config_dir(None, Some(profile.into())).unwrap();
         assert_eq!(
             got,
             PathBuf::from(profile)
                 .join("AppData")
                 .join("Roaming")
-                .join("opensay")
+                .join("zantela")
         );
         assert!(windows_config_dir(None, None).is_none());
     }
@@ -1709,7 +1709,7 @@ mod tests {
     fn config_path_honors_xdg_override() {
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let previous = std::env::var_os("XDG_CONFIG_HOME");
-        std::env::set_var("XDG_CONFIG_HOME", "/tmp/opensay-xdg-probe");
+        std::env::set_var("XDG_CONFIG_HOME", "/tmp/zantela-xdg-probe");
         let got = config_path();
         match previous {
             Some(v) => std::env::set_var("XDG_CONFIG_HOME", v),
@@ -1717,7 +1717,7 @@ mod tests {
         }
         assert_eq!(
             got,
-            PathBuf::from("/tmp/opensay-xdg-probe/opensay/config.json")
+            PathBuf::from("/tmp/zantela-xdg-probe/zantela/config.json")
         );
     }
 
@@ -1753,7 +1753,7 @@ mod tests {
         use std::fs::File;
         use std::os::unix::fs::PermissionsExt;
         let pid = std::process::id();
-        let dir = std::env::temp_dir().join(format!("opensay-perm-{pid}"));
+        let dir = std::env::temp_dir().join(format!("zantela-perm-{pid}"));
         let _ = std::fs::create_dir_all(&dir);
         let file = dir.join("secret.txt");
         File::create(&file).expect("建临时文件");

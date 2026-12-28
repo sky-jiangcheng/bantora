@@ -16,7 +16,7 @@
 //! 密钥也不再经过命令行（`cmdkey /pass:` 会明文出现在进程列表里）。
 //!
 //! 任何失败都按「不可用」处理，由 `config` 层回退到 `master.key` 文件。
-//! 设置 `OPENSAY_NO_KEYCHAIN=1` 可显式禁用（CI / 无桌面会话环境）。
+//! 设置 `ZANTELA_NO_KEYCHAIN=1` 可显式禁用（CI / 无桌面会话环境）。
 //!
 //! 已知限制：macOS 的密钥通过命令行参数传入，短时可见于进程列表；
 //! Windows 与 Linux 不再有这个问题（前者走 API，后者走 stdin）。
@@ -24,9 +24,9 @@
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use std::process::{Command, Stdio};
 
-const SERVICE: &str = "opensay-master-key";
-const ACCOUNT: &str = "opensay";
-pub const DISABLE_ENV: &str = "OPENSAY_NO_KEYCHAIN";
+const SERVICE: &str = "zantela-master-key";
+const ACCOUNT: &str = "zantela";
+pub const DISABLE_ENV: &str = "ZANTELA_NO_KEYCHAIN";
 
 #[derive(Clone, Copy)]
 enum Op {
@@ -109,7 +109,7 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
             Op::Save => {
                 cmd.args([
                     "store",
-                    "--label=OpenSay master key",
+                    "--label=Zantela master key",
                     "service",
                     SERVICE,
                     "account",
@@ -163,7 +163,7 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// Windows 凭据管理器直连。
 ///
-/// 目标名与旧实现保持一致（`cmdkey /generic:opensay-master-key`），
+/// 目标名与旧实现保持一致（`cmdkey /generic:zantela-master-key`），
 /// 所以升级前写入的凭据照旧读得到，用户不需要重新配置。
 #[cfg(target_os = "windows")]
 mod wincred {
@@ -276,8 +276,8 @@ mod tests {
     #[test]
     fn utf16le_decoding_round_trips() {
         assert_eq!(
-            utf16le_string(&utf16le_bytes("opensay-abc")).as_deref(),
-            Some("opensay-abc")
+            utf16le_string(&utf16le_bytes("zantela-abc")).as_deref(),
+            Some("zantela-abc")
         );
         assert_eq!(
             utf16le_string(&utf16le_bytes("密钥🔑")).as_deref(),

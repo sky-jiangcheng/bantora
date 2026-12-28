@@ -18,7 +18,7 @@ import {
 } from './learning';
 
 /** 一次性迁移标记：localStorage 存量只导入一次，之后不再复活已删除的单元。 */
-export const LEARNING_MIGRATED_KEY = 'opensay.learning.migrated';
+export const LEARNING_MIGRATED_KEY = 'zantela.learning.migrated';
 
 let cache: LearningUnit[] | null = null;
 /** 最近一次读到的原始 payload：记录损坏时导出的是原文，不是被过滤后的残片。 */

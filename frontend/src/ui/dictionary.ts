@@ -31,7 +31,7 @@ export interface WordEntry {
 /** 词典面板的两页：查词与翻译。 */
 type DictPane = 'word' | 'translate';
 
-const BOOK_KEY = 'opensay.wordbook';
+const BOOK_KEY = 'zantela.wordbook';
 
 /** 生词本条目：释义只留一份摘要，够复习就行。 */
 interface BookItem {

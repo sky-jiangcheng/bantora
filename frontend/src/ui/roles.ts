@@ -254,16 +254,16 @@ export function rolePicker(variant: 'compact' | 'settings' = 'compact'): HTMLEle
  *
  * 落盘在配置里，同时由后端同步当前会话的角色记录——
  * 这样翻历史时能看出「这句是跟谁说的」。
- * 换完广播 `opensay:role-change`，界面自己重绘。
+ * 换完广播 `zantela:role-change`，界面自己重绘。
  */
 export async function setCurrentRole(role: RoleId): Promise<void> {
   if (!ROLES.some((r) => r.id === role)) return;
   if (!isRoleUnlocked(role, currentCrowns(), currentRole())) return;
   if (store.config) store.config.app.role = role;
-  document.dispatchEvent(new CustomEvent('opensay:role-change', { detail: role }));
+  document.dispatchEvent(new CustomEvent('zantela:role-change', { detail: role }));
   // P2-1：切换时说明「为什么此刻练这个人」——用途 + 语气，让换人有理由而非只换头像。
   document.dispatchEvent(
-    new CustomEvent('opensay:role-reason', {
+    new CustomEvent('zantela:role-reason', {
       detail: t('role.whySwitched', { name: coachLabel(role), purpose: rolePurpose(role), tone: roleTone(role) }),
     }),
   );

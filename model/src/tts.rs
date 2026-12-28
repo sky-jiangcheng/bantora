@@ -7,8 +7,8 @@
 use crate::error::ModelError;
 use crate::pool::pooled_blocking_client;
 use crate::request::audio_speech_url;
-use opensay_core::config::TtsEngine as TtsEngineKind;
-use opensay_core::{ModelEndpoint, TtsError, TtsRequest, TtsSynthesizer};
+use zantela_core::config::TtsEngine as TtsEngineKind;
+use zantela_core::{ModelEndpoint, TtsError, TtsRequest, TtsSynthesizer};
 use serde::Serialize;
 use std::sync::Arc;
 use std::time::Duration;
@@ -54,8 +54,8 @@ impl HttpTtsEngine {
 
     fn engine_kind(&self) -> TtsEngineKind {
         match self.endpoint.provider {
-            Some(opensay_core::ProviderId::Azure) => TtsEngineKind::Azure,
-            Some(opensay_core::ProviderId::OpenAi) => TtsEngineKind::Openai,
+            Some(zantela_core::ProviderId::Azure) => TtsEngineKind::Azure,
+            Some(zantela_core::ProviderId::OpenAi) => TtsEngineKind::Openai,
             _ => TtsEngineKind::Openai,
         }
     }
@@ -126,7 +126,7 @@ impl From<ModelError> for TtsError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opensay_core::{ModelSource, ProviderId};
+    use zantela_core::{ModelSource, ProviderId};
 
     #[test]
     fn speech_request_omits_optional_fields() {

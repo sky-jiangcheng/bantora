@@ -9,7 +9,7 @@
 
 产物：
     out/<model>.config.json    实际下发的配置
-    out/<model>.report.json    opensay-eval 的 JSON 报告
+    out/<model>.report.json    zantela-eval 的 JSON 报告
     out/REPORT.md              对比与结论
 """
 

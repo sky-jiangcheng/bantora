@@ -61,7 +61,7 @@
     }
   },
   "persistence": {
-    "db_path": "~/Library/Application Support/opensay/coach.db",
+    "db_path": "~/Library/Application Support/zantela/coach.db",
     "history_limit": 500
   }
 }

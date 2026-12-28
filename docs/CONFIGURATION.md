@@ -12,9 +12,9 @@ Zantela's desktop app and LAN sync share the same configuration contract.
 
 | Item | Path |
 | :--- | :--- |
-| Configuration | `~/.config/opensay/config.json` (`XDG_CONFIG_HOME` takes priority) |
-| Master key | `~/.config/opensay/master.key` (permissions 600) |
-| Session database | Specified by `persistence.db_path`, default `~/Library/Application Support/opensay/coach.db` |
+| Configuration | `~/.config/zantela/config.json` (`XDG_CONFIG_HOME` takes priority) |
+| Master key | `~/.config/zantela/master.key` (permissions 600) |
+| Session database | Specified by `persistence.db_path`, default `~/Library/Application Support/zantela/coach.db` |
 
 The desktop app persists immediately after saving. If the configuration fails to load, the app starts with the default configuration instead of crashing.
 
@@ -76,7 +76,7 @@ The desktop app persists immediately after saving. If the configuration fails to
     }
   },
   "persistence": {
-    "db_path": "~/Library/Application Support/opensay/coach.db",
+    "db_path": "~/Library/Application Support/zantela/coach.db",
     "history_limit": 50
   }
 }
@@ -158,13 +158,13 @@ Validation entry points: `Config::validate()` (Rust) and `validateConfig()` (TS)
 - Encryption is stream obfuscation with a master key, used to prevent plaintext leakage; **it does not provide integrity protection**;
 - The master key is generated from the operating system's random source (`getrandom`), not from predictable entropy such as "timestamp + PID";
 - `master.key` and the ciphertext-containing `config.json` are both written with 0600 permissions;
-- The master key is stored in the OS keychain by default (macOS Keychain / Windows Credential Manager / Linux Secret Service), with a `0600` `master.key` file as fallback when the keychain is unavailable; set `OPENSAY_NO_KEYCHAIN=1` for file-only mode. Existing `master.key` values are migrated to the keychain on next use.
+- The master key is stored in the OS keychain by default (macOS Keychain / Windows Credential Manager / Linux Secret Service), with a `0600` `master.key` file as fallback when the keychain is unavailable; set `ZANTELA_NO_KEYCHAIN=1` for file-only mode. Existing `master.key` values are migrated to the keychain on next use.
 
 ---
 
 ## 6. Persistence
 
-The SQLite repository implements the `opensay_core::SessionRepo` port, with four tables:
+The SQLite repository implements the `zantela_core::SessionRepo` port, with four tables:
 
 | Table | Purpose |
 | :--- | :--- |

@@ -34,8 +34,8 @@ import { renderMic } from './voice';
 import { openReview } from './review';
 import { refreshGradePanel } from './review-panel';
 
-export const ACTIVE_KEY = 'opensay.activeSession';
-export const SORT_KEY = 'opensay.sessionSort';
+export const ACTIVE_KEY = 'zantela.activeSession';
+export const SORT_KEY = 'zantela.sessionSort';
 
 /**
  * 侧栏的「筛选」按钮 + 弹出菜单。

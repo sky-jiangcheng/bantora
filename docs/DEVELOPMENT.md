@@ -11,7 +11,7 @@ For contributors: directory layout, test matrix, evaluation, releases, and known
 ## 1. Directory Layout
 
 ```text
-opensay/
+zantela/
 ├── config.schema.json          # Authoritative config contract (JSON Schema 2020-12)
 ├── core/                       # Pure Rust core, zero GUI / network dependencies
 │   ├── src/
@@ -130,7 +130,7 @@ Checks whether the Tauri command registry and frontend bridge methods cover the 
 
 ## 5. Gold-Set Regression and Model Selection
 
-`opensay-eval` answers "after changing the prompt / switching models, is scoring still stable?"
+`zantela-eval` answers "after changing the prompt / switching models, is scoring still stable?"
 
 ```bash
 cd eval
@@ -217,7 +217,7 @@ The script verifies the tag matches `tauri.conf.json`, installs `x86_64-apple-da
 
 The `ios` job in [release.yml](../.github/workflows/release.yml) builds an IPA on every `v*` tag. It degrades gracefully: without signing secrets it still produces an archive (useful for catching white-screen / permission issues), and only signs, exports and uploads when the corresponding secrets are present.
 
-Config files: `src-tauri/tauri.ios.conf.json` (bundle id `app.opensay.desktop.ios`) and `src-tauri/Info.ios.plist` (`NSMicrophoneUsageDescription` — required for voice input; iOS kills the app without it).
+Config files: `src-tauri/tauri.ios.conf.json` (bundle id `app.zantela.desktop.ios`) and `src-tauri/Info.ios.plist` (`NSMicrophoneUsageDescription` — required for voice input; iOS kills the app without it).
 
 Repository Secrets required, in the order they become necessary:
 
@@ -271,7 +271,7 @@ re-run `xcodebuild` without `-quiet` locally to see the full message.
 ## 7. Known Boundaries
 
 - Installers are unsigned by default; before official distribution, configure macOS signing / notarization and Windows code signing.
-- Key obfuscation provides no integrity protection, only protection against plaintext; the master key is currently read from `master.key` / `OPENSAY_MASTER_KEY`, and production should use the system keychain.
+- Key obfuscation provides no integrity protection, only protection against plaintext; the master key is currently read from `master.key` / `ZANTELA_MASTER_KEY`, and production should use the system keychain.
 - Browser ASR / TTS depends on WebView capabilities; when unsupported, they fall back to the HTTP engines respectively.
 - `edge` TTS is not yet implemented (requires a WebSocket client).
 - The frontend is not yet wired to a test runner; `tsc` + `vite build` + Rust tests are the current acceptance baseline.

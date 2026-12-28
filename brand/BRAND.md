@@ -6,7 +6,7 @@
 >
 > **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识不随品牌改名**：bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`、crate 名 `opensay-*` 一律保留。它们属于实现层，不属于展示层。仓库 slug `bantora` 与本地目录名属第二步待改项，本步不动。
+> **技术标识（第二步已随品牌改为 Zantela）**：bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 与品牌资产文件名 `zantela-*` 均已改名。仓库 slug 待 GitHub 远程重命名后同步本地 remote 与文档链接。
 
 ## 0. 沿革
 
@@ -28,7 +28,7 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 |---|---|---|
 | 现行英文名 | **Zantela** | 三音节自造词，顺口好记；无固定词根，含义由产品体验填充 |
 | 历史名称 | Bantora / 伴叨 | 上一版品牌，仅用于沿革与旧资产追溯，不做日常称呼 |
-| 技术标识 | `opensay` | 见文首，不随品牌改 |
+| 技术标识 | `zantela` | 见文首，不随品牌改 |
 
 **查重状态（必须如实标注）**：Zantela 的商标第 9 / 41 / 42 类、域名实时 WHOIS、各地区商店近形、社媒账号**尚未正式确认**；公开网页检索干净 ≠ 商标可注册，终审前不得视为已获品牌安全。
 
@@ -165,15 +165,15 @@ v6 的轻条纹极简、克制，但三条孤零零的横杠在任何图标集�
 
 | 资产 | 文件 |
 |---|---|
-| 符号 · 浅底版 | `brand/bantora-mark.svg`（信心蓝气泡 + 白色条杠） |
-| 符号 · 深底版 | `brand/bantora-mark-dark.svg`（天蓝气泡 + 墨色条杠） |
-| 紧凑版 / 超小版 | `brand/bantora-mark-compact.svg`、`-compact-dark.svg`、`bantora-mark-mini.svg`、`-mini-dark.svg` |
-| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/bantora-mark-mono-black.svg`、`-white.svg`、`-gray.svg`（mask 真镂空，可叠任意底） |
-| 横排字标（正式场合） | `brand/bantora-lockup.svg`、`bantora-lockup-dark.svg` |
-| 竖排字标（社媒 / 周边 / 贴纸） | `brand/bantora-lockup-stacked.svg`、`-stacked-dark.svg` |
-| 应用图标源 | `brand/bantora-appicon.svg` → `bantora-appicon-source.png`（1024 满幅，无自带圆角） |
+| 符号 · 浅底版 | `brand/zantela-mark.svg`（信心蓝气泡 + 白色条杠） |
+| 符号 · 深底版 | `brand/zantela-mark-dark.svg`（天蓝气泡 + 墨色条杠） |
+| 紧凑版 / 超小版 | `brand/zantela-mark-compact.svg`、`-compact-dark.svg`、`zantela-mark-mini.svg`、`-mini-dark.svg` |
+| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/zantela-mark-mono-black.svg`、`-white.svg`、`-gray.svg`（mask 真镂空，可叠任意底） |
+| 横排字标（正式场合） | `brand/zantela-lockup.svg`、`zantela-lockup-dark.svg` |
+| 竖排字标（社媒 / 周边 / 贴纸） | `brand/zantela-lockup-stacked.svg`、`-stacked-dark.svg` |
+| 应用图标源 | `brand/zantela-appicon.svg` → `zantela-appicon-source.png`（1024 满幅，无自带圆角） |
 | favicon | `frontend/public/favicon.svg`（32px 档用紧凑版） |
-| **零件系统（v6 遗存）** | `brand/bantora-bars-*.svg`：打字指示 / 进度 / 里程碑，不承担品牌识别 |
+| **零件系统（v6 遗存）** | `brand/zantela-bars-*.svg`：打字指示 / 进度 / 里程碑，不承担品牌识别 |
 
 生成脚本：[`scripts/render-bubble.py`](../scripts/render-bubble.py)（几何的唯一权威来源；界面内联版本在 `frontend/src/ui/brand-mark.ts`，两者必须逐值一致，`scripts/check-brand.mjs` 会校验）。
 
@@ -254,13 +254,13 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 
 | 层 | 改了什么 | 文件 |
 |---|---|---|
-| 标识 | 三条孤杠 → **茶话泡**（气泡 + 三条打字杠）；新增紧凑 / 超小 / 单色（真镂空）共 11 个 SVG；字标换新符号 | `brand/bantora-mark*.svg`、`brand/bantora-lockup*.svg`、`scripts/render-bubble.py` |
-| 图标 | 蓝底反白平涂 → **满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠**，最下一条暖橙 | `brand/bantora-appicon.svg`、`brand/bantora-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
-| 零件系统 | Ease Bars 保留但**降级**为零件（打字节奏 / 进度 / 里程碑），不再承担品牌识别 | `brand/bantora-bars-*.svg`、`frontend/src/ui/brand-mark.ts` |
+| 标识 | 三条孤杠 → **茶话泡**（气泡 + 三条打字杠）；新增紧凑 / 超小 / 单色（真镂空）共 11 个 SVG；字标换新符号 | `brand/zantela-mark*.svg`、`brand/zantela-lockup*.svg`、`scripts/render-bubble.py` |
+| 图标 | 蓝底反白平涂 → **满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠**，最下一条暖橙 | `brand/zantela-appicon.svg`、`brand/zantela-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
+| 零件系统 | Ease Bars 保留但**降级**为零件（打字节奏 / 进度 / 里程碑），不再承担品牌识别 | `brand/zantela-bars-*.svg`、`frontend/src/ui/brand-mark.ts` |
 | 界面 | 品牌符号位改用茶话泡（`brandMark()`），颜色走 `--brand-mark` / `--brand-mark-bar`；首屏主视觉改按原比例 + 圆角显示，不再方形裁切 | `frontend/src/ui/brand-mark.ts`、`frontend/src/ui/messages.ts`、`frontend/src/styles.css`、`frontend/src/styles/tokens.css` |
 | 角色标识 | 方形 PNG 照片 → **设计化 SVG 角色徽章**（圆形 + 专属色 + 浅色剪影 + 识别特征件） | `frontend/public/roles/*.svg`、`frontend/src/mascots.ts`、`frontend/src/ui/roles.ts`、`brand/FAMILY.md` |
 | 门禁 | 巡检新增茶话泡资产、符号与界面内联几何一致性、渐变红线（仅底板允许）校验 | `scripts/check-brand.mjs` |
 
-**没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.opensay.desktop`、主二进制 `opensay`、配置目录 `opensay`。
+**没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`。
 
-**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/bantora-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。
+**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/zantela-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。

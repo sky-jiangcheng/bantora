@@ -12,7 +12,7 @@ import type { Lang } from '../lib/types';
 
 export type { Lang };
 
-const LANG_KEY = 'opensay.uiLang';
+const LANG_KEY = 'zantela.uiLang';
 
 let current: Lang = 'zh';
 

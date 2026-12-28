@@ -1,7 +1,7 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Zantela" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="Zantela" /></picture></a>
 </p>
 
 <h1 align="center">Zantela</h1>
@@ -86,7 +86,7 @@
 ./scripts/build-desktop.sh --no-bundle # 只编译不打包
 ```
 
-配置写在 `~/.config/opensay/config.json`，下次启动生效。开发与测试命令见 [DEVELOPMENT.md](docs/DEVELOPMENT.zh-CN.md)。
+配置写在 `~/.config/zantela/config.json`，下次启动生效。开发与测试命令见 [DEVELOPMENT.md](docs/DEVELOPMENT.zh-CN.md)。
 
 ---
 
@@ -152,15 +152,15 @@ flowchart TB
     UI["桌面 App<br/>Tauri v2 + TypeScript"] --> CMD["Tauri commands<br/>薄壳转发"]
     CMD --> SVC
     SVC --> ACT["CoachActor<br/>mpsc 串行 · 状态唯一所有者"]
-    ACT --> CORE["opensay-core<br/>状态机 / 打分 / 配置契约"]
-    SVC --> MODEL["opensay-model<br/>OpenAI 兼容 + SSE + 重试"]
-    SVC --> STORE["opensay-store<br/>SQLite 持久化"]
+    ACT --> CORE["zantela-core<br/>状态机 / 打分 / 配置契约"]
+    SVC --> MODEL["zantela-model<br/>OpenAI 兼容 + SSE + 重试"]
+    SVC --> STORE["zantela-store<br/>SQLite 持久化"]
 ```
 
 **设计原则：业务规则只有一份。** Rust core 是唯一实现，Tauri 只做转发，前端镜像只保证类型与时序一致；任何规则改动都必须落在 `core/`。
 
 ```text
-opensay/
+zantela/
 ├── core/        # 纯 Rust：配置 / 打分 / 状态机 / ASR·TTS 端口
 ├── model/       # OpenAI 兼容客户端：非流式、流式、TTS / ASR、重试
 ├── store/       # SQLite：sessions / turns / messages / scores
@@ -236,7 +236,7 @@ npm --prefix frontend run build
 ## 已知边界
 
 - 安装包默认未签名；正式分发前需配置 macOS 签名 / 公证与 Windows 代码签名。
-- 密钥是带主密钥的流混淆，防明文泄露但不提供完整性保护；主密钥默认存系统钥匙串，不可用时回退 0600 的 `master.key`。`OPENSAY_NO_KEYCHAIN=1` 可强制只用文件。macOS/Windows 写入时密钥会短暂出现在进程列表。
+- 密钥是带主密钥的流混淆，防明文泄露但不提供完整性保护；主密钥默认存系统钥匙串，不可用时回退 0600 的 `master.key`。`ZANTELA_NO_KEYCHAIN=1` 可强制只用文件。macOS/Windows 写入时密钥会短暂出现在进程列表。
 - 浏览器语音识别取决于 WebView 是否实现 SpeechRecognition；不支持时改用 `http` ASR。
 - 模型调用需要可用的 OpenAI 兼容端点；集成测试使用本地假服务，不依赖外网。
 - 日语 / 德语 / 西班牙语**尚未跑金标集**：分数只作参考；角色人设与讲评文案由模型起草，仍需人工审校（语气、敬语、正式度）。

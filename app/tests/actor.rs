@@ -1,11 +1,11 @@
 //! Actor 的集成测试：消息串行、落库、恢复。
 
-use opensay_app::{CoachHandle, PersistMeta};
-use opensay_core::{
+use zantela_app::{CoachHandle, PersistMeta};
+use zantela_core::{
     DimensionScore, Language, PracticeAction, PracticeState, ScoreReport, SessionFilter,
     SessionMode, SessionSort, Thresholds, UiLanguage, Verdict,
 };
-use opensay_store::SqliteRepo;
+use zantela_store::SqliteRepo;
 
 fn handle() -> CoachHandle {
     let repo = SqliteRepo::open(":memory:").expect("内存库");
@@ -43,7 +43,7 @@ fn meta() -> PersistMeta {
 async fn progress_overview_aggregates_recent_sessions() {
     let coach = handle();
     let service =
-        opensay_app::CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
+        zantela_app::CoachService::new(zantela_model::OpenAiClient::new().unwrap(), coach.clone());
 
     for (topic, total) in [("First topic", 60u8), ("Second topic", 90u8)] {
         coach
@@ -922,7 +922,7 @@ async fn article_scores_get_their_own_attempt_counter() {
 async fn progress_overview_keeps_articles_on_their_own_track() {
     let coach = handle();
     let service =
-        opensay_app::CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
+        zantela_app::CoachService::new(zantela_model::OpenAiClient::new().unwrap(), coach.clone());
 
     let writing = coach
         .start_session(

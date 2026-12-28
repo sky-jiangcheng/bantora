@@ -9,7 +9,7 @@
 
 ## 0. Summary
 
-The current code is **hexagonal + Actor**: UI → `opensay-app` (`CoachService` + `CoachActor`) → `opensay-core`, with `model` and `store` attached outside the app as adapters. Core logic has zero GUI dependencies, and the 73 tests in `core` can be verified in seconds.
+The current code is **hexagonal + Actor**: UI → `zantela-app` (`CoachService` + `CoachActor`) → `zantela-core`, with `model` and `store` attached outside the app as adapters. Core logic has zero GUI dependencies, and the 73 tests in `core` can be verified in seconds.
 
 Phases 0–3 have all landed: model client, SQLite persistence, Actor serialization, unified error domain, evaluation CLI, TTS / ASR, and read-only LAN sync. The original migration plan is kept below as the design basis; where it differs from the implementation, the code is authoritative.
 
@@ -24,10 +24,10 @@ Desktop App (Tauri + TS)
         │ invoke
 src-tauri/commands.rs (thin shell)
         │
-opensay-app: CoachService + CoachActor (mpsc serialization)
-        ├── opensay-model: OpenAI-compatible + SSE + retry
-        ├── opensay-store: SQLite
-        └── opensay-core: config / scoring / state machine / ports
+zantela-app: CoachService + CoachActor (mpsc serialization)
+        ├── zantela-model: OpenAI-compatible + SSE + retry
+        ├── zantela-store: SQLite
+        └── zantela-core: config / scoring / state machine / ports
 ```
 
 ### 1.2 Module Responsibilities
@@ -51,7 +51,7 @@ opensay-app: CoachService + CoachActor (mpsc serialization)
 
 ### ADR-1: Single Rust implementation, frontend only mirrors
 
-**Decision**: Business rules are implemented only in `opensay-core`; the frontend TS is a type and presentation mirror.
+**Decision**: Business rules are implemented only in `zantela-core`; the frontend TS is a type and presentation mirror.
 
 **Rationale**: Avoid drift between "one set of ifs in the frontend, another in the backend". Core logic can be tested without the UI.
 
@@ -121,21 +121,21 @@ UI (renders snapshot only, makes no business judgment)
   ▼
 src-tauri: wiring only — command → CoachCommand → mpsc
   ▼
-opensay-app (use-case orchestration + port traits)
+zantela-app (use-case orchestration + port traits)
   CoachActor: exclusive state, processes commands serially
   ports: SessionRepo · ModelClient · TtsPort
-  ├── opensay-core: pure domain (config / scoring / state)
-  └── opensay-infra (adapters): SQLite · reqwest + SSE · Keychain · TTS
+  ├── zantela-core: pure domain (config / scoring / state)
+  └── zantela-infra (adapters): SQLite · reqwest + SSE · Keychain · TTS
 ```
 
 ### 4.2 New Modules
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `opensay-model` | OpenAI-compatible client: non-streaming scoring / streaming SSE chat / third-party TTS | ✅ Created |
-| `opensay-store` | SQLite repository, implements `SessionRepo` | ✅ Created |
-| `opensay-app` | Use-case orchestration + Actor (serial state, command channel) | ✅ Created |
-| `opensay-eval` | CLI: gold-set regression, runs without the UI | ✅ Created |
+| `zantela-model` | OpenAI-compatible client: non-streaming scoring / streaming SSE chat / third-party TTS | ✅ Created |
+| `zantela-store` | SQLite repository, implements `SessionRepo` | ✅ Created |
+| `zantela-app` | Use-case orchestration + Actor (serial state, command channel) | ✅ Created |
+| `zantela-eval` | CLI: gold-set regression, runs without the UI | ✅ Created |
 
 ### 4.3 Ports (trait draft)
 
@@ -334,7 +334,7 @@ pub enum CoachError {
 
 Externally serialized via `ErrorPayload { code, message, retryable }`; the frontend branches on `code` and uses `retryable` to decide whether to offer a "Retry".
 
-Retry strategy (implemented in `opensay-model::score_with_retry`):
+Retry strategy (implemented in `zantela-model::score_with_retry`):
 
 - Network / timeout / 5xx / 429 / scoring format: exponential backoff (150ms → 300ms → 600ms), 3 attempts by default;
 - 401 / 4xx / missing response fields: fail immediately, retry is pointless.
@@ -345,7 +345,7 @@ SSE must be consumed **on the Rust side** and then pushed to the frontend via Ta
 
 ### 7.4 Provider Presets
 
-The model is not necessarily local. `opensay-core::providers` maintains a provider registry that fixes "certain" information (default endpoints, auth requirements, streaming capability), and **explicit configuration always wins**:
+The model is not necessarily local. `zantela-core::providers` maintains a provider registry that fixes "certain" information (default endpoints, auth requirements, streaming capability), and **explicit configuration always wins**:
 
 ```rust
 "model": {
@@ -369,8 +369,8 @@ Speech has three paths; the engine is chosen in config with no code changes:
 
 | Engine | Synthesis location | Notes |
 |---|---|---|
-| `browser` | Frontend WebView | Zero cost; Rust only validates parameters and pushes the `opensay://tts` event, which `SpeechSynthesis` executes |
-| `openai` / `azure` | Rust side | Calls `/audio/speech`, pushes the result to the frontend as `opensay://tts-audio` (base64) |
+| `browser` | Frontend WebView | Zero cost; Rust only validates parameters and pushes the `zantela://tts` event, which `SpeechSynthesis` executes |
+| `openai` / `azure` | Rust side | Calls `/audio/speech`, pushes the result to the frontend as `zantela://tts-audio` (base64) |
 | `edge` | To be implemented | Requires a WebSocket client (tungstenite); currently returns an explicit error rather than a half-baked implementation |
 
 Key points:
@@ -403,7 +403,7 @@ Key points:
 | 2 | `SessionRepo` + SQLite, state machine restored from DB | State not lost after restart | ✅ Landed (`store/` crate, 21 tests) |
 | 3 | Mutex → Actor | Other commands do not block during long IO | ✅ Landed (`app/` crate, 22 tests) |
 | 4 | Unified `CoachError` + retry + tracing | Errors classifiable and observable | ✅ Landed (`ErrorPayload` wire format + backoff retry + tracing) |
-| 5 | `opensay-eval` CLI | One-click gold-set regression | ✅ Landed (`eval/` crate, 9 tests) |
+| 5 | `zantela-eval` CLI | One-click gold-set regression | ✅ Landed (`eval/` crate, 9 tests) |
 
 **The order cannot be reversed**: without 1, the UI is an empty shell; without 2, state is an illusion; do 1 and 2 first so that the change in 3 is minimal.
 

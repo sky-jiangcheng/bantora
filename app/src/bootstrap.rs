@@ -1,8 +1,8 @@
 //! 两个前端壳共用的启动装配：配置加载、仓储打开、服务构造。
 
-use opensay_core::{expand_tilde, Config};
-use opensay_model::OpenAiClient;
-use opensay_store::SqliteRepo;
+use zantela_core::{expand_tilde, Config};
+use zantela_model::OpenAiClient;
+use zantela_store::SqliteRepo;
 
 use crate::{CoachHandle, CoachService};
 
@@ -16,8 +16,8 @@ pub struct App {
 
 impl App {
     /// 从配置文件启动。路径不存在时回退到默认配置。
-    pub fn load(path: impl AsRef<std::path::Path>) -> Result<Self, opensay_core::CoachError> {
-        let config = Config::load(path).map_err(opensay_core::CoachError::from)?;
+    pub fn load(path: impl AsRef<std::path::Path>) -> Result<Self, zantela_core::CoachError> {
+        let config = Config::load(path).map_err(zantela_core::CoachError::from)?;
         Ok(Self::from_config(config))
     }
 

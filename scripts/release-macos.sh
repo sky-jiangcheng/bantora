@@ -117,7 +117,7 @@ fi
 
 [ -f "$DMG" ] || fail "没有产出 dmg"
 
-ARCHS="$(lipo -info "$APP_DIR/Contents/MacOS/opensay" 2>/dev/null || true)"
+ARCHS="$(lipo -info "$APP_DIR/Contents/MacOS/zantela" 2>/dev/null || true)"
 case "$ARCHS" in
   *x86_64*arm64*|*arm64*x86_64*) ok "双架构：$ARCHS" ;;
   *) fail "不是 universal 包：$ARCHS" ;;

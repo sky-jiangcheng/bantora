@@ -5,8 +5,8 @@
 //! 表现是解出乱码 → 请求不带 Authorization 头 → 服务端返回 HTTP 401。
 //! 这里锁死两条路径：同进程内解密、重启后靠 master.key 文件解密。
 
-use opensay_app::CoachService;
-use opensay_core::{
+use zantela_app::CoachService;
+use zantela_core::{
     build_provider_config, ensure_master_key, ensure_master_key_checked, master_key_path,
     save_config_file, Config, ProviderConfigRequest, ProviderId,
 };
@@ -18,12 +18,12 @@ static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 /// 把配置目录指向临时路径并清掉主密钥环境变量，制造「首次运行」场景。
 fn fresh_env(tag: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("opensay-keytest-{}-{tag}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("zantela-keytest-{}-{tag}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::env::set_var("XDG_CONFIG_HOME", &dir);
-    std::env::remove_var("OPENSAY_MASTER_KEY");
+    std::env::remove_var("ZANTELA_MASTER_KEY");
     // 测试走文件回退，不污染系统钥匙串。
-    std::env::set_var("OPENSAY_NO_KEYCHAIN", "1");
+    std::env::set_var("ZANTELA_NO_KEYCHAIN", "1");
     dir
 }
 
@@ -72,8 +72,8 @@ fn api_key_survives_restart_using_master_key_file() {
     save_config_file(&config).expect("落盘配置");
 
     // 模拟重启：环境变量清空，只能靠 master.key 文件解密。
-    std::env::remove_var("OPENSAY_MASTER_KEY");
-    let reloaded = Config::load(dir.join("opensay").join("config.json")).expect("读取配置");
+    std::env::remove_var("ZANTELA_MASTER_KEY");
+    let reloaded = Config::load(dir.join("zantela").join("config.json")).expect("读取配置");
 
     let plain = CoachService::api_key(&reloaded.model.scoring_endpoint());
     assert_eq!(
@@ -114,7 +114,7 @@ fn checked_master_key_refuses_to_rotate_when_ciphertext_exists() {
     save_config_file(&config).expect("落盘配置");
 
     // 模拟「主密钥彻底丢失」：环境变量清空、master.key 被删、钥匙串不可用。
-    std::env::remove_var("OPENSAY_MASTER_KEY");
+    std::env::remove_var("ZANTELA_MASTER_KEY");
     std::fs::remove_file(master_key_path()).ok();
 
     let err = ensure_master_key_checked(&config).expect_err("有密文却没密钥时应当报错");
@@ -133,7 +133,7 @@ fn checked_master_key_creates_a_key_when_nothing_is_stored_yet() {
     let key = ensure_master_key_checked(&Config::default()).expect("首次运行应当生成密钥");
     assert!(!key.is_empty(), "生成的密钥不能为空");
     assert_eq!(
-        std::env::var("OPENSAY_MASTER_KEY").ok().as_deref(),
+        std::env::var("ZANTELA_MASTER_KEY").ok().as_deref(),
         Some(key.as_str()),
         "密钥必须同步进环境变量，否则同进程里解不开密文"
     );

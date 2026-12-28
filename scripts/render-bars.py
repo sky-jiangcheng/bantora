@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """生成 Zantela「轻条纹 Ease Bars」全套标识资产。
 
-依据 /tmp/bantora-spec/spec.html 的终稿参数（方向 C）：
+依据 /tmp/zantela-spec/spec.html 的终稿参数（方向 C）：
 
 - 完整版 Full：三条圆头杠，条宽 18/15/12、条长 76/56/38、间距 24，128 视框
 - 紧凑版 Compact：两条杠，条宽 22/18、条长 76/50
@@ -262,42 +262,42 @@ def main() -> int:
         print(f"缺少中文字体子集：{CJK_FONT}", file=sys.stderr)
         return 1
 
-    write(BRAND / "bantora-bars-full.svg", mark_doc("full", (TALK, LEARN, GROW), title="Zantela 轻条纹（完整版）"))
+    write(BRAND / "zantela-bars-full.svg", mark_doc("full", (TALK, LEARN, GROW), title="Zantela 轻条纹（完整版）"))
     write(
-        BRAND / "bantora-bars-full-dark.svg",
+        BRAND / "zantela-bars-full-dark.svg",
         mark_doc("full", (TALK_D, LEARN_D, GROW_D), title="Zantela 轻条纹（完整版 · 深色）"),
     )
     write(
-        BRAND / "bantora-bars-full-solid.svg",
+        BRAND / "zantela-bars-full-solid.svg",
         mark_doc("full", (TALK_S, LEARN_S, GROW_S), title="Zantela 轻条纹（蓝底反白）"),
     )
-    write(BRAND / "bantora-bars-compact.svg", mark_doc("compact", (TALK, LEARN), title="Zantela 轻条纹（紧凑版）"))
+    write(BRAND / "zantela-bars-compact.svg", mark_doc("compact", (TALK, LEARN), title="Zantela 轻条纹（紧凑版）"))
     write(
-        BRAND / "bantora-bars-compact-dark.svg",
+        BRAND / "zantela-bars-compact-dark.svg",
         mark_doc("compact", (TALK_D, LEARN_D), title="Zantela 轻条纹（紧凑版 · 深色）"),
     )
-    write(BRAND / "bantora-bars-mini.svg", mark_doc("mini", (TALK, LEARN), title="Zantela 轻条纹（超小版）"))
+    write(BRAND / "zantela-bars-mini.svg", mark_doc("mini", (TALK, LEARN), title="Zantela 轻条纹（超小版）"))
     write(
-        BRAND / "bantora-bars-mini-dark.svg",
+        BRAND / "zantela-bars-mini-dark.svg",
         mark_doc("mini", (TALK_D, LEARN_D), title="Zantela 轻条纹（超小版 · 深色）"),
     )
 
-    write(BRAND / "bantora-bars-mono-black.svg", mono_doc("full", (INK, "#4B4C52", "#8E8E93"), "Zantela 单色 · 纯黑版"))
+    write(BRAND / "zantela-bars-mono-black.svg", mono_doc("full", (INK, "#4B4C52", "#8E8E93"), "Zantela 单色 · 纯黑版"))
     write(
-        BRAND / "bantora-bars-mono-white.svg",
+        BRAND / "zantela-bars-mono-white.svg",
         mono_doc("full", ("#FFFFFF", "#FFFFFF", "#FFFFFF"), "Zantela 单色 · 纯白版"),
     )
     write(
-        BRAND / "bantora-bars-mono-gray.svg",
+        BRAND / "zantela-bars-mono-gray.svg",
         mono_doc("full", ("#17181C", "#55565C", "#AEAEB2"), "Zantela 单色 · 灰度版"),
     )
 
-    write(BRAND / "bantora-lockup.svg", lockup_horizontal(dark=False))
-    write(BRAND / "bantora-lockup-dark.svg", lockup_horizontal(dark=True))
-    write(BRAND / "bantora-lockup-stacked.svg", lockup_horizontal(dark=False, stacked=True))
-    write(BRAND / "bantora-lockup-stacked-dark.svg", lockup_horizontal(dark=True, stacked=True))
+    write(BRAND / "zantela-lockup.svg", lockup_horizontal(dark=False))
+    write(BRAND / "zantela-lockup-dark.svg", lockup_horizontal(dark=True))
+    write(BRAND / "zantela-lockup-stacked.svg", lockup_horizontal(dark=False, stacked=True))
+    write(BRAND / "zantela-lockup-stacked-dark.svg", lockup_horizontal(dark=True, stacked=True))
 
-    write(BRAND / "bantora-appicon.svg", appicon_doc())
+    write(BRAND / "zantela-appicon.svg", appicon_doc())
     write(PUBLIC / "favicon.svg", favicon_doc())
     return 0
 

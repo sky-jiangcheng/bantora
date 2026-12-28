@@ -54,7 +54,7 @@ export interface StoredLearningUnit {
   version: number;
   payload: string;
 }
-export const LEARNING_KEY = 'opensay.learning.v1';
+export const LEARNING_KEY = 'zantela.learning.v1';
 const DAY = 86400000;
 const stages: LearningStage[] = ['attempt', 'feedback', 'retry', 'compare', 'scheduled', 'recall', 'transfer', 'review'];
 export function createUnit(language: string, scenario: string, goal: string, now = Date.now()): LearningUnit {
@@ -167,11 +167,14 @@ export function readLearningUnits(raw: string | null): LearningUnit[] {
   }
   return units;
 }
+const BACKUP_APP_IDS = ['zantela', 'opensay'];
+
 export function learningBackupUnits(backup: unknown): LearningUnit[] {
   if (!backup || typeof backup !== 'object') throw new Error('Invalid backup');
   const data = backup as Record<string, unknown>;
-  if (data.app === 'opensay' && data.version !== 2) throw new Error('Unsupported unified backup');
-  const section = data.app === 'opensay' ? data.learning : data;
+  const isUnified = BACKUP_APP_IDS.includes(typeof data.app === 'string' ? data.app : '');
+  if (isUnified && data.version !== 2) throw new Error('Unsupported unified backup');
+  const section = isUnified ? data.learning : data;
   if (!section || typeof section !== 'object') throw new Error('No learning section');
   const learning = section as Record<string, unknown>;
   if (learning.version !== 1 || !Array.isArray(learning.units)) throw new Error('Invalid learning backup');

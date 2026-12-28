@@ -3,7 +3,7 @@
 //! 一份金标集 = 若干「典型回答 + 期望分数/判定」。
 //! 回归时对每条用例重复打分，比较均值与方差，判断模型是否漂移。
 
-use opensay_core::Verdict;
+use zantela_core::Verdict;
 use serde::Deserialize;
 
 fn default_tolerance() -> i32 {

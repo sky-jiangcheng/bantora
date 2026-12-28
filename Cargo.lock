@@ -638,18 +638,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "opensay-app"
+name = "zantela-app"
 version = "0.1.0"
 dependencies = [
- "opensay-core",
- "opensay-model",
- "opensay-store",
+ "zantela-core",
+ "zantela-model",
+ "zantela-store",
  "tokio",
  "tracing",
 ]
 
 [[package]]
-name = "opensay-core"
+name = "zantela-core"
 version = "0.1.0"
 dependencies = [
  "getrandom 0.4.3",
@@ -660,11 +660,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "opensay-eval"
+name = "zantela-eval"
 version = "0.1.0"
 dependencies = [
- "opensay-core",
- "opensay-model",
+ "zantela-core",
+ "zantela-model",
  "serde",
  "serde_json",
  "thiserror",
@@ -672,11 +672,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "opensay-model"
+name = "zantela-model"
 version = "0.1.0"
 dependencies = [
  "base64",
- "opensay-core",
+ "zantela-core",
  "reqwest",
  "serde",
  "serde_json",
@@ -686,10 +686,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "opensay-store"
+name = "zantela-store"
 version = "0.1.0"
 dependencies = [
- "opensay-core",
+ "zantela-core",
  "rusqlite",
  "serde_json",
  "uuid",

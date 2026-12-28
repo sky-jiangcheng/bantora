@@ -5,8 +5,8 @@
  *   PYTHON=/path/to/python3 node scripts/render-brand.mjs            # write PNG/ICO into src-tauri/icons
  *   PYTHON=/path/to/python3 node scripts/render-brand.mjs --preview  # only write /tmp/brand/preview.png
  *
- * Source of truth: brand/bantora-appicon-source.png — the full-bleed plate rendered
- * from brand/bantora-appicon.svg (flat trust-blue plate + reversed bars). The artwork has
+ * Source of truth: brand/zantela-appicon-source.png — the full-bleed plate rendered
+ * from brand/zantela-appicon.svg (flat trust-blue plate + reversed bars). The artwork has
  * to be full-bleed because macOS, iOS and Windows all draw their own icon mask on
  * top of it; a tile baked into the PNG would show up as a square inside the mask.
  *
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICONS = path.join(ROOT, 'src-tauri/icons');
-const SOURCE = path.join(ROOT, 'brand/bantora-appicon-source.png');
+const SOURCE = path.join(ROOT, 'brand/zantela-appicon-source.png');
 const TMP = '/tmp/brand';
 
 /** Corner radius of the rounded-square mask, as a fraction of the edge. */
@@ -96,7 +96,7 @@ opaque_rgba_im.save(opaque_rgba)
   png('256x256.png', 256);
   png('icon.png', 512);
   // README / 网页标识：与平台图标同源同遮罩，透明圆角，供 GitHub 深浅色背景直接使用
-  resize(maskedPng, path.join(ROOT, 'brand', 'bantora-logo.png'), 512);
+  resize(maskedPng, path.join(ROOT, 'brand', 'zantela-logo.png'), 512);
   png('StoreLogo.png', 50);
   for (const [name, size] of [
     ['Square30x30Logo.png', 30],

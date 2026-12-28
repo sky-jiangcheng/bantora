@@ -38,15 +38,15 @@ def main() -> None:
     sheet = Image.new("RGB", (W, H), INK)
 
     # 1) 应用图标（浅底 + 深底两版）
-    icon = svg_png(BRAND / "bantora-appicon.svg", 512)
+    icon = svg_png(BRAND / "zantela-appicon.svg", 512)
     x = 70
     for bg in (SILVER, PANEL):
         sheet.paste(on(bg, icon), (x, 70), icon)
         x += 552
 
     # 2) 品牌符号：浅底版 / 深底版
-    mark = svg_png(BRAND / "bantora-mark.svg", 256)
-    mark_dark = svg_png(BRAND / "bantora-mark-dark.svg", 256)
+    mark = svg_png(BRAND / "zantela-mark.svg", 256)
+    mark_dark = svg_png(BRAND / "zantela-mark-dark.svg", 256)
     sheet.paste(on(SILVER, mark), (70, 640))
     sheet.paste(on(PANEL, mark_dark), (350, 640))
 
@@ -62,7 +62,7 @@ def main() -> None:
         sheet.paste(on(PANEL, b), (bx, 900), b)
         bx += 140
 
-    out = BRAND / "bantora-brand-board.png"
+    out = BRAND / "zantela-brand-board.png"
     sheet.save(out)
     print("wrote", out)
 

@@ -37,8 +37,8 @@ function expectExcludes(path, needle, label) {
 // 打包与窗口
 expectIncludes('src-tauri/tauri.conf.json', '"productName": "Zantela"', '产品名应为 Zantela');
 expectIncludes('src-tauri/tauri.conf.json', '"title": "Zantela"', '窗口标题应为 Zantela');
-expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.opensay.desktop"', '技术标识不应随品牌改名');
-expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "opensay"', '主二进制名不应随品牌改名');
+expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.zantela.desktop"', '技术标识不应随品牌改名');
+expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "zantela"', '主二进制名不应随品牌改名');
 expectExcludes('src-tauri/tauri.conf.json', 'SentenceCraft', '打包配置仍含 v4 品牌名');
 
 // 运行时标题
@@ -65,11 +65,11 @@ expectExcludes('frontend/src/i18n/family.ts', '磨句家族', '家族文案仍�
 
 // README 与字标
 expectIncludes('README.md', '<h1 align="center">Zantela', '英文 README 标题');
-expectIncludes('README.md', 'brand/bantora-lockup.svg', '英文 README 字标');
+expectIncludes('README.md', 'brand/zantela-lockup.svg', '英文 README 字标');
 expectExcludes('README.md', 'SentenceCraft', '英文 README 仍含 v4 品牌');
 expectExcludes('README.md', 'OpenSay', '英文 README 仍含旧品牌');
 expectIncludes('README.zh-CN.md', '<h1 align="center">Zantela</h1>', '中文 README 标题');
-expectIncludes('README.zh-CN.md', 'brand/bantora-lockup.svg', '中文 README 字标');
+expectIncludes('README.zh-CN.md', 'brand/zantela-lockup.svg', '中文 README 字标');
 expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品牌');
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
@@ -82,7 +82,7 @@ expectExcludes('scripts/release-macos.sh', '/Applications/OpenSay.app', '本地�
 expectExcludes('scripts/release-macos.sh', '/Applications/SentenceCraft.app', '本地打包提示仍含 v4 包名');
 
 // 字标文件本体
-for (const lockup of ['brand/bantora-lockup.svg', 'brand/bantora-lockup-dark.svg']) {
+for (const lockup of ['brand/zantela-lockup.svg', 'brand/zantela-lockup-dark.svg']) {
   expectIncludes(lockup, '<title>Zantela', '字标标题');
   if (!read(lockup).includes('<path')) {
     failures.push(`${lockup}：字标没有转曲路径`);
@@ -90,7 +90,7 @@ for (const lockup of ['brand/bantora-lockup.svg', 'brand/bantora-lockup-dark.svg
 }
 
 // 茶话泡（v7 品牌符号）：形状与资产都必须对得上
-const MARK = 'brand/bantora-mark.svg';
+const MARK = 'brand/zantela-mark.svg';
 expectIncludes(MARK, '茶话泡', '茶话泡符号标题');
 // 符号本体：身体 + 尾巴两条路径，条杠是圆角矩形
 if ((read(MARK).match(/<path /g) ?? []).length !== 2) {
@@ -100,19 +100,19 @@ if ((read(MARK).match(/<rect /g) ?? []).length !== 3) failures.push(`${MARK}：�
 if (/Gradient|gradient/.test(read(MARK))) failures.push(`${MARK}：符号里出现了渐变（红线 05）`);
 if (/stroke="/.test(read(MARK))) failures.push(`${MARK}：符号里出现了描边（红线 02）`);
 
-for (const mark of ['brand/bantora-mark-compact.svg', 'brand/bantora-mark-mini.svg']) {
+for (const mark of ['brand/zantela-mark-compact.svg', 'brand/zantela-mark-mini.svg']) {
   const rects = (read(mark).match(/<rect /g) ?? []).length;
   if (mark.includes('compact') && rects !== 2) failures.push(`${mark}：紧凑版必须是 2 条杠`);
   if (mark.includes('mini') && rects !== 1) failures.push(`${mark}：超小版必须是 1 条杠`);
 }
 
 // 单色版必须真镂空（mask），不能只是涂成另一种颜色
-for (const mono of ['brand/bantora-mark-mono-black.svg', 'brand/bantora-mark-mono-white.svg', 'brand/bantora-mark-mono-gray.svg']) {
+for (const mono of ['brand/zantela-mark-mono-black.svg', 'brand/zantela-mark-mono-white.svg', 'brand/zantela-mark-mono-gray.svg']) {
   if (!read(mono).includes('<mask')) failures.push(`${mono}：单色版必须用 mask 真镂空`);
 }
 
 // 应用图标：底板允许渐变与投影，但必须有气泡与三色条杠
-const APPICON = 'brand/bantora-appicon.svg';
+const APPICON = 'brand/zantela-appicon.svg';
 const appicon = read(APPICON);
 if (!/linearGradient/.test(appicon)) failures.push(`${APPICON}：应用图标底板应有品牌渐变`);
 if ((appicon.match(/<rect x="34/g) ?? []).length < 3) failures.push(`${APPICON}：应用图标应有 3 条条杠`);
@@ -129,19 +129,19 @@ if (!bodyMatch) {
   // 资产里是带小数位的路径，内联版去掉了小数；按去零后的字符串比对
   const normalized = bodyMatch[1].replace(/(\d+)\.\d+/g, '$1');
   if (!inline.includes(normalized)) {
-    failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/bantora-mark.svg 不一致（几何只有一处权威）');
+    failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/zantela-mark.svg 不一致（几何只有一处权威）');
   }
 }
 
 // 轻条纹零件系统仍在（打字节奏 / 进度 / 里程碑）
-expectIncludes('brand/bantora-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
-for (const mark of ['brand/bantora-bars-full.svg', 'brand/bantora-bars-full-dark.svg']) {
+expectIncludes('brand/zantela-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
+for (const mark of ['brand/zantela-bars-full.svg', 'brand/zantela-bars-full-dark.svg']) {
   const svg = read(mark);
   if ((svg.match(/<line /g) ?? []).length !== 3) failures.push(`${mark}：完整版必须是 3 条杠`);
   // 红线 05：三色各自纯色，标识里不许出现渐变
   if (/Gradient|gradient/.test(svg)) failures.push(`${mark}：标识里出现了渐变（红线 05）`);
 }
-for (const mark of ['brand/bantora-bars-compact.svg', 'brand/bantora-bars-mini.svg']) {
+for (const mark of ['brand/zantela-bars-compact.svg', 'brand/zantela-bars-mini.svg']) {
   if ((read(mark).match(/<line /g) ?? []).length !== 2) failures.push(`${mark}：小尺寸档必须是 2 条杠`);
 }
 
@@ -155,26 +155,26 @@ expectIncludes('frontend/src/styles/tokens.css', '--brand-mark-bar:', '茶话泡
 
 // 标识与图标资产
 for (const asset of [
-  'brand/bantora-mark.svg',
-  'brand/bantora-mark-dark.svg',
-  'brand/bantora-mark-compact.svg',
-  'brand/bantora-mark-compact-dark.svg',
-  'brand/bantora-mark-mini.svg',
-  'brand/bantora-mark-mini-dark.svg',
-  'brand/bantora-mark-mono-black.svg',
-  'brand/bantora-mark-mono-white.svg',
-  'brand/bantora-mark-mono-gray.svg',
-  'brand/bantora-bars-full.svg',
-  'brand/bantora-bars-full-dark.svg',
-  'brand/bantora-bars-full-solid.svg',
-  'brand/bantora-bars-compact.svg',
-  'brand/bantora-bars-mini.svg',
-  'brand/bantora-bars-mono-black.svg',
-  'brand/bantora-bars-mono-white.svg',
-  'brand/bantora-bars-mono-gray.svg',
-  'brand/bantora-lockup-stacked.svg',
-  'brand/bantora-appicon.svg',
-  'brand/bantora-appicon-source.png',
+  'brand/zantela-mark.svg',
+  'brand/zantela-mark-dark.svg',
+  'brand/zantela-mark-compact.svg',
+  'brand/zantela-mark-compact-dark.svg',
+  'brand/zantela-mark-mini.svg',
+  'brand/zantela-mark-mini-dark.svg',
+  'brand/zantela-mark-mono-black.svg',
+  'brand/zantela-mark-mono-white.svg',
+  'brand/zantela-mark-mono-gray.svg',
+  'brand/zantela-bars-full.svg',
+  'brand/zantela-bars-full-dark.svg',
+  'brand/zantela-bars-full-solid.svg',
+  'brand/zantela-bars-compact.svg',
+  'brand/zantela-bars-mini.svg',
+  'brand/zantela-bars-mono-black.svg',
+  'brand/zantela-bars-mono-white.svg',
+  'brand/zantela-bars-mono-gray.svg',
+  'brand/zantela-lockup-stacked.svg',
+  'brand/zantela-appicon.svg',
+  'brand/zantela-appicon-source.png',
   'frontend/public/favicon.svg',
 ]) {
   if (!existsSync(resolve(ROOT, asset))) failures.push(`缺少品牌资产：${asset}`);

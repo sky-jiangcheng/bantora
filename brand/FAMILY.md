@@ -19,7 +19,7 @@
  *
  * | 载体 | 资产 | 风格 |
  * |---|---|---|
- * | App 图标 / Dock / 商店 | `opensay-appicon-source.png` | 高质感 3D 黏土，自带底板 |
+ * | App 图标 / Dock / 商店 | `zantela-appicon-source.png` | 高质感 3D 黏土，自带底板 |
  * | 应用内 · 头像 | `frontend/public/roles/*.svg` | **角色徽章**：圆底 + 专属色 + 浅色剪影 |
  * | 应用内 · 大图 | `frontend/public/mascots/*.png` | 柔和 3D 黏土插画，透明底 |
  *

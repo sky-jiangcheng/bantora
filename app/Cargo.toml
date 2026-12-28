@@ -1,13 +1,13 @@
 [package]
-name = "opensay-app"
+name = "zantela-app"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 description = "用例编排与 Actor"
 
 [dependencies]
-opensay-core = { path = "../core" }
-opensay-model = { path = "../model" }
-opensay-store = { path = "../store" }
+zantela-core = { path = "../core" }
+zantela-model = { path = "../model" }
+zantela-store = { path = "../store" }
 tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros"] }
 tracing = "0.1"

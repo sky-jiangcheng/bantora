@@ -1,12 +1,12 @@
 [package]
-name = "opensay-model"
+name = "zantela-model"
 version = "0.1.0"
 edition = "2021"
 description = "OpenAI 兼容模型客户端：打分（非流式）+ 对话（流式）"
 license = "MIT"
 
 [dependencies]
-opensay-core = { path = "../core" }
+zantela-core = { path = "../core" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"

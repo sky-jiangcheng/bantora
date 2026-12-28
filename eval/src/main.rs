@@ -1,14 +1,14 @@
 //! 命令行入口。
 //!
 //! ```text
-//! opensay-eval --gold examples/goldset.example.json --repeat 3
-//! opensay-eval --gold ... --stub                 # 无模型、无网络冒烟
-//! opensay-eval --gold ... --fixture fx.json      # 固定回放，验证统计逻辑
-//! opensay-eval --gold ... --config config.json --json-out report.json
+//! zantela-eval --gold examples/goldset.example.json --repeat 3
+//! zantela-eval --gold ... --stub                 # 无模型、无网络冒烟
+//! zantela-eval --gold ... --fixture fx.json      # 固定回放，验证统计逻辑
+//! zantela-eval --gold ... --config config.json --json-out report.json
 //! ```
 
-use opensay_core::{Config, ErrorPayload};
-use opensay_eval::{run, EvalOptions, FixtureScorer, GoldSet, ModelScorer, Scorer, StubScorer};
+use zantela_core::{Config, ErrorPayload};
+use zantela_eval::{run, EvalOptions, FixtureScorer, GoldSet, ModelScorer, Scorer, StubScorer};
 
 struct Args {
     gold: String,
@@ -77,10 +77,10 @@ fn parse_args<I: Iterator<Item = String>>(mut it: I) -> Result<Args, String> {
 }
 
 const HELP: &str = "\
-opensay-eval —— 金标集回归
+zantela-eval —— 金标集回归
 
 用法:
-  opensay-eval [选项]
+  zantela-eval [选项]
 
 选项:
   --gold <path>          金标集路径（默认 examples/goldset.example.json）
@@ -95,7 +95,7 @@ opensay-eval —— 金标集回归
   -h, --help             显示帮助
 ";
 
-fn print_report(report: &opensay_eval::EvalReport) {
+fn print_report(report: &zantela_eval::EvalReport) {
     println!(
         "金标回归 · {} 条用例 · {} 次打分",
         report.total_cases, report.total_runs
@@ -191,7 +191,7 @@ fn main() {
         // 主密钥的读取顺序必须与其它入口一致：环境变量 → 系统钥匙串 → master.key 文件。
         // 只认环境变量会让正常安装（密钥在钥匙串里）的 eval 必然解不出 API Key，
         // 请求不带 Authorization 直接 401，而且错误还被 `.ok()` 吞掉。
-        let master_key = opensay_core::load_master_key().unwrap_or_default();
+        let master_key = zantela_core::load_master_key().unwrap_or_default();
         let api_key = config
             .model
             .api_key
@@ -237,7 +237,7 @@ fn main() {
     }
 
     if let Some(path) = &args.markdown_out {
-        if let Err(e) = std::fs::write(path, opensay_eval::to_markdown(&report)) {
+        if let Err(e) = std::fs::write(path, zantela_eval::to_markdown(&report)) {
             eprintln!("写入 Markdown 报告失败: {e}");
             report_write_failed = true;
         }
@@ -250,7 +250,7 @@ fn main() {
     // 让 CI 能直接根据退出码判断
     if !report.ok {
         let payload: ErrorPayload =
-            opensay_core::CoachError::Internal("金标回归未通过".to_string()).into();
+            zantela_core::CoachError::Internal("金标回归未通过".to_string()).into();
         eprintln!("{}: {}", payload.code, payload.message);
         std::process::exit(1);
     }

@@ -4,7 +4,7 @@
 //! CLI 直接读本地文件），避免本层持有锁；模型调用在 Actor 之外完成，长 IO 不占状态通道。
 //! 流式输出统一走 token 回调，由调用方决定渲染方式（终端 stdout / Tauri 事件）。
 
-use opensay_core::{
+use zantela_core::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
     coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
     coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
@@ -26,7 +26,7 @@ use opensay_core::{
     SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds, TranslateReply,
     TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX,
 };
-use opensay_model::{
+use zantela_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
     RetryPolicy,
 };
@@ -68,7 +68,7 @@ impl CoachService {
     /// 主密钥以 `master.key` 文件为真相源（环境变量仅作兜底），
     /// 否则密钥与密文对不上时请求会不带 Authorization 头，服务端返回 401。
     fn decrypt(secret: &Secret) -> Option<String> {
-        let master = opensay_core::load_master_key()?;
+        let master = zantela_core::load_master_key()?;
         secret.expose(&master).ok()
     }
 
@@ -100,12 +100,12 @@ impl CoachService {
         }
     }
 
-    fn persona(config: &Config) -> opensay_core::Persona {
+    fn persona(config: &Config) -> zantela_core::Persona {
         config.correction.persona.unwrap_or(config.app.persona)
     }
 
     /// 当前陪练角色：配置里选了谁就用谁，没选则是默认的老师。
-    fn role(config: &Config) -> Option<opensay_core::RoleId> {
+    fn role(config: &Config) -> Option<zantela_core::RoleId> {
         config.app.role
     }
 
@@ -126,7 +126,7 @@ impl CoachService {
         &self,
         config: &Config,
         topic: String,
-        role: Option<opensay_core::RoleId>,
+        role: Option<zantela_core::RoleId>,
         mode: SessionMode,
     ) -> Result<Session, CoachError> {
         self.coach
@@ -142,7 +142,7 @@ impl CoachService {
     }
 
     /// 换陪练对象：同步当前会话的角色记录。
-    pub async fn set_role(&self, role: Option<opensay_core::RoleId>) -> Result<(), CoachError> {
+    pub async fn set_role(&self, role: Option<zantela_core::RoleId>) -> Result<(), CoachError> {
         self.coach.set_role(role).await
     }
 
@@ -219,7 +219,7 @@ impl CoachService {
         config: &Config,
         transcript: &str,
         existing: &[MemoryRecord],
-    ) -> Result<Vec<opensay_core::insight::MemoryDraft>, CoachError> {
+    ) -> Result<Vec<zantela_core::insight::MemoryDraft>, CoachError> {
         let endpoint = config.model.chat_endpoint();
         let api_key = Self::api_key(&endpoint);
         let system = memory_extract_system_prompt(config.app.ui_language);
@@ -232,7 +232,7 @@ impl CoachService {
             &user,
             RetryPolicy::default(),
             |raw| {
-                parse_memory_drafts(raw).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_memory_drafts(raw).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("记忆提取结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -286,7 +286,7 @@ impl CoachService {
             &suggest_topics_user_message(&memories, n),
             RetryPolicy::default(),
             |text| {
-                parse_suggested_topics(text).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_suggested_topics(text).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("话题推荐结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -552,7 +552,7 @@ impl CoachService {
             &user,
             RetryPolicy::default(),
             |raw| {
-                parse_coach_turn(raw, rubric).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_coach_turn(raw, rubric).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("打分+接话结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -706,13 +706,13 @@ impl CoachService {
             |text| {
                 parse_word_entry(text, word).map_err(|e| match e {
                     // JSON 写到一半断掉 = 输出被截断：按截断处理，好让重试把预算加大。
-                    opensay_core::DictionaryError::Parse(detail) => {
-                        opensay_model::ModelError::Truncated {
+                    zantela_core::DictionaryError::Parse(detail) => {
+                        zantela_model::ModelError::Truncated {
                             detail: format!("模型返回的 JSON 不完整：{detail}"),
                             hint_max_tokens: None,
                         }
                     }
-                    other => opensay_model::ModelError::Truncated {
+                    other => zantela_model::ModelError::Truncated {
                         detail: other.to_string(),
                         hint_max_tokens: None,
                     },
@@ -958,7 +958,7 @@ impl CoachService {
             messages,
             RetryPolicy::default(),
             |raw| {
-                parse_translate_reply(raw).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_translate_reply(raw).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("翻译+续聊结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -1016,7 +1016,7 @@ impl CoachService {
             messages,
             RetryPolicy::default(),
             |raw| {
-                parse_boost_reply(raw).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_boost_reply(raw).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("更优表达+续聊结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -1200,7 +1200,7 @@ impl CoachService {
             RetryPolicy::default(),
             |text| {
                 parse_criteria_reply(text, expected).map_err(|e| {
-                    opensay_model::ModelError::Truncated {
+                    zantela_model::ModelError::Truncated {
                         detail: format!("条件核对结果解析失败：{e}"),
                         hint_max_tokens: None,
                     }
@@ -1297,7 +1297,7 @@ impl CoachService {
         &self,
         config: &Config,
         session_id: String,
-    ) -> Result<opensay_core::SessionReview, CoachError> {
+    ) -> Result<zantela_core::SessionReview, CoachError> {
         let session = self.get_session(session_id.clone()).await?;
         let history = self.session_history(session_id).await?;
         if history.messages.is_empty() {
@@ -1319,7 +1319,7 @@ impl CoachService {
             &session_review_user_message(&session.topic, &transcript),
             RetryPolicy::default(),
             |text| {
-                parse_session_review(text).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_session_review(text).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("复盘结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -1366,7 +1366,7 @@ impl CoachService {
             &level_assessment_user_message(&samples.text, previous.as_deref()),
             RetryPolicy::default(),
             |text| {
-                parse_level_assessment(text).map_err(|e| opensay_model::ModelError::Truncated {
+                parse_level_assessment(text).map_err(|e| zantela_model::ModelError::Truncated {
                     detail: format!("评估结果解析失败：{e}"),
                     hint_max_tokens: None,
                 })
@@ -1633,7 +1633,7 @@ fn build_transcript(history: &SessionHistory) -> String {
             "user" => "我",
             // 译文是「我说的这句话」的另一种语言版本，不是对方说的话。
             "translation" => "我的译文",
-            role if role == opensay_core::roles::HINT_ROLE => "小译",
+            role if role == zantela_core::roles::HINT_ROLE => "小译",
             _ => "老师",
         };
         let score = history
@@ -1653,7 +1653,7 @@ fn build_transcript(history: &SessionHistory) -> String {
 #[cfg(test)]
 mod tests {
     use super::{normalize_translation, CoachService};
-    use opensay_core::{
+    use zantela_core::{
         DimensionScore, Language, ScoreReport, SessionMode, Thresholds, UiLanguage,
     };
 
@@ -1672,9 +1672,9 @@ mod tests {
     }
 
     fn service() -> (crate::CoachHandle, CoachService) {
-        let repo = opensay_store::SqliteRepo::open(":memory:").expect("内存库");
+        let repo = zantela_store::SqliteRepo::open(":memory:").expect("内存库");
         let coach = crate::CoachHandle::spawn(Box::new(repo), Thresholds::default());
-        let service = CoachService::new(opensay_model::OpenAiClient::new().unwrap(), coach.clone());
+        let service = CoachService::new(zantela_model::OpenAiClient::new().unwrap(), coach.clone());
         (coach, service)
     }
 

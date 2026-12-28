@@ -49,7 +49,7 @@ export interface TelemetryMetrics {
   nextDay: { days: number; returnedNextDay: boolean };
 }
 
-const KEY = 'opensay.telemetry';
+const KEY = 'zantela.telemetry';
 
 function empty(): TelemetryState {
   return {

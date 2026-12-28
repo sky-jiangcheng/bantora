@@ -78,7 +78,7 @@ UI 保持暖纸底与现有结构不动，**主色从陶土橙 `#d97757` 切换�
 
 ## 6. 字标
 
-- v1 lockup 已出：`v3-concepts/opensay-lockup-v1.png`（mark + OpenSay + 开口；SF Pro Rounded + PingFang Medium 临时字体）。
+- v1 lockup 已出：`v3-concepts/zantela-lockup-v1.png`（mark + OpenSay + 开口；SF Pro Rounded + PingFang Medium 临时字体）。
 - 定稿要求：换**开源可商用字体**（Inter / Manrope / Nunito 三选）+ 转曲入库 SVG；应用位：README 头部、App Store 截图模板、官网、启动页。
 - mark 单独可用作：favicon、水印、加载动画（描边动画 = 批改笔写字，与产品动作同构）。
 
@@ -103,4 +103,4 @@ BRAND.md §2.1 的主屏形态「情境 + 稿纸 + 批改」尚未真正落地�
 | `v3-concepts/pose-pencil.jpg` | 举笔宣言（达标姿态候选） |
 | `v3-concepts/pose-mark.jpg` | 探出稿纸（引导姿态候选，T恤色漂移待修） |
 | `v3-concepts/mark-correction.svg` | 批改痕标记 v1（红叉 + 上扬箭头，矢量化定稿用） |
-| `v3-concepts/opensay-lockup-v1.png` | 字标 lockup 初稿（临时字体） |
+| `v3-concepts/zantela-lockup-v1.png` | 字标 lockup 初稿（临时字体） |

@@ -1,7 +1,7 @@
 //! OpenAI 兼容客户端。
 //!
 //! 两类调用刻意分开：
-//! - [`OpenAiClient::score`]：非流式、JSON 强约束，喂给 `opensay-core` 的打分解析；
+//! - [`OpenAiClient::score`]：非流式、JSON 强约束，喂给 `zantela-core` 的打分解析；
 //! - [`OpenAiClient::chat_stream`]：流式 SSE，逐 token 回调，供 UI 打字机效果。
 //!
 //! 另外还有 [`OpenAiClient::define`]：非流式的一次性问答，用于词典查词。
@@ -9,7 +9,7 @@
 use crate::error::ModelError;
 use crate::request::{chat_completions_url, models_url, ChatMessage, ChatRequest, ResponseFormat};
 use crate::sse;
-use opensay_core::{parse_report, ModelEndpoint, Rubric, ScoreReport};
+use zantela_core::{parse_report, ModelEndpoint, Rubric, ScoreReport};
 use serde_json::Value;
 use std::time::Duration;
 

@@ -65,7 +65,7 @@ When you open "Model settings" in the desktop app for the first time, fill in th
 3. Enter the API key (not needed for local Ollama);
 4. Save.
 
-Configuration is written to `~/.config/opensay/config.json`. The API key is stored only as ciphertext; the master key is generated automatically at `~/.config/opensay/master.key` (permissions 600), and can also be overridden with `OPENSAY_MASTER_KEY`.
+Configuration is written to `~/.config/zantela/config.json`. The API key is stored only as ciphertext; the master key is generated automatically at `~/.config/zantela/master.key` (permissions 600), and can also be overridden with `ZANTELA_MASTER_KEY`.
 
 ### 4.2 Local Ollama example
 
@@ -123,7 +123,7 @@ The input area also offers:
 | Symptom | Cause and resolution |
 | :--- | :--- |
 | `HTTP 401: Token not provided` | The request did not carry Authorization: the API key was not filled in or not saved successfully, or the master key does not match the ciphertext. Re-enter the API key once in settings. |
-| `HTTP 401` even though the key is filled in | Confirm that `~/.config/opensay/master.key` exists with permissions 600; deleting that file and reconfiguring generates a new master key. |
+| `HTTP 401` even though the key is filled in | Confirm that `~/.config/zantela/master.key` exists with permissions 600; deleting that file and reconfiguring generates a new master key. |
 | 404 after switching services | Check whether `base_url` ends with `/v1` and whether the model name matches the provider console. |
 | macOS says the developer cannot be verified | Unsigned build: right-click "Open", or `xattr -cr /Applications/Zantela.app`. |
 | Microphone does not respond | Browser recognition relies on the WebView's SpeechRecognition; if unsupported, change `asr.engine` to `http` in the configuration and fill in `base_url`. |

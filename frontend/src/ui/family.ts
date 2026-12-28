@@ -163,13 +163,13 @@ export function bindProfileMenu(): void {
   // AI 接话与话题推荐都吃这份档案。经 app 层转发，避免反向依赖设置模块。
   menu.querySelector('#menu-open-archive')?.addEventListener('click', () => {
     setOpen(false);
-    document.dispatchEvent(new CustomEvent('opensay:archive'));
+    document.dispatchEvent(new CustomEvent('zantela:archive'));
   });
 
   // 设置：复用一级视图广播，与顶栏导航同一入口。
   menu.querySelector('#menu-open-settings')?.addEventListener('click', () => {
     setOpen(false);
-    document.dispatchEvent(new CustomEvent('opensay:view', { detail: 'settings' }));
+    document.dispatchEvent(new CustomEvent('zantela:view', { detail: 'settings' }));
   });
 
   // 点空白处收起：弹出层不能靠再点同一颗按钮才能关掉。

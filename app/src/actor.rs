@@ -6,7 +6,7 @@
 //!   因此不会出现「拿着锁等网络」的情况；
 //! - 仓储与状态机在同一个所有者里，不可能出现两者不一致。
 
-use opensay_core::{
+use zantela_core::{
     is_released, state_after_score, ArticleScoreRecord, CoachError, ExportFormat, Language,
     LearningUnitInput, LearningUnitRecord, MachineSnapshot, MemoryRecord, MessageRecord,
     PendingMemory, PendingTurn, PracticeAction, PracticeMachine, PracticeState, RoleId,
@@ -945,13 +945,13 @@ impl CoachActor {
             .get_session(session_id)?
             .ok_or_else(|| CoachError::Internal(format!("会话不存在: {session_id}")))?;
         let history = self.session_history(session_id)?;
-        opensay_core::export_session(&session, &history, format).map_err(CoachError::Internal)
+        zantela_core::export_session(&session, &history, format).map_err(CoachError::Internal)
     }
 
     fn restore(&mut self, session_id: &str) -> Result<MachineSnapshot, CoachError> {
         // 会话可能已被删除：给出明确错误，避免恢复出空上下文。
         let session = self.repo.get_session(session_id)?.ok_or_else(|| {
-            CoachError::Storage(opensay_core::RepoError::NotFound(session_id.to_string()))
+            CoachError::Storage(zantela_core::RepoError::NotFound(session_id.to_string()))
         })?;
         let mut turns = self.repo.list_turns(session_id)?;
 
@@ -1441,7 +1441,7 @@ impl CoachHandle {
 mod tests {
     use super::turn_has_translation;
     use super::CoachHandle;
-    use opensay_core::{Language, MessageRecord, SessionMode, Thresholds, UiLanguage};
+    use zantela_core::{Language, MessageRecord, SessionMode, Thresholds, UiLanguage};
 
     /// 写作会话的段落不能被「逐句补分」扫到。
     ///
@@ -1449,7 +1449,7 @@ mod tests {
     /// 会把「句子都对、整篇没有推进」的文章评成高分。写作走 `score_article`。
     #[tokio::test]
     async fn writing_sessions_are_not_picked_up_by_sentence_backfill() {
-        let repo = opensay_store::SqliteRepo::open(":memory:").expect("内存库");
+        let repo = zantela_store::SqliteRepo::open(":memory:").expect("内存库");
         let coach = CoachHandle::spawn(Box::new(repo), Thresholds::default());
 
         coach

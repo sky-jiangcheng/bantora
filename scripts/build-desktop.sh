@@ -123,7 +123,7 @@ README
 if [ "$NO_BUNDLE" -eq 1 ]; then
   info "编译桌面 App（不打包）"
   (cd "$TAURI" && cargo build --release)
-  ok "产物：$TAURI/target/release/opensay"
+  ok "产物：$TAURI/target/release/zantela"
 else
   info "打包桌面 App（dmg / msi / AppImage）"
   if ! (cd "$TAURI" && cargo tauri build); then

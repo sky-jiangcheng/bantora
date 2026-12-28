@@ -6,7 +6,7 @@
 //!
 //! 与 TTS 对称：
 //! - **浏览器引擎**：在 WebView 内用 SpeechRecognition 识别，Rust 侧不参与；
-//! - **HTTP 引擎**：Rust 侧发请求，见 `opensay-model::asr`。
+//! - **HTTP 引擎**：Rust 侧发请求，见 `zantela-model::asr`。
 
 use serde::{Deserialize, Serialize};
 

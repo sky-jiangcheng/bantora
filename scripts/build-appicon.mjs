@@ -5,7 +5,7 @@
  *   node scripts/build-appicon.mjs            # render layers + compile Assets.car / AppIcon.icns
  *   node scripts/build-appicon.mjs --review   # also export the four looks into /tmp/appicon-review
  *
- * The artwork is the full-bleed plate (brand/bantora-appicon-source.png): the
+ * The artwork is the full-bleed plate (brand/zantela-appicon-source.png): the
  * flat trust-blue plate with the reversed three-bar mark. macOS renders the rounded mask, the
  * Liquid Glass highlights, the shadow and the dark / tinted / clear looks itself,
  * so the document carries one flat full-bleed layer, no tile of its own.
@@ -27,7 +27,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ICON_DIR = path.join(ROOT, 'src-tauri/icons/AppIcon.icon');
 const ASSETS = path.join(ICON_DIR, 'Assets');
 const OUT = path.join(ROOT, 'src-tauri/icons');
-const SOURCE = path.join(ROOT, 'brand/bantora-appicon-source.png');
+const SOURCE = path.join(ROOT, 'brand/zantela-appicon-source.png');
 const TMP = '/tmp/appicon';
 const REVIEW = '/tmp/appicon-review';
 /**

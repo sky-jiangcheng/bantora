@@ -65,7 +65,7 @@ Zantela 是桌面 App。下载安装包，或从源码构建——见下文。
 3. 填 API Key（本地 Ollama 不需要）；
 4. 保存。
 
-配置写入 `~/.config/opensay/config.json`。API Key 只存密文；主密钥自动生成到 `~/.config/opensay/master.key`（权限 600），也可用 `OPENSAY_MASTER_KEY` 覆盖。
+配置写入 `~/.config/zantela/config.json`。API Key 只存密文；主密钥自动生成到 `~/.config/zantela/master.key`（权限 600），也可用 `ZANTELA_MASTER_KEY` 覆盖。
 
 ### 4.2 本地 Ollama 示例
 
@@ -123,7 +123,7 @@ Zantela 是桌面 App。下载安装包，或从源码构建——见下文。
 | 现象 | 原因与处理 |
 | :--- | :--- |
 | `HTTP 401: Token not provided` | 请求没带 Authorization：API Key 没填、没保存成功，或主密钥与密文不匹配。重新在设置里填一次 API Key。 |
-| `HTTP 401` 且 Key 明明填了 | 确认 `~/.config/opensay/master.key` 存在且权限 600；删除该文件后重新配置会生成新主密钥。 |
+| `HTTP 401` 且 Key 明明填了 | 确认 `~/.config/zantela/master.key` 存在且权限 600；删除该文件后重新配置会生成新主密钥。 |
 | 换服务后 404 | 检查 `base_url` 是否以 `/v1` 结尾、模型名与服务商控制台一致。 |
 | macOS 提示无法验证开发者 | 未签名版本：右键「打开」，或 `xattr -cr /Applications/Zantela.app`。 |
 | 麦克风无反应 | 浏览器识别依赖 WebView 的 SpeechRecognition；不支持时在配置中把 `asr.engine` 改为 `http` 并填写 `base_url`。 |

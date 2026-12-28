@@ -40,7 +40,7 @@ Problems of this kind cannot be remedied in the UI; they can only be solved at t
 ollama list
 
 # 2. Edit the candidate models in examples/model-matrix.example.json as needed
-#    (fill api_key_cipher for remote models; put the master key in OPENSAY_MASTER_KEY)
+#    (fill api_key_cipher for remote models; put the master key in ZANTELA_MASTER_KEY)
 
 # 3. Run the measurement
 python3 scripts/measure_scoring.py \

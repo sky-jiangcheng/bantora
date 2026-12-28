@@ -1063,7 +1063,7 @@ export async function saveSettings(): Promise<void> {
   drafts.clear();
   if (!store.config.tts.enabled) {
     store.autoSpeak = false;
-    localStorage.setItem('opensay.autoSpeak', '0');
+    localStorage.setItem('zantela.autoSpeak', '0');
   }
   closeSettings(true);
   // 话题与开场白按目标语言下发：换了语言就得重新取一次角色表，否则界面还是旧话题。
@@ -1084,7 +1084,7 @@ export async function saveSettings(): Promise<void> {
     // 配置已经存好了：这里只是界面没重画出来，不能报成「保存失败」。
     system(t('settings.savedRefreshFailed', { msg: errorMessage(e) }));
   }
-  window.dispatchEvent(new Event('opensay:settings-saved'));
+  window.dispatchEvent(new Event('zantela:settings-saved'));
 }
 
 /**
@@ -1112,14 +1112,14 @@ export async function backupAllSessions(): Promise<void> {
       }
     }
     const payload = {
-      app: 'opensay',
+      app: 'zantela',
       version: 2,
       learning,
       exported_at: new Date().toISOString(),
       sessions,
     };
     downloadFile(
-      `opensay-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      `zantela-backup-${new Date().toISOString().slice(0, 10)}.json`,
       JSON.stringify(payload, null, 2),
       'application/json;charset=utf-8',
     );
@@ -1180,7 +1180,7 @@ export function mountSettingsPanel(): void {
   byId('settings-rail').replaceChildren(...Array.from(railEl.childNodes));
   bindSettingsEvents();
   // 在别处换了角色，设置面板里的选择器要跟着变（只在设置视图可见时重绘）。
-  document.addEventListener('opensay:role-change', () => {
+  document.addEventListener('zantela:role-change', () => {
     if (store.view === 'settings') fillRoleCard();
   });
 }
@@ -1373,7 +1373,7 @@ function bindSettingsEvents(): void {
       if (groupId === 'f-ui-lang') {
         // 界面语言由应用层统一处理（要重绘所有动态区域），用事件通知避免循环依赖。
         document.dispatchEvent(
-          new CustomEvent('opensay:ui-lang', { detail: item.dataset.value }),
+          new CustomEvent('zantela:ui-lang', { detail: item.dataset.value }),
         );
       }
     });

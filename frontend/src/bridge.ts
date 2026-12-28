@@ -377,7 +377,7 @@ export const api = {
 
 /** 订阅流式 token。返回取消订阅函数。 */
 export async function onToken(cb: (delta: string) => void): Promise<() => void> {
-  return listen<string>('opensay://token', (e) => cb(e.payload));
+  return listen<string>('zantela://token', (e) => cb(e.payload));
 }
 
 /**
@@ -387,15 +387,15 @@ export async function onToken(cb: (delta: string) => void): Promise<() => void> 
  * 界面收到这个事件就该清掉当前气泡，别把半句中文留着。
  */
 export async function onChatReset(cb: () => void): Promise<() => void> {
-  return listen<void>('opensay://chat-reset', () => cb());
+  return listen<void>('zantela://chat-reset', () => cb());
 }
 
 /** 订阅浏览器 TTS 请求（Rust 侧 engine=browser 时推送）。 */
 export async function onTts(cb: (req: TtsRequest) => void): Promise<() => void> {
-  return listen<TtsRequest>('opensay://tts', (e) => cb(e.payload));
+  return listen<TtsRequest>('zantela://tts', (e) => cb(e.payload));
 }
 
 /** 订阅 HTTP TTS 音频（base64）。 */
 export async function onTtsAudio(cb: (b64: string) => void): Promise<() => void> {
-  return listen<string>('opensay://tts-audio', (e) => cb(e.payload));
+  return listen<string>('zantela://tts-audio', (e) => cb(e.payload));
 }

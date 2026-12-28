@@ -40,7 +40,7 @@
 ollama list
 
 # 2. 按需改 examples/model-matrix.example.json 里的候选模型
-#    （远端模型把 api_key_cipher 填上，主密钥放 OPENSAY_MASTER_KEY）
+#    （远端模型把 api_key_cipher 填上，主密钥放 ZANTELA_MASTER_KEY）
 
 # 3. 跑实测
 python3 scripts/measure_scoring.py \

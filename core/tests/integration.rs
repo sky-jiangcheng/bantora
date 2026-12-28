@@ -1,6 +1,6 @@
 //! 集成测试：把配置、打分、状态机串起来跑一轮完整练习。
 
-use opensay_core::{
+use zantela_core::{
     parse_report, Config, PracticeMachine, PracticeState, ScoreReport, Secret, Thresholds, Verdict,
 };
 
@@ -9,7 +9,7 @@ use opensay_core::{
 fn example_config_loads() {
     let raw = include_str!("../../examples/config.example.json");
     let cfg = Config::from_json(raw).expect("示例配置应通过校验");
-    assert_eq!(cfg.app.language, opensay_core::Language::En);
+    assert_eq!(cfg.app.language, zantela_core::Language::En);
     assert_eq!(cfg.correction.thresholds.confirm_score, 85);
     assert_eq!(cfg.correction.rubric.dimensions.len(), 4);
 
@@ -29,12 +29,12 @@ fn deepseek_example_config_loads() {
     let raw = include_str!("../../examples/config.deepseek.example.json");
     let cfg = Config::from_json(raw).expect("第三方模型示例应通过校验");
     let scoring = cfg.model.scoring_endpoint();
-    assert_eq!(scoring.provider, Some(opensay_core::ProviderId::Deepseek));
+    assert_eq!(scoring.provider, Some(zantela_core::ProviderId::Deepseek));
     assert_eq!(scoring.base_url, "https://api.deepseek.com/v1");
     assert!(scoring.streaming);
 
     let chat = cfg.model.chat_endpoint();
-    assert_eq!(chat.provider, Some(opensay_core::ProviderId::Deepseek));
+    assert_eq!(chat.provider, Some(zantela_core::ProviderId::Deepseek));
     assert_eq!(chat.model_id, "deepseek-chat");
 }
 
@@ -126,7 +126,7 @@ fn thresholds_drive_verdict() {
 /// 四份 rubric 预设：权重合计为 1，英语预设与历史默认逐字一致。
 #[test]
 fn rubric_presets_are_well_formed() {
-    use opensay_core::{Language, Rubric};
+    use zantela_core::{Language, Rubric};
 
     let en = Rubric::for_language(Language::En);
     let default = Config::default().correction.rubric;
@@ -153,7 +153,7 @@ fn rubric_presets_are_well_formed() {
 /// examples/rubrics/*.json 与代码里的预设是一份事实：两边不许多一个维度、差一点权重。
 #[test]
 fn example_rubric_files_match_the_code() {
-    use opensay_core::{Language, Rubric};
+    use zantela_core::{Language, Rubric};
 
     let files = [
         (Language::En, include_str!("../../examples/rubrics/en.json")),

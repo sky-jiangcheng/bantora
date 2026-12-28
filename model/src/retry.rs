@@ -9,7 +9,7 @@
 use crate::client::{OpenAiClient, ScoreOptions};
 use crate::error::ModelError;
 use crate::request::ChatMessage;
-use opensay_core::{ModelEndpoint, Rubric, ScoreReport};
+use zantela_core::{ModelEndpoint, Rubric, ScoreReport};
 use std::future::Future;
 use std::time::Duration;
 
@@ -195,7 +195,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use opensay_core::ModelSource;
+    use zantela_core::ModelSource;
 
     fn endpoint() -> ModelEndpoint {
         ModelEndpoint {

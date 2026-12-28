@@ -20,13 +20,13 @@ import { bindProfileMenu, profileBlock, renderAwards } from './family';
 import { bindRail, rail, selectRail } from './nav';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
 
-export const THEME_KEY = 'opensay.theme';
+export const THEME_KEY = 'zantela.theme';
 
 /** 侧栏宽度的存储键。 */
-export const SIDE_WIDTH_KEY = 'opensay.sidebarWidth';
+export const SIDE_WIDTH_KEY = 'zantela.sidebarWidth';
 
 /** 侧栏折叠状态的存储键。 */
-export const SIDE_COLLAPSED_KEY = 'opensay.sidebarCollapsed';
+export const SIDE_COLLAPSED_KEY = 'zantela.sidebarCollapsed';
 
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -493,7 +493,7 @@ function mountViewNav(): void {
     ),
   );
   bindRail(nav, (id) => {
-    document.dispatchEvent(new CustomEvent('opensay:view', { detail: id }));
+    document.dispatchEvent(new CustomEvent('zantela:view', { detail: id }));
   });
 }
 
@@ -609,7 +609,7 @@ export function applyMode(next: Mode): void {
  *  翻译已并入对话（作为输入语言），写作是独立模式。 */
 export const MODES: Mode[] = ['coach', 'writing'];
 
-const INPUT_LANG_KEY = 'opensay.inputLang';
+const INPUT_LANG_KEY = 'zantela.inputLang';
 
 /**
  * 切换对话模式里的输入语言，并持久化。切换只改界面状态、不动会话——
@@ -970,7 +970,7 @@ export function renderModel(): void {
     store.autoSpeak = false;
     byId('btn-speak').classList.remove('on');
     byId('btn-speak').setAttribute('aria-pressed', 'false');
-    localStorage.setItem('opensay.autoSpeak', '0');
+    localStorage.setItem('zantela.autoSpeak', '0');
   }
   renderPrivacy();
 }

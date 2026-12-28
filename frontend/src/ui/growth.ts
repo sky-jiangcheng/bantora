@@ -791,4 +791,4 @@ function refreshLearningSummary(): void {
 }
 
 /** 学习面板推进后刷新摘要：两个视图共用一份数据，计数不能各算各的。 */
-window.addEventListener('opensay-learning-change', () => refreshLearningSummary());
+window.addEventListener('zantela-learning-change', () => refreshLearningSummary());

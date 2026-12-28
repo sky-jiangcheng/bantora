@@ -2,8 +2,8 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Zantela",
   "version": "1.8.0",
-  "identifier": "app.opensay.desktop",
-  "mainBinaryName": "opensay",
+  "identifier": "app.zantela.desktop",
+  "mainBinaryName": "zantela",
   "build": {
     "frontendDist": "../frontend/dist",
     "devUrl": "http://localhost:5173",

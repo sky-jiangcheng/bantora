@@ -12,9 +12,9 @@ Zantela 的桌面端与局域网同步共用同一份配置契约。
 
 | 项 | 路径 |
 | :--- | :--- |
-| 配置 | `~/.config/opensay/config.json`（`XDG_CONFIG_HOME` 优先） |
-| 主密钥 | `~/.config/opensay/master.key`（权限 600） |
-| 会话库 | 由 `persistence.db_path` 指定，默认 `~/Library/Application Support/opensay/coach.db` |
+| 配置 | `~/.config/zantela/config.json`（`XDG_CONFIG_HOME` 优先） |
+| 主密钥 | `~/.config/zantela/master.key`（权限 600） |
+| 会话库 | 由 `persistence.db_path` 指定，默认 `~/Library/Application Support/zantela/coach.db` |
 
 桌面端保存后立即落盘。配置读取失败时使用默认配置启动，不会直接崩溃。
 
@@ -76,7 +76,7 @@ Zantela 的桌面端与局域网同步共用同一份配置契约。
     }
   },
   "persistence": {
-    "db_path": "~/Library/Application Support/opensay/coach.db",
+    "db_path": "~/Library/Application Support/zantela/coach.db",
     "history_limit": 50
   }
 }
@@ -156,13 +156,13 @@ Zantela 的桌面端与局域网同步共用同一份配置契约。
 - 加密是带主密钥的流混淆，用于防明文泄露；**不提供完整性保护**；
 - 主密钥由操作系统随机源（`getrandom`）生成，不用「时间戳 + PID」这类可推算熵；
 - `master.key` 与含密文的 `config.json` 均以 0600 落盘；
-- 主密钥默认存入系统钥匙串（macOS Keychain / Windows Credential Manager / Linux Secret Service）；钥匙串不可用时回退到 0600 的 `master.key`。设置 `OPENSAY_NO_KEYCHAIN=1` 可强制只用文件。旧 `master.key` 会在下次使用时自动迁移到钥匙串。
+- 主密钥默认存入系统钥匙串（macOS Keychain / Windows Credential Manager / Linux Secret Service）；钥匙串不可用时回退到 0600 的 `master.key`。设置 `ZANTELA_NO_KEYCHAIN=1` 可强制只用文件。旧 `master.key` 会在下次使用时自动迁移到钥匙串。
 
 ---
 
 ## 6. 持久化
 
-SQLite 仓储实现 `opensay_core::SessionRepo` 端口，四张表：
+SQLite 仓储实现 `zantela_core::SessionRepo` 端口，四张表：
 
 | 表 | 作用 |
 | :--- | :--- |

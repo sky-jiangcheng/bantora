@@ -29,7 +29,7 @@ import { store } from '../state/store';
 import type { LevelAssessment, ProgressOverview } from '../types/desktop';
 
 /** 折叠状态记在本地：**默认展开**。它独占洞察一个 Tab，默认收起只剩一行字。 */
-const EXPAND_KEY = 'opensay.assessmentExpanded';
+const EXPAND_KEY = 'zantela.assessmentExpanded';
 
 let expanded = localStorage.getItem(EXPAND_KEY) !== '0';
 let loading = false;
@@ -328,7 +328,7 @@ async function applyRole(result: LevelAssessment): Promise<void> {
     note.textContent = t('assessment.applyFailed', { msg: errorMessage(e) });
     return;
   }
-  document.dispatchEvent(new CustomEvent('opensay:role-change'));
+  document.dispatchEvent(new CustomEvent('zantela:role-change'));
   flash(t('assessment.roleApplied', { name: coachLabel(role) }));
 }
 
@@ -354,7 +354,7 @@ function startPractice(result: LevelAssessment): void {
   const topic = result.recommended_topics[0];
   if (!topic) return;
   document.dispatchEvent(
-    new CustomEvent('opensay:practice-writing', { detail: { topic } }),
+    new CustomEvent('zantela:practice-writing', { detail: { topic } }),
   );
   flash(t('assessment.practiceOpened'));
 }

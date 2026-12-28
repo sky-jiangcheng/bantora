@@ -1,5 +1,5 @@
 [package]
-name = "opensay-core"
+name = "zantela-core"
 version = "0.1.0"
 edition = "2021"
 description = "AI 表达陪练核心逻辑：配置、打分、状态机"

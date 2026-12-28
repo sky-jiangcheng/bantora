@@ -10,7 +10,7 @@
     "provider": "deepseek",
     "base_url": "https://api.deepseek.com/v1",
     "model_id": "deepseek-chat",
-    "api_key": "<用 opensay /configure 生成密文，勿填明文>",
+    "api_key": "<用 zantela /configure 生成密文，勿填明文>",
     "temperature": 0.3,
     "max_tokens": 1024,
     "timeout_secs": 120,
@@ -64,7 +64,7 @@
     }
   },
   "persistence": {
-    "db_path": "~/Library/Application Support/opensay/coach.db",
+    "db_path": "~/Library/Application Support/zantela/coach.db",
     "history_limit": 500
   }
 }

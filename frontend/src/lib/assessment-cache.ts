@@ -14,7 +14,7 @@ import type { LevelAssessment, ProgressOverview } from '../types/desktop';
 /** 缓存版本：结构一变就加一，旧缓存直接作废（宁可重算一次，也不读残缺的卡）。 */
 export const CACHE_VERSION = 2;
 
-const CACHE_KEY = 'opensay.assessmentCache';
+const CACHE_KEY = 'zantela.assessmentCache';
 
 /** 素材没变时，多久之后仍然重算一次。 */
 export const TTL_MS = 7 * 24 * 60 * 60 * 1000;
