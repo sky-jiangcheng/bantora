@@ -1,7 +1,7 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="Zantela" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="Zantela" /></picture></a>
 </p>
 
 <h1 align="center">Zantela</h1>
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/bantora/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/bantora?color=6366f1" alt="Release" /></a>
+  <a href="https://github.com/sky-jiangcheng/zantela/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/zantela?color=6366f1" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-111827" alt="macOS | Windows | Linux" />
   <img src="https://img.shields.io/badge/Storage-Local%20SQLite%20%2B%20Ollama-003B57" alt="Local SQLite + Ollama" />
   <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20Tauri%20v2-DEA584" alt="Rust + Tauri v2" />
@@ -67,7 +67,7 @@ Speaking rarely falls apart in a meeting room. It falls apart at the pantry: two
 
 ### Option A: download a desktop build (recommended)
 
-Get the installer for your platform from [GitHub Releases](https://github.com/sky-jiangcheng/bantora/releases):
+Get the installer for your platform from [GitHub Releases](https://github.com/sky-jiangcheng/zantela/releases):
 
 | Platform | Package |
 | :--- | :--- |

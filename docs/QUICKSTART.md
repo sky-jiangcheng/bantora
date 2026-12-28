@@ -28,7 +28,7 @@ Zantela runs as a desktop app. Download an installer, or build from source — s
 
 ### 3.1 Download the desktop installer
 
-Go to [GitHub Releases](https://github.com/sky-jiangcheng/bantora/releases):
+Go to [GitHub Releases](https://github.com/sky-jiangcheng/zantela/releases):
 
 | Platform | File |
 | :--- | :--- |

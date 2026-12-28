@@ -28,7 +28,7 @@ Zantela 是桌面 App。下载安装包，或从源码构建——见下文。
 
 ### 3.1 下载桌面安装包
 
-前往 [GitHub Releases](https://github.com/sky-jiangcheng/bantora/releases)：
+前往 [GitHub Releases](https://github.com/sky-jiangcheng/zantela/releases)：
 
 | 平台 | 文件 |
 | :--- | :--- |
