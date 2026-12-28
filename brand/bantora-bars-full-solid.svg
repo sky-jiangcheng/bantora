@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bantora 轻条纹（蓝底反白）">
-  <title>Bantora 轻条纹（蓝底反白）</title>
-  <!-- Bantora 轻条纹 · full · 依据 brand/BRAND.md（方向 C 轻条纹 Ease Bars）。
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Zantela 轻条纹（蓝底反白）">
+  <title>Zantela 轻条纹（蓝底反白）</title>
+  <!-- Zantela 轻条纹 · full · 依据 brand/BRAND.md（方向 C 轻条纹 Ease Bars）。
        几何固定：条宽/条长/间距按模数，圆头端点，左对齐，纯色填充，禁止渐变与描边。 -->
   <g>
     <line x1="26" y1="44" x2="102" y2="44" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>

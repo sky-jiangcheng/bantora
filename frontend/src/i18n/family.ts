@@ -105,7 +105,7 @@ export const familyEn: Record<string, string> = {
   'family.who.dad': 'Dad',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'The Bantora crew',
+  'family.who.hint': 'The Zantela crew',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -122,7 +122,7 @@ export const familyEn: Record<string, string> = {
   'family.role.pulu': 'The little parrot on the windowsill',
   'family.role.yi': 'The Chinese-tutoring buddy sitting next to you',
 
-  'family.settings.title': 'The Bantora crew',
+  'family.settings.title': 'The Zantela crew',
   'family.settings.note': 'Every character has a job — recognising faces is faster than reading icons.',
 
   // --- level & medals ---
@@ -184,7 +184,7 @@ export const familyJa: Record<string, string> = {
   'family.who.dad': 'お父さん',
   'family.who.pulu': 'プル',
   'family.who.yi': 'イー',
-  'family.who.hint': 'Bantora の仲間',
+  'family.who.hint': 'Zantela の仲間',
   'family.who.emma': 'エマ',
   'family.who.vince': 'ヴィンス',
   'family.who.daniel': 'ダニエル',
@@ -201,7 +201,7 @@ export const familyJa: Record<string, string> = {
   'family.role.pulu': '窓辺の小さなインコ。無邪気で可愛い',
   'family.role.yi': '隣に座っている中国語のヒント役',
 
-  'family.settings.title': 'Bantora の仲間',
+  'family.settings.title': 'Zantela の仲間',
   'family.settings.note': '画面の登場人物にはそれぞれ役割があります。アイコンより顔で覚えるほうが早いです。',
 
   'profile.name': 'コウ',
@@ -262,7 +262,7 @@ export const familyDe: Record<string, string> = {
   'family.who.dad': 'Papa',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'Die Bantora-Crew',
+  'family.who.hint': 'Die Zantela-Crew',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -279,7 +279,7 @@ export const familyDe: Record<string, string> = {
   'family.role.pulu': 'Der kleine Papagei auf der Fensterbank',
   'family.role.yi': 'Der Chinesisch-Helfer an deiner Seite',
 
-  'family.settings.title': 'Die Bantora-Crew',
+  'family.settings.title': 'Die Zantela-Crew',
   'family.settings.note': 'Jede Figur hat eine Aufgabe — Gesichter merkt man sich schneller als Symbole.',
 
   'profile.name': 'Kou',
@@ -340,7 +340,7 @@ export const familyEs: Record<string, string> = {
   'family.who.dad': 'Papá',
   'family.who.pulu': 'Pulu',
   'family.who.yi': 'Yi',
-  'family.who.hint': 'La pandilla de Bantora',
+  'family.who.hint': 'La pandilla de Zantela',
   'family.who.emma': 'Emma',
   'family.who.vince': 'Vince',
   'family.who.daniel': 'Daniel',
@@ -357,7 +357,7 @@ export const familyEs: Record<string, string> = {
   'family.role.pulu': 'El lorito de la ventana',
   'family.role.yi': 'El ayudante de chino sentado a tu lado',
 
-  'family.settings.title': 'La pandilla de Bantora',
+  'family.settings.title': 'La pandilla de Zantela',
   'family.settings.note': 'Cada personaje tiene su papel: las caras se recuerdan antes que los iconos.',
 
   'profile.name': 'Kou',

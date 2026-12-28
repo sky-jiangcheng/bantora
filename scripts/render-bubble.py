@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 Bantora「茶话泡 Bubble Bars」品牌标识全套资产（v7）。
+"""生成 Zantela「茶话泡 Bubble Bars」品牌标识全套资产（v7）。
 
 概念：**一个正在说话的对话气泡，里面是三条正在打字的 Ease Bars。**
 
@@ -142,8 +142,8 @@ def appicon_svg() -> str:
     满幅无内边距：圆角由系统遮罩生成，自己带圆角会在遮罩里套一个方块。
     """
     scale = 1024 / 128
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bantora 应用图标">
-  <title>Bantora 应用图标</title>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Zantela 应用图标">
+  <title>Zantela 应用图标</title>
   <defs>
     <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#4A93FF"/>
@@ -182,8 +182,8 @@ def favicon_svg() -> str:
         BARS_COMPACT,
         TALK,
         WHITE,
-        "Bantora 伴叨",
-        "Bantora 伴叨",
+        "Zantela",
+        "Zantela",
     )
 
 
@@ -263,33 +263,33 @@ def main() -> None:
 
     # 符号 · 浅底版：信心蓝气泡 + 白色条杠
     files[BRAND / "bantora-mark.svg"] = symbol_svg(
-        BARS, TALK, WHITE, "Bantora 茶话泡（浅底版）", "Bantora 茶话泡"
+        BARS, TALK, WHITE, "Zantela 茶话泡（浅底版）", "Zantela 茶话泡"
     )
     # 符号 · 深底版：天蓝气泡 + 墨色条杠
     files[BRAND / "bantora-mark-dark.svg"] = symbol_svg(
-        BARS, TALK_D, INK_DEEP, "Bantora 茶话泡（深底版）", "Bantora 茶话泡"
+        BARS, TALK_D, INK_DEEP, "Zantela 茶话泡（深底版）", "Zantela 茶话泡"
     )
     # 紧凑版 / 超小版
     files[BRAND / "bantora-mark-compact.svg"] = symbol_svg(
-        BARS_COMPACT, TALK, WHITE, "Bantora 茶话泡（紧凑版）", "Bantora 茶话泡"
+        BARS_COMPACT, TALK, WHITE, "Zantela 茶话泡（紧凑版）", "Zantela 茶话泡"
     )
     files[BRAND / "bantora-mark-compact-dark.svg"] = symbol_svg(
-        BARS_COMPACT, TALK_D, INK_DEEP, "Bantora 茶话泡（紧凑版·深底）", "Bantora 茶话泡"
+        BARS_COMPACT, TALK_D, INK_DEEP, "Zantela 茶话泡（紧凑版·深底）", "Zantela 茶话泡"
     )
     files[BRAND / "bantora-mark-mini.svg"] = symbol_svg(
-        BARS_MINI, TALK, WHITE, "Bantora 茶话泡（超小版）", "Bantora 茶话泡"
+        BARS_MINI, TALK, WHITE, "Zantela 茶话泡（超小版）", "Zantela 茶话泡"
     )
     files[BRAND / "bantora-mark-mini-dark.svg"] = symbol_svg(
-        BARS_MINI, TALK_D, INK_DEEP, "Bantora 茶话泡（超小版·深底）", "Bantora 茶话泡"
+        BARS_MINI, TALK_D, INK_DEEP, "Zantela 茶话泡（超小版·深底）", "Zantela 茶话泡"
     )
     # 单色版：真镂空，叠任何底都成立
     for name, color, title in [
-        ("bantora-mark-mono-black.svg", INK, "Bantora 茶话泡（单色·墨黑）"),
-        ("bantora-mark-mono-white.svg", WHITE, "Bantora 茶话泡（单色·白）"),
-        ("bantora-mark-mono-gray.svg", GRAPHITE, "Bantora 茶话泡（单色·灰）"),
+        ("bantora-mark-mono-black.svg", INK, "Zantela 茶话泡（单色·墨黑）"),
+        ("bantora-mark-mono-white.svg", WHITE, "Zantela 茶话泡（单色·白）"),
+        ("bantora-mark-mono-gray.svg", GRAPHITE, "Zantela 茶话泡（单色·灰）"),
     ]:
         files[BRAND / name] = symbol_svg(
-            BARS, color, "", title, "Bantora 茶话泡", knockout=True
+            BARS, color, "", title, "Zantela 茶话泡", knockout=True
         )
 
     # 应用图标源

@@ -1,4 +1,4 @@
-# 架构设计 · Bantora 伴叨
+# 架构设计 · Zantela
 
 > **简体中文** · [English](ARCHITECTURE.md)
 

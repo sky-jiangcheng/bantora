@@ -1,5 +1,5 @@
 /**
- * Build the macOS/iOS layered app icon (Icon Composer `.icon`) from the Bantora plate.
+ * Build the macOS/iOS layered app icon (Icon Composer `.icon`) from the Zantela plate.
  *
  * Usage:
  *   node scripts/build-appicon.mjs            # render layers + compile Assets.car / AppIcon.icns

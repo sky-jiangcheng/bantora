@@ -1,10 +1,10 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Zantela" /></picture></a>
 </p>
 
-<h1 align="center">Bantora 伴叨</h1>
+<h1 align="center">Zantela</h1>
 
 <p align="center">
   <b>Banter on. Turn small talk into confidence.</b><br/>
@@ -34,13 +34,13 @@
 
 ---
 
-## Why Bantora?
+## Why Zantela?
 
-**Bantora = banter + ora (a moment). The Chinese name is 伴叨 — "come banter with me".**
+**Zantela** is the product name: a short, three-syllable invented word chosen to be easy to say and remember. The Chinese working subtitle describes the experience — a quiet corner for practicing a language in spare moments.
 
 Speaking rarely falls apart in a meeting room. It falls apart at the pantry: two minutes, no agenda, and the only line you can find is "Yeah, busy." Every app teaches you to give a talk; none rehearse the small talk.
 
-| The problem today | What Bantora does |
+| The problem today | What Zantela does |
 | :--- | :--- |
 | ☕ **At the pantry you only manage "Yeah, busy"**: no topic at hand, and the exchange dies after two lines. | **Five pantry scenes**: pantry chat, 30-second elevator hello, meeting icebreaker, Friday wrap-up, pantry hot topic — each with one deliverable opener, openness 1 → 3. |
 | 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Write first, say it after**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
@@ -75,7 +75,7 @@ Get the installer for your platform from [GitHub Releases](https://github.com/sk
 | Windows | `*.msi` or `*-setup.exe` |
 | Linux | `*.AppImage` or `*.deb` |
 
-Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/Bantora.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
+Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/Zantela.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
 
 ### Option B: build from source
 
@@ -247,7 +247,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## Contributing
 
-- If Bantora helps you, a **Star** or a share with someone practicing speaking is appreciated.
+- If Zantela helps you, a **Star** or a share with someone practicing speaking is appreciated.
 - Open an issue for bugs; before a PR, run `cargo test` and `node scripts/check-parity.mjs`.
 - By contributing, you agree that your contribution is released under the MIT License.
 
@@ -255,7 +255,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## License
 
-Bantora is released under the [MIT License](LICENSE). In plain English:
+Zantela is released under the [MIT License](LICENSE). In plain English:
 
 | You can | You must | You don't have to |
 | :--- | :--- | :--- |
@@ -266,7 +266,7 @@ Bantora is released under the [MIT License](LICENSE). In plain English:
 - **Forks can stay closed-source**, as long as the original copyright and license notice are kept.
 - Third-party dependencies keep their own licenses; the full terms are in [LICENSE](LICENSE).
 
-Copyright © 2026 Bantora contributors.
+Copyright © 2026 Zantela contributors.
 
 ---
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 Bantora「轻条纹 Ease Bars」全套标识资产。
+"""生成 Zantela「轻条纹 Ease Bars」全套标识资产。
 
 依据 /tmp/bantora-spec/spec.html 的终稿参数（方向 C）：
 
@@ -89,7 +89,7 @@ def bars_svg(tier: str, colors: tuple[str, str, str], x_offset: float = 0, opaci
 def mark_doc(tier: str, colors, *, title: str, mono: bool = False, opacity: float = 1.0) -> str:
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="{title}">
   <title>{title}</title>
-  <!-- Bantora 轻条纹 · {tier} · 依据 brand/BRAND.md（方向 C 轻条纹 Ease Bars）。
+  <!-- Zantela 轻条纹 · {tier} · 依据 brand/BRAND.md（方向 C 轻条纹 Ease Bars）。
        几何固定：条宽/条长/间距按模数，圆头端点，左对齐，纯色填充，禁止渐变与描边。 -->
   <g>
     {bars_svg(tier, colors, opacity=opacity)}
@@ -177,7 +177,7 @@ def lockup_horizontal(*, dark: bool, stacked: bool = False) -> str:
                 f'fill="{word_fill}" d="{d}"/>'
             )
         vb = f"0 0 {width:.0f} {height}"
-        name = "Bantora 伴叨"
+        name = "Zantela"
     else:
         width = max(bars_w + bars_x, word_w) + 8
         word_x = 6
@@ -189,11 +189,11 @@ def lockup_horizontal(*, dark: bool, stacked: bool = False) -> str:
             wordmark(word_fill, (word_x, word_y), s_w),
         ]
         vb = f"0 0 {width:.0f} {word_y + 82 * s_w + 8:.0f}"
-        name = "Bantora（社交竖排）"
+        name = "Zantela（社交竖排）"
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" aria-label="{name}">
   <title>{name}</title>
-  <!-- Bantora 轻条纹字标（{'竖排 · 社交场合' if stacked else '横排 · 正式场合'}），
+  <!-- Zantela 轻条纹字标（{'竖排 · 社交场合' if stacked else '横排 · 正式场合'}），
        条纹三色不换序，字标为手绘圆头几何，中文「伴叨」思源黑体 Medium 转曲，字距 +14%。 -->
   <g>
     {' '.join(body)}
@@ -209,8 +209,8 @@ def appicon_doc() -> str:
     h = 63 * s
     x = (1024 - w) / 2 - 17 * s                  # 以条纹包围盒居中
     y = (1024 - h) / 2 - 35 * s
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Bantora 应用图标">
-  <title>Bantora 应用图标</title>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Zantela 应用图标">
+  <title>Zantela 应用图标</title>
   <!-- 蓝底反白：底 #0F62FE，条纹 #FFFFFF / #BFD6FF / #FFC9AD（与蓝底对比 ≥3:1）。
        满幅无内边距，圆角由系统遮罩生成；不描边、不投影、不加渐变。 -->
   <rect width="1024" height="1024" fill="{TALK}"/>
@@ -227,8 +227,8 @@ def favicon_doc() -> str:
     s = 1.0
     x = 4 + (120 - 94) / 2 - 17
     y = 4 + (120 - 63) / 2 - 35
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bantora">
-  <title>Bantora</title>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Zantela">
+  <title>Zantela</title>
   <!-- favicon：32px 档用紧凑版两条杠，避免三条杠在小尺寸糊成一团。 -->
   <rect x="4" y="4" width="120" height="120" rx="27" fill="{SILVER}"/>
   <g transform="translate({x:.2f},{y:.2f}) scale({s})">
@@ -262,34 +262,34 @@ def main() -> int:
         print(f"缺少中文字体子集：{CJK_FONT}", file=sys.stderr)
         return 1
 
-    write(BRAND / "bantora-bars-full.svg", mark_doc("full", (TALK, LEARN, GROW), title="Bantora 轻条纹（完整版）"))
+    write(BRAND / "bantora-bars-full.svg", mark_doc("full", (TALK, LEARN, GROW), title="Zantela 轻条纹（完整版）"))
     write(
         BRAND / "bantora-bars-full-dark.svg",
-        mark_doc("full", (TALK_D, LEARN_D, GROW_D), title="Bantora 轻条纹（完整版 · 深色）"),
+        mark_doc("full", (TALK_D, LEARN_D, GROW_D), title="Zantela 轻条纹（完整版 · 深色）"),
     )
     write(
         BRAND / "bantora-bars-full-solid.svg",
-        mark_doc("full", (TALK_S, LEARN_S, GROW_S), title="Bantora 轻条纹（蓝底反白）"),
+        mark_doc("full", (TALK_S, LEARN_S, GROW_S), title="Zantela 轻条纹（蓝底反白）"),
     )
-    write(BRAND / "bantora-bars-compact.svg", mark_doc("compact", (TALK, LEARN), title="Bantora 轻条纹（紧凑版）"))
+    write(BRAND / "bantora-bars-compact.svg", mark_doc("compact", (TALK, LEARN), title="Zantela 轻条纹（紧凑版）"))
     write(
         BRAND / "bantora-bars-compact-dark.svg",
-        mark_doc("compact", (TALK_D, LEARN_D), title="Bantora 轻条纹（紧凑版 · 深色）"),
+        mark_doc("compact", (TALK_D, LEARN_D), title="Zantela 轻条纹（紧凑版 · 深色）"),
     )
-    write(BRAND / "bantora-bars-mini.svg", mark_doc("mini", (TALK, LEARN), title="Bantora 轻条纹（超小版）"))
+    write(BRAND / "bantora-bars-mini.svg", mark_doc("mini", (TALK, LEARN), title="Zantela 轻条纹（超小版）"))
     write(
         BRAND / "bantora-bars-mini-dark.svg",
-        mark_doc("mini", (TALK_D, LEARN_D), title="Bantora 轻条纹（超小版 · 深色）"),
+        mark_doc("mini", (TALK_D, LEARN_D), title="Zantela 轻条纹（超小版 · 深色）"),
     )
 
-    write(BRAND / "bantora-bars-mono-black.svg", mono_doc("full", (INK, "#4B4C52", "#8E8E93"), "Bantora 单色 · 纯黑版"))
+    write(BRAND / "bantora-bars-mono-black.svg", mono_doc("full", (INK, "#4B4C52", "#8E8E93"), "Zantela 单色 · 纯黑版"))
     write(
         BRAND / "bantora-bars-mono-white.svg",
-        mono_doc("full", ("#FFFFFF", "#FFFFFF", "#FFFFFF"), "Bantora 单色 · 纯白版"),
+        mono_doc("full", ("#FFFFFF", "#FFFFFF", "#FFFFFF"), "Zantela 单色 · 纯白版"),
     )
     write(
         BRAND / "bantora-bars-mono-gray.svg",
-        mono_doc("full", ("#17181C", "#55565C", "#AEAEB2"), "Bantora 单色 · 灰度版"),
+        mono_doc("full", ("#17181C", "#55565C", "#AEAEB2"), "Zantela 单色 · 灰度版"),
     )
 
     write(BRAND / "bantora-lockup.svg", lockup_horizontal(dark=False))

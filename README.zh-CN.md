@@ -1,10 +1,10 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Bantora 伴叨" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/bantora"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/bantora-lockup-dark.svg"><img src="brand/bantora-lockup.svg" width="420" alt="Zantela" /></picture></a>
 </p>
 
-<h1 align="center">Bantora 伴叨</h1>
+<h1 align="center">Zantela</h1>
 
 <p align="center">
   <b>把闲聊，练成底气。Banter on.</b><br/>
@@ -33,13 +33,13 @@
 
 ---
 
-## 为什么叫 Bantora 伴叨？
+## 为什么叫 Zantela？
 
-**Bantora = banter（闲聊）+ ora（时刻）。中文名「伴叨」：陪你叨两句。**
+**Zantela** 是产品名：三音节自造短词，取顺口、好记；中文副标题只描述使用场景——碎片时间里安静练习语言的小角落。
 
 口语最常卡住的地方不是会议室，是茶水间——那两分钟没有稿子、没有议题，只想得起一句 "Yeah, busy"。工具都在教你怎么演讲，没人陪你练怎么闲聊。
 
-| 今天的问题 | Bantora 的做法 |
+| 今天的问题 | Zantela 的做法 |
 | :--- | :--- |
 | ☕ **茶水间里只会说 "Yeah, busy"**：临场想不起话题，寒暄两句就断。 | **茶水间五景**：茶水间闲聊、电梯寒暄 30 秒、会议破冰、周五下班前、茶水间热榜；每个场景一句可交付的开场，按开放度 1→3 递进。 |
 | 🎙️ **语音工具只练发音**：说不地道，多半不是因为音不准，而是因为没想好怎么说。 | **先写再说**：文字能逐句打分、逐句对比、逐句回滚；改完再朗读出来，发音交给最后一步。 |
@@ -74,7 +74,7 @@
 | Windows | `*.msi` 或 `*-setup.exe` |
 | Linux | `*.AppImage` 或 `*.deb` |
 
-安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/Bantora.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
+安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/Zantela.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
 
 ### 方式 B：从源码构建
 
@@ -246,7 +246,7 @@ npm --prefix frontend run build
 
 ## 参与贡献
 
-- 如果 Bantora 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
+- 如果 Zantela 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
 - 遇到问题请开 Issue；提交 PR 前建议跑一遍 `cargo test` 与 `node scripts/check-parity.mjs`。
 - 贡献代码即表示同意以 MIT 许可发布。
 
@@ -254,7 +254,7 @@ npm --prefix frontend run build
 
 ## 许可证
 
-Bantora 以 [MIT License](LICENSE) 发布。简单说：
+Zantela 以 [MIT License](LICENSE) 发布。简单说：
 
 | 你可以 | 你需要 | 你不必 |
 | :--- | :--- | :--- |
@@ -265,7 +265,7 @@ Bantora 以 [MIT License](LICENSE) 发布。简单说：
 - **二次开发可以闭源**，只要保留原始版权与许可声明。
 - 第三方依赖分别遵循各自许可证；完整条款以 [LICENSE](LICENSE) 为准。
 
-Copyright © 2026 Bantora contributors.
+Copyright © 2026 Zantela contributors.
 
 ---
 
