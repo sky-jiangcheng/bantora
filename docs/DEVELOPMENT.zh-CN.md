@@ -216,7 +216,7 @@ CI 的 macOS job 偶发长时间分不到 runner：job 一直 `queued`，详情�
 
 [release.yml](../.github/workflows/release.yml) 的 `ios` 作业在每次打 `v*` 标签时构建 IPA：无签名 secrets 时仍产出归档（用于提前发现白屏 / 权限问题），签名材料齐备时才签名、导出并上传。
 
-配置文件：`src-tauri/tauri.ios.conf.json`（bundle id `app.sololexis.desktop.ios`）与 `src-tauri/Info.ios.plist`（`NSMicrophoneUsageDescription` —— 语音输入必需，缺失会被 iOS 直接杀进程）。
+配置文件：`src-tauri/tauri.ios.conf.json`（bundle id `app.opensay.desktop.ios`，与 Apple 侧描述文件一致；桌面端为 `app.sololexis.desktop`）与 `src-tauri/Info.ios.plist`（`NSMicrophoneUsageDescription` —— 语音输入必需，缺失会被 iOS 直接杀进程）。
 
 需要的仓库 Secrets（按用到的先后顺序）：
 

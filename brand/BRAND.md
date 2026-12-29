@@ -6,7 +6,7 @@
 >
 > **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识已统一到 `sololexis`**：bundle id `app.sololexis.desktop`（iOS `app.sololexis.desktop.ios`）、主二进制 `sololexis`、配置目录 `sololexis`、crate `sololexis-*`、前端包名 `sololexis-frontend`、钥匙串条目 `sololexis-master-key`。旧名 `zantela` / `opensay` 只出现在一次性数据接管的兼容链里（见 §13）。
+> **技术标识已统一到 `sololexis`**：bundle id `app.sololexis.desktop`（**iOS 例外**：仍为 `app.opensay.desktop.ios`，见 §13）、主二进制 `sololexis`、配置目录 `sololexis`、crate `sololexis-*`、前端包名 `sololexis-frontend`、钥匙串条目 `sololexis-master-key`。旧名 `zantela` / `opensay` 只出现在一次性数据接管的兼容链里（见 §13）。
 >
 > **冻结线**：机器身份与品牌已对齐到同一个名字，此后**只改显示层**。bundle id、二进制、配置目录、crate 一旦再改，就等于再断一次升级链、再弹一次系统授权、再迁一次数据——这三次改名已经证明了代价，不再重复。
 
@@ -301,7 +301,7 @@ PYTHON=/tmp/brandenv/bin/python node scripts/build-appicon.mjs
 
 | 层 | 由 → 到 | 文件 |
 |---|---|---|
-| bundle id | `app.zantela.desktop` → `app.sololexis.desktop`；iOS `…desktop.ios` 同步 | `src-tauri/tauri.conf.json`、`src-tauri/tauri.ios.conf.json`、`scripts/release-macos.sh`、`.github/workflows/release.yml` |
+| bundle id | 桌面 `app.zantela.desktop` → `app.sololexis.desktop`；**iOS 不回改**，保持 `app.opensay.desktop.ios` | `src-tauri/tauri.conf.json`、`src-tauri/tauri.ios.conf.json`、`scripts/release-macos.sh`、`.github/workflows/release.yml` |
 | 主二进制 / crate | `zantela` / `zantela_lib` / `zantela-{core,model,store,app,eval}` → `sololexis*` | 各 `Cargo.toml`、全部 `use sololexis_*`、`src-tauri/src/main.rs` |
 | 前端包名 | `zantela-frontend` → `sololexis-frontend` | `frontend/package.json`、`package-lock.json` |
 | 配置目录 | `~/.config/zantela` → `~/.config/sololexis`（Windows `APPDATA\sololexis`） | `core/src/config.rs` |
@@ -316,6 +316,14 @@ PYTHON=/tmp/brandenv/bin/python node scripts/build-appicon.mjs
 2. 主密钥：`sololexis-master-key` 读不到时回读 `zantela-master-key`，读到就写入新条目，旧条目保留。
 3. 会话库：新库路径不存在时，从 `zantela` / `opensay` 的同名库复制（含 `-wal` `-shm`）；新库已存在则不动。
 4. 浏览器偏好：启动时把 `zantela.*` 复制到 `sololexis.*`，新键已有值则跳过。
+
+**iOS 为什么没跟着改**：iOS 的机器身份不在我们手里，而在 Apple 开发者账号的记录里——App ID 与描述文件（`OpenSay App Store`，app ID `app.opensay.desktop.ios`）**不支持改名**，只能新建。
+`a7ed46a` 当年把 iOS 的 identifier 也一起改成 `app.zantela.desktop.ios`，结果每次 archive 都报
+`Provisioning profile ... has app ID "app.opensay.desktop.ios", which does not match the bundle ID ...`，
+从 v1.7.0 起 iOS 产物就没再成功产出过，只是桌面三平台照常发布，所以一直没人发现。
+本轮把 iOS 的 identifier 回退到 `app.opensay.desktop.ios`（连同导出 plist 的 key），重新接上那条在 Apple 侧真实存在的链；
+iOS 的品牌显示名、文案、图标都是 SoloLexis，只有机器身份留在旧 id。要真正对齐，只能新建 `app.sololexis.desktop.ios` 的 App ID + 描述文件，
+并更新仓库 secrets（`IOS_PROVISIONING_PROFILE` / `PROFILE_NAME`）；在那之前，`check-brand.mjs` 正向锁死 iOS 的旧 id，防止再被 sweep 顺手改坏。
 
 **已知代价（只付这一次）**：老安装不会自动升级到新包，需要手动换装一次并删掉 `/Applications` 里的旧 `.app`；macOS 的麦克风等授权按 bundle id 记录，会重新询问；自动更新链以新 identifier 重新起算。数据本身不丢，由上面四条接管链负责。
 

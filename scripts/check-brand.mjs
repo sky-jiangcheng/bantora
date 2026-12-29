@@ -45,6 +45,20 @@ expectIncludes('core/src/keychain.rs', '"sololexis-master-key"', '钥匙串条�
 expectIncludes('core/src/config.rs', 'pub const APP_SLUG: &str = "sololexis";', '配置目录 slug 应为 sololexis');
 expectExcludes('src-tauri/tauri.conf.json', 'SentenceCraft', '打包配置仍含 v4 品牌名');
 
+// iOS 是唯一被外部账户钉住的机器身份：App ID 与描述文件（"OpenSay App Store"）在
+// Apple 侧不可改名，改成 app.sololexis.desktop.ios 会直接 archive 失败。这里正向锁死
+// 现状，避免下次 sweep 又把它顺手改掉；真要换成 sololexis，必须先新建 App ID + 描述文件。
+expectIncludes(
+  'src-tauri/tauri.ios.conf.json',
+  '"identifier": "app.opensay.desktop.ios"',
+  'iOS bundle id 必须与 Apple 侧 App ID / 描述文件一致（app.opensay.desktop.ios）',
+);
+expectIncludes(
+  '.github/workflows/release.yml',
+  '<key>app.opensay.desktop.ios</key>',
+  'iOS 导出 plist 的 provisioningProfiles key 必须与 iOS bundle id 一致',
+);
+
 // 运行时标题
 expectIncludes('frontend/index.html', '<title>SoloLexis</title>', 'HTML 标题应为 SoloLexis');
 expectIncludes('frontend/src/i18n/zh.ts', "'app.title': 'SoloLexis'", '中文界面标题');

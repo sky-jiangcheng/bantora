@@ -217,7 +217,7 @@ The script verifies the tag matches `tauri.conf.json`, installs `x86_64-apple-da
 
 The `ios` job in [release.yml](../.github/workflows/release.yml) builds an IPA on every `v*` tag. It degrades gracefully: without signing secrets it still produces an archive (useful for catching white-screen / permission issues), and only signs, exports and uploads when the corresponding secrets are present.
 
-Config files: `src-tauri/tauri.ios.conf.json` (bundle id `app.sololexis.desktop.ios`) and `src-tauri/Info.ios.plist` (`NSMicrophoneUsageDescription` — required for voice input; iOS kills the app without it).
+Config files: `src-tauri/tauri.ios.conf.json` (bundle id `app.opensay.desktop.ios`，与 Apple 侧描述文件一致；桌面端为 `app.sololexis.desktop`) and `src-tauri/Info.ios.plist` (`NSMicrophoneUsageDescription` — required for voice input; iOS kills the app without it).
 
 Repository Secrets required, in the order they become necessary:
 
