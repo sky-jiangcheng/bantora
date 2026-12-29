@@ -1,14 +1,14 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="Zantela" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
 </p>
 
-<h1 align="center">Zantela</h1>
+<h1 align="center">SoloLexis</h1>
 
 <p align="center">
   <b>碎片时间，安静练表达。</b><br/>
-  本地优先的外语练习：利用碎片时间、在安静的小角落里，选一个日常情境 → 用目标语言写下你要说的话 → 按 rubric 拿到四维分数和一句升级表达 → 改完前后对比，再朗读出来。<br/>
+  本地优先的外语表达练习：利用碎片时间、在安静的小角落里，选一个日常情境 → 用目标语言写下你要说的话 → 按 rubric 拿到四维分数和一句升级表达 → 改完前后对比，再朗读出来。<br/>
   英语 / 日语 / 德语 / 西班牙语；本地配置与 SQLite 会话库都放在自己机器上；模型可以跑在 Ollama，也可以接任意 OpenAI 兼容服务。<br/>
   英语是实测基线；日语 / 德语 / 西班牙语已全链路可用，但仍是 🧪 未实测状态。
 </p>
@@ -33,13 +33,13 @@
 
 ---
 
-## 为什么叫 Zantela？
+## 为什么叫 SoloLexis？
 
-**Zantela** 是产品名：三音节自造短词，取顺口、好记；中文副标题只描述使用场景——碎片时间里安静练习语言的小角落。
+**SoloLexis** 由 *solo*（独自、按自己的节奏）和 *lexis*（词汇与表达）组成：碎片时间里的安静角落，先把想说的话写下来，改顺，再朗读出来。
 
-多数工具推着你做长段语音练习；Zantela 只占两件事之间的碎片时间：选个小情境，写下想说的话，改好再朗读出来。
+多数工具推着你做长段语音练习；SoloLexis 先解决“该怎么说”，再练发音：文字可以逐句打分、对比、回滚，朗读放在最后一步。
 
-| 今天的问题 | Zantela 的做法 |
+| 今天的问题 | SoloLexis 的做法 |
 | :--- | :--- |
 | ☕ **临场想不起话题**：手头没有题目，寒暄两句就断。 | **日常情境五幕**：茶水间闲聊、电梯寒暄 30 秒、会议破冰、周五下班前、茶水间热榜；每个场景一句可交付的开场，按开放度 1→3 递进。 |
 | 🎙️ **语音工具只练发音**：说不地道，多半不是因为音不准，而是因为没想好怎么说。 | **先写再说**：文字能逐句打分、逐句对比、逐句回滚；改完再朗读出来，发音交给最后一步。 |
@@ -74,7 +74,7 @@
 | Windows | `*.msi` 或 `*-setup.exe` |
 | Linux | `*.AppImage` 或 `*.deb` |
 
-安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/Zantela.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
+安装包默认未签名：macOS 首次打开需右键「打开」或执行 `xattr -cr /Applications/SoloLexis.app`；Windows SmartScreen 选择「更多信息 → 仍要运行」；Linux AppImage 先 `chmod +x`。
 
 ### 方式 B：从源码构建
 
@@ -246,7 +246,7 @@ npm --prefix frontend run build
 
 ## 参与贡献
 
-- 如果 Zantela 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
+- 如果 SoloLexis 对你有帮助，欢迎点一个 **Star**，或分享给正在练口语的朋友。
 - 遇到问题请开 Issue；提交 PR 前建议跑一遍 `cargo test` 与 `node scripts/check-parity.mjs`。
 - 贡献代码即表示同意以 MIT 许可发布。
 
@@ -254,7 +254,7 @@ npm --prefix frontend run build
 
 ## 许可证
 
-Zantela 以 [MIT License](LICENSE) 发布。简单说：
+SoloLexis 以 [MIT License](LICENSE) 发布。简单说：
 
 | 你可以 | 你需要 | 你不必 |
 | :--- | :--- | :--- |
@@ -265,7 +265,7 @@ Zantela 以 [MIT License](LICENSE) 发布。简单说：
 - **二次开发可以闭源**，只要保留原始版权与许可声明。
 - 第三方依赖分别遵循各自许可证；完整条款以 [LICENSE](LICENSE) 为准。
 
-Copyright © 2026 Zantela contributors.
+Copyright © 2026 SoloLexis contributors.
 
 ---
 

@@ -1,4 +1,4 @@
-//! zantela-core —— Zantela 的核心逻辑（无 GUI、无网络依赖，可独立测试）。
+//! zantela-core —— SoloLexis 的核心逻辑（无 GUI、无网络依赖，可独立测试）。
 //!
 //! - [`config`]：配置契约、校验、密钥混淆、端点解析。
 //! - [`asr`] / [`tts`]：语音输入与朗读的框架与端口。

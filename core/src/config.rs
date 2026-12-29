@@ -1363,7 +1363,7 @@ impl Default for Config {
         Config {
             version: CONFIG_VERSION.to_string(),
             app: AppConfig {
-                name: "Zantela".to_string(),
+                name: "SoloLexis".to_string(),
                 persona: Persona::Encouraging,
                 language: Language::En,
                 ui_language: UiLanguage::ZhCn,

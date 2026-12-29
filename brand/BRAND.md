@@ -1,12 +1,12 @@
-# Zantela · 品牌手册 v7
+# SoloLexis · 品牌手册 v7
 
-> **现行品牌名：Zantela**（读音 /zænˈtiːlə/，三音节 Zan-te-la）。Bantora / 伴叨 为上一版历史名称，见 §0 沿革；图标与几何符号（茶话泡）沿用 v7 定稿，不在本次改名范围内。
+> **现行品牌名：SoloLexis**（读音 /ˈsoʊloʊ ˈlɛksɪs/；Solo + Lexis）。Bantora / 伴叨 / Zantela 为历史名称，见 §0 沿革；图标与几何符号（茶话泡）沿用 v7 定稿，本次只改品牌文字层。
 >
 > 一句话：**碎片时间里的安静语言自习角落 —— 用打字练表达，把一句句话说顺、写稳。**
 >
 > **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识（第二步已随品牌改为 Zantela）**：bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 与品牌资产文件名 `zantela-*` 均已改名。仓库 slug 已同步为 `sky-jiangcheng/zantela`，本地 remote 与文档链接一并更新。
+> **技术标识暂留旧值**：bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 与品牌资产文件名 `zantela-*` 暂未迁移；仓库 slug 也暂为 `sky-jiangcheng/zantela`，待后续单独处理，避免文档路径和构建产物断裂。
 
 ## 0. 沿革
 
@@ -18,7 +18,7 @@
 | v5（2026-12-25） | Bantora / 伴叨 | 森林绿 → 天青蓝，B 双气泡 | 茶水间职场闲聊（首次换名） |
 | v6（2026-12-25） | Bantora / 伴叨 | 轻条纹 Ease Bars（三条圆头杠）+ 蓝底反白图标 | 茶水间职场闲聊（标识换向） |
 | **v7（2026-12-25）** | Bantora / 伴叨 | **茶话泡 Bubble Bars（气泡 + 三条打字杠）+ 渐变底板应用图标** | **茶水间职场闲聊（标识再换向）** |
-| 改名（2026-12-29） | **Zantela** | 图标与符号几何不变；仅品牌文字层更名 | 碎片时间安静自习，多语言打字练表达 |
+| 改名（2026-12-29） | **SoloLexis** | 图标与符号几何不变；仅品牌文字层更名 | 碎片时间安静自习，多语言打字练表达 |
 
 v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/sentencraft-lockup*.svg`、`brand/v3-concepts/`，按历史理解，不再作为现行口径。
 
@@ -26,11 +26,11 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 | 层 | 取值 | 说明 |
 |---|---|---|
-| 现行英文名 | **Zantela** | 三音节自造词，顺口好记；无固定词根，含义由产品体验填充 |
+| 现行英文名 | **SoloLexis** | *Solo* 表示独自、按自己的节奏；*Lexis* 表示词汇与表达，贴合先写后说的练习方式 |
 | 历史名称 | Bantora / 伴叨 | 上一版品牌，仅用于沿革与旧资产追溯，不做日常称呼 |
 | 技术标识 | `zantela` | 见文首，不随品牌改 |
 
-**查重状态（必须如实标注）**：Zantela 的商标第 9 / 41 / 42 类、域名实时 WHOIS、各地区商店近形、社媒账号**尚未正式确认**；公开网页检索干净 ≠ 商标可注册，终审前不得视为已获品牌安全。
+**查重状态（必须如实标注）**：SoloLexis 的商标第 9 / 41 / 42 类、域名实时 WHOIS、各地区商店近形、社媒账号**尚未正式确认**；公开网页检索干净 ≠ 商标可注册，终审前不得视为已获品牌安全。
 
 ## 2. 定位
 
@@ -48,10 +48,10 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 - 英文主：**Practice quietly, say it steadily.**
 - 中文主：**碎片时间，安静练表达。**
-- 组合式（主组合）：`Zantela ｜ Practice quietly, say it steadily. ／ 碎片时间，安静练表达。`
+- 组合式（主组合）：`SoloLexis ｜ Practice quietly, say it steadily. ／ 碎片时间，安静练表达。`
 - 备选（英）：Type your line, get it refined, then say it out loud. / A quiet corner for language practice in spare moments.
 - 备选（中）：独处碎片时间的语言自习角。 / 先写下来，再顺成一句能开口的话。
-- 社媒：`#Zantela` ／ `#安静学语言`
+- 社媒：`#SoloLexis` ／ `#安静学语言`
 
 ## 4. 语气（Voice & Tone）
 
@@ -126,8 +126,8 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 ## 6. 字体
 
-- 拉丁字标：现行名为 **Zantela**；当前 SVG 资产沿用 v7 定稿的旧字母矢量字形（符号几何不变），Zantela 字母字标属后续待重做项。资产已全部转曲，构建期不需要字体文件。
-- 中文名：Zantela 暂不设日常称呼中文；如需商店展示副标题，使用场景描述（「碎片时间的语言自习角」），不沿用旧名「伴叨」。
+- 拉丁字标：现行名为 **SoloLexis**；当前 SVG 资产沿用 v7 定稿的旧字母矢量字形（符号几何不变），SoloLexis 字母字标属后续待重做项。资产已全部转曲，构建期不需要字体文件。
+- 中文名：SoloLexis 暂不设日常称呼中文；如需商店展示副标题，使用场景描述（「碎片时间的语言自习角」），不沿用旧名「伴叨」。
 - UI 正文：系统字体栈（PingFang SC / SF Pro / Segoe UI）不变——界面要快、要稳。
 - 分数 / 数字：等宽字体（JetBrains Mono / SF Mono），保留「测量感」。
 
@@ -139,7 +139,7 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 v6 的轻条纹极简、克制，但三条孤零零的横杠在任何图标集里都只是「菜单 / 加载中」的通用符号——没有故事、没有钩子，用户记不住。v7 给这三条杠一个**载体**：对话气泡就是「说话这件事本身」，三色条杠于是从装饰变成「他正在回你一句」。气泡左下那个向下扫出的软尾巴是整枚标识唯一的记忆点，也是它在 16px 仍然认得出来的原因。
 
-轻条纹 Ease Bars **不删除**：它降级为**模块化零件系统**，负责打字指示、进度条、等级里程碑；凡是需要「Zantela 的脸」的地方，一律用茶话泡。
+轻条纹 Ease Bars **不删除**：它降级为**模块化零件系统**，负责打字指示、进度条、等级里程碑；凡是需要「SoloLexis 的脸」的地方，一律用茶话泡。
 
 | 规格 | 构成 | 使用尺寸 | 场景 |
 |---|---|---|---|
@@ -203,7 +203,7 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 | 应用内大插画（≥64px） | 茶水间同事插画（家族资产，**按原比例 + 圆角**显示） | 界面里说话的是「人」，需要温度；方形裁切会露出背景方块 |
 | 打字指示 / 进度 / 里程碑 | **轻条纹 Ease Bars** | 零件系统，不承担品牌识别 |
 
-角色家族（阿叩、格瑞、克莱尔、艾玛、文森、丹尼尔、小卡、妈妈、爸爸、噗噜、小译）沿用，称呼为**自习角落同伴 / Zantela crew**，造型规范见 [`FAMILY.md`](FAMILY.md)。
+角色家族（阿叩、格瑞、克莱尔、艾玛、文森、丹尼尔、小卡、妈妈、爸爸、噗噜、小译）沿用，称呼为**自习角落同伴 / SoloLexis crew**，造型规范见 [`FAMILY.md`](FAMILY.md)。
 
 ## 8. 「茶水间」场景体系
 
@@ -224,12 +224,12 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 ## 9. 产品文案
 
 **App Store**
-- 名称：`Zantela — 碎片时间的语言自习角`
+- 名称：`SoloLexis — 碎片时间的语言自习角`
 - 副标题：用打字练表达，独处碎片时间安静练口语与写作
 - 首句：选一个场景，写下你开口想说的那句；它会指出最值得改的一点，陪你改到能说出口。
 
 **一句话介绍**
-> Zantela 是一个本地优先的桌面语言练习台：碎片时间、独处安静，先写后说，逐句打磨口语句子与作文。
+> SoloLexis 是一个本地优先的桌面语言练习台：碎片时间、独处安静，先写后说，逐句打磨口语句子与作文。
 
 **空状态**
 - 还没有练习 →「今天还没叨。写一句，就算开场。」
@@ -243,11 +243,11 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 
 ## 10. 落地清单（待办）
 
-- [ ] 注册商确认并注册 Zantela 可用域名（`.app` / `.ai` / `.com` 等，以实时 WHOIS 为准）
-- [ ] USPTO 第 9 / 41 类实测（Zantela）
-- [ ] CNIPA 第 9 / 42 类实测（Zantela）
-- [ ] App Store / Google Play 搜「Zantela」确认无同名近形
-- [ ] 口播测试：让 3 位非英语专业朋友听写 "Zantela"
+- [ ] 注册商确认并注册 SoloLexis 可用域名（`.app` / `.ai` / `.com` 等，以实时 WHOIS 为准）
+- [ ] USPTO 第 9 / 41 类实测（SoloLexis）
+- [ ] CNIPA 第 9 / 42 类实测（SoloLexis）
+- [ ] App Store / Google Play 搜「SoloLexis」确认无同名近形
+- [ ] 口播测试：让 3 位非英语专业朋友听写 "SoloLexis"
 - [ ] 品牌片 / 商店截图模板按 §7.2 字标与 §5.1 渐变重做
 
 ## 11. v6 → v7 迁移记录

@@ -1,14 +1,14 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="Zantela" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
 </p>
 
-<h1 align="center">Zantela</h1>
+<h1 align="center">SoloLexis</h1>
 
 <p align="center">
-  <b>Quiet practice for spare moments.</b><br/>
-  A local-first language practice app for English, Japanese, German and Spanish — fit it into the spare minutes between things, in a quiet corner.
+  <b>Practice quietly, say it steadily.</b><br/>
+  A local-first language-expression app for English, Japanese, German and Spanish — fit it into the spare minutes between things, in a quiet corner.
   Pick a scenario → type what you would say → get a four-dimension rubric score plus one upgrade expression → rewrite it, compare the two, then read it out loud.<br/>
   One config file and one SQLite session store, all on your machine; run models on Ollama or any OpenAI-compatible endpoint.<br/>
   English is the measured baseline; Japanese, German and Spanish run end to end but are still 🧪 unmeasured.
@@ -34,13 +34,13 @@
 
 ---
 
-## Why Zantela?
+## Why SoloLexis?
 
-**Zantela** is the product name: a short, three-syllable invented word chosen to be easy to say and remember. The Chinese working subtitle describes the experience — a quiet corner for practicing a language in spare moments.
+**SoloLexis** joins *solo* — on your own, at your own pace — and *lexis*: the words and expressions you actually use. It names a quiet corner for spare-moment practice.
 
-Most apps push long voice drills. Zantela fits the spare minutes between things, in a quiet corner: choose a small scenario, type what you would say, refine it, then read it out loud.
+Most apps push long voice drills. SoloLexis separates "working out what to say" from pronouncing it: text can be scored line by line, compared, and rolled back; speaking comes last, not first.
 
-| The problem today | What Zantela does |
+| The problem today | What SoloLexis does |
 | :--- | :--- |
 | ☕ **Few minutes to find a topic**: no subject at hand, and the exchange dies after two lines. | **Five everyday micro-scenes**: pantry chat, 30-second elevator hello, meeting icebreaker, Friday wrap-up, pantry hot topic — each with one deliverable opener, openness 1 → 3. |
 | 🎙️ **Voice tools only train pronunciation**: sounding unnatural is usually not an accent problem but a "you never worked out what to say" problem. | **Write first, say it after**: text can be scored line by line, compared, and rolled back. Read it out loud afterwards; pronunciation is the last step, not the first. |
@@ -75,7 +75,7 @@ Get the installer for your platform from [GitHub Releases](https://github.com/sk
 | Windows | `*.msi` or `*-setup.exe` |
 | Linux | `*.AppImage` or `*.deb` |
 
-Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/Zantela.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
+Builds are unsigned by default: on macOS, right-click → Open or run `xattr -cr /Applications/SoloLexis.app`; on Windows, choose "More info → Run anyway" in SmartScreen; on Linux, `chmod +x` the AppImage first.
 
 ### Option B: build from source
 
@@ -247,7 +247,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## Contributing
 
-- If Zantela helps you, a **Star** or a share with someone practicing speaking is appreciated.
+- If SoloLexis helps you, a **Star** or a share with someone practicing speaking is appreciated.
 - Open an issue for bugs; before a PR, run `cargo test` and `node scripts/check-parity.mjs`.
 - By contributing, you agree that your contribution is released under the MIT License.
 
@@ -255,7 +255,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 
 ## License
 
-Zantela is released under the [MIT License](LICENSE). In plain English:
+SoloLexis is released under the [MIT License](LICENSE). In plain English:
 
 | You can | You must | You don't have to |
 | :--- | :--- | :--- |
@@ -266,7 +266,7 @@ Zantela is released under the [MIT License](LICENSE). In plain English:
 - **Forks can stay closed-source**, as long as the original copyright and license notice are kept.
 - Third-party dependencies keep their own licenses; the full terms are in [LICENSE](LICENSE).
 
-Copyright © 2026 Zantela contributors.
+Copyright © 2026 SoloLexis contributors.
 
 ---
 

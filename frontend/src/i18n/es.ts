@@ -2,7 +2,7 @@
 import { zh } from './zh';
 
 export const es: Record<keyof typeof zh, string> = {
-  'app.title': 'Zantela',
+  'app.title': 'SoloLexis',
 
   'side.collapse': 'Contraer la barra lateral',
   'side.expand': 'Expandir la barra lateral',

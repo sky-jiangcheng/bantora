@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 品牌一致性巡检：展示名、窗口标题、字标、README 与品牌手册必须同为
- * Zantela（v5）。v3/v4 的 SentenceCraft / 磨句 不得回流。
+ * SoloLexis（v7 茶话泡）。v3/v4 的 SentenceCraft / 磨句 不得回流。
  * 技术标识（bundle id、配置目录、crate 名）不在此检查范围，且不应随品牌改名。
  */
 import { readFileSync, existsSync } from 'node:fs';
@@ -35,23 +35,23 @@ function expectExcludes(path, needle, label) {
 }
 
 // 打包与窗口
-expectIncludes('src-tauri/tauri.conf.json', '"productName": "Zantela"', '产品名应为 Zantela');
-expectIncludes('src-tauri/tauri.conf.json', '"title": "Zantela"', '窗口标题应为 Zantela');
+expectIncludes('src-tauri/tauri.conf.json', '"productName": "SoloLexis"', '产品名应为 SoloLexis');
+expectIncludes('src-tauri/tauri.conf.json', '"title": "SoloLexis"', '窗口标题应为 SoloLexis');
 expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.zantela.desktop"', '技术标识不应随品牌改名');
 expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "zantela"', '主二进制名不应随品牌改名');
 expectExcludes('src-tauri/tauri.conf.json', 'SentenceCraft', '打包配置仍含 v4 品牌名');
 
 // 运行时标题
-expectIncludes('frontend/index.html', '<title>Zantela</title>', 'HTML 标题应为 Zantela');
-expectIncludes('frontend/src/i18n/zh.ts', "'app.title': 'Zantela'", '中文界面标题');
+expectIncludes('frontend/index.html', '<title>SoloLexis</title>', 'HTML 标题应为 SoloLexis');
+expectIncludes('frontend/src/i18n/zh.ts', "'app.title': 'SoloLexis'", '中文界面标题');
 for (const locale of ['en', 'ja', 'de', 'es']) {
-  expectIncludes(`frontend/src/i18n/${locale}.ts`, "'app.title': 'Zantela'", `${locale} 界面标题`);
+  expectIncludes(`frontend/src/i18n/${locale}.ts`, "'app.title': 'SoloLexis'", `${locale} 界面标题`);
 }
 expectExcludes('frontend/src/ui/settings.ts', '磨句家族', '设置页家族名兜底仍含 v4 品牌名');
 
 // 品牌口径
 expectIncludes('README.zh-CN.md', '碎片时间，安静练表达', '中文标语');
-expectIncludes('README.md', 'Quiet practice for spare moments', '英文标语');
+expectIncludes('README.md', 'Practice quietly, say it steadily.', '英文标语');
 expectIncludes('brand/BRAND.md', 'Zantela', '品牌手册主名');
 
 // 场景体系：茶水间五景必须落地在场景表
@@ -64,18 +64,18 @@ expectIncludes('frontend/src/i18n/family.ts', '茶水间同事', '中文家族�
 expectExcludes('frontend/src/i18n/family.ts', '磨句家族', '家族文案仍含 v4 品牌');
 
 // README 与字标
-expectIncludes('README.md', '<h1 align="center">Zantela', '英文 README 标题');
+expectIncludes('README.md', '<h1 align="center">SoloLexis', '英文 README 标题');
 expectIncludes('README.md', 'brand/zantela-lockup.svg', '英文 README 字标');
 expectExcludes('README.md', 'SentenceCraft', '英文 README 仍含 v4 品牌');
 expectExcludes('README.md', 'OpenSay', '英文 README 仍含旧品牌');
-expectIncludes('README.zh-CN.md', '<h1 align="center">Zantela</h1>', '中文 README 标题');
+expectIncludes('README.zh-CN.md', '<h1 align="center">SoloLexis</h1>', '中文 README 标题');
 expectIncludes('README.zh-CN.md', 'brand/zantela-lockup.svg', '中文 README 字标');
 expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品牌');
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
 // 品牌手册与安装提示
 expectIncludes('brand/BRAND.md', '品牌手册 v7', '品牌手册版本');
-expectIncludes('src-tauri/Info.macos.plist', 'Zantela uses the microphone', 'macOS 麦克风说明');
+expectIncludes('src-tauri/Info.macos.plist', 'SoloLexis uses the microphone', 'macOS 麦克风说明');
 expectExcludes('.github/workflows/release.yml', '/Applications/OpenSay.app', 'Release 安装提示仍含旧包名');
 expectExcludes('.github/workflows/release.yml', '/Applications/SentenceCraft.app', 'Release 安装提示仍含 v4 包名');
 expectExcludes('scripts/release-macos.sh', '/Applications/OpenSay.app', '本地打包提示仍含旧包名');
@@ -83,7 +83,7 @@ expectExcludes('scripts/release-macos.sh', '/Applications/SentenceCraft.app', '�
 
 // 字标文件本体
 for (const lockup of ['brand/zantela-lockup.svg', 'brand/zantela-lockup-dark.svg']) {
-  expectIncludes(lockup, '<title>Zantela', '字标标题');
+  expectIncludes(lockup, '<title>SoloLexis', '字标标题');
   if (!read(lockup).includes('<path')) {
     failures.push(`${lockup}：字标没有转曲路径`);
   }
@@ -186,4 +186,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log('品牌巡检通过：Zantela 茶话泡 在窗口、界面、场景表、字标、图标与安装提示中一致。');
+console.log('品牌巡检通过：SoloLexis 茶话泡 在窗口、界面、场景表、字标、图标与安装提示中一致。');

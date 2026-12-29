@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Zantela",
+  "productName": "SoloLexis",
   "identifier": "app.zantela.desktop.ios",
   "version": "1.9.0",
   "build": {
@@ -10,7 +10,7 @@
   "app": {
     "windows": [
       {
-        "title": "Zantela",
+        "title": "SoloLexis",
         "width": 960,
         "height": 720
       }
