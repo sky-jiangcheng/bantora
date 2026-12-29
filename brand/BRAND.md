@@ -6,7 +6,7 @@
 >
 > **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识暂留旧值**：bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 与品牌资产文件名 `zantela-*` 暂未迁移；仓库 slug 也暂为 `sky-jiangcheng/zantela`，待后续单独处理，避免文档路径和构建产物断裂。
+> **技术标识与资产已分家**：品牌资产文件名统一为 `sololexis-*`，仓库 slug 为 `sky-jiangcheng/sololexis`（本地目录同名）；bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 仍保留旧值——它们属于实现层，改一次要动构建产物与用户配置路径，风险大于收益。
 
 ## 0. 沿革
 
@@ -18,7 +18,7 @@
 | v5（2026-12-25） | Bantora / 伴叨 | 森林绿 → 天青蓝，B 双气泡 | 茶水间职场闲聊（首次换名） |
 | v6（2026-12-25） | Bantora / 伴叨 | 轻条纹 Ease Bars（三条圆头杠）+ 蓝底反白图标 | 茶水间职场闲聊（标识换向） |
 | **v7（2026-12-25）** | Bantora / 伴叨 | **茶话泡 Bubble Bars（气泡 + 三条打字杠）+ 渐变底板应用图标** | **茶水间职场闲聊（标识再换向）** |
-| 改名（2026-12-29） | **SoloLexis** | 图标与符号几何不变；仅品牌文字层更名 | 碎片时间安静自习，多语言打字练表达 |
+| 改名（2026-12-29） | **SoloLexis** | 符号几何不变；资产改名 `sololexis-*`，字标重排为 `SoloLexis` | 碎片时间安静自习，多语言打字练表达 |
 
 v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/sentencraft-lockup*.svg`、`brand/v3-concepts/`，按历史理解，不再作为现行口径。
 
@@ -126,7 +126,8 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 
 ## 6. 字体
 
-- 拉丁字标：现行名为 **SoloLexis**；当前 SVG 资产沿用 v7 定稿的旧字母矢量字形（符号几何不变），SoloLexis 字母字标属后续待重做项。资产已全部转曲，构建期不需要字体文件。
+- 拉丁字标：**SoloLexis**，字标用 **Quicksand SemiBold**（SIL OFL，几何圆头，端点与茶话泡同血脉），字距 +2%，全部转曲——构建期不需要字体文件，也没有授权问题。
+- 字标与符号的关系：符号在左、字样在右（横排）；竖排时符号在上、字样在下。字样光学中心对齐气泡本体中心，符号与字样间距 = 2.6 × 首条线宽。
 - 中文名：SoloLexis 暂不设日常称呼中文；如需商店展示副标题，使用场景描述（「碎片时间的语言自习角」），不沿用旧名「伴叨」。
 - UI 正文：系统字体栈（PingFang SC / SF Pro / Segoe UI）不变——界面要快、要稳。
 - 分数 / 数字：等宽字体（JetBrains Mono / SF Mono），保留「测量感」。
@@ -165,25 +166,33 @@ v6 的轻条纹极简、克制，但三条孤零零的横杠在任何图标集�
 
 | 资产 | 文件 |
 |---|---|
-| 符号 · 浅底版 | `brand/zantela-mark.svg`（信心蓝气泡 + 白色条杠） |
-| 符号 · 深底版 | `brand/zantela-mark-dark.svg`（天蓝气泡 + 墨色条杠） |
-| 紧凑版 / 超小版 | `brand/zantela-mark-compact.svg`、`-compact-dark.svg`、`zantela-mark-mini.svg`、`-mini-dark.svg` |
-| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/zantela-mark-mono-black.svg`、`-white.svg`、`-gray.svg`（mask 真镂空，可叠任意底） |
-| 横排字标（正式场合） | `brand/zantela-lockup.svg`、`zantela-lockup-dark.svg` |
-| 竖排字标（社媒 / 周边 / 贴纸） | `brand/zantela-lockup-stacked.svg`、`-stacked-dark.svg` |
-| 应用图标源 | `brand/zantela-appicon.svg` → `zantela-appicon-source.png`（1024 满幅，无自带圆角） |
+| 符号 · 浅底版 | `brand/sololexis-mark.svg`（信心蓝气泡 + 白色条杠） |
+| 符号 · 深底版 | `brand/sololexis-mark-dark.svg`（天蓝气泡 + 墨色条杠） |
+| 紧凑版 / 超小版 | `brand/sololexis-mark-compact.svg`、`-compact-dark.svg`、`sololexis-mark-mini.svg`、`-mini-dark.svg` |
+| 单色版（商标注册 / 单色印刷 / 雕刻 / 深底角标） | `brand/sololexis-mark-mono-black.svg`、`-white.svg`、`-gray.svg`（mask 真镂空，可叠任意底） |
+| 横排字标（正式场合） | `brand/sololexis-lockup.svg`、`sololexis-lockup-dark.svg` |
+| 竖排字标（社媒 / 周边 / 贴纸） | `brand/sololexis-lockup-stacked.svg`、`-stacked-dark.svg` |
+| 应用图标源 | `brand/sololexis-appicon.svg` → `sololexis-appicon-source.png`（1024 满幅，无自带圆角） |
 | favicon | `frontend/public/favicon.svg`（32px 档用紧凑版） |
-| **零件系统（v6 遗存）** | `brand/zantela-bars-*.svg`：打字指示 / 进度 / 里程碑，不承担品牌识别 |
+| **零件系统（v6 遗存）** | `brand/sololexis-bars-*.svg`：打字指示 / 进度 / 里程碑，不承担品牌识别 |
 
-生成脚本：[`scripts/render-bubble.py`](../scripts/render-bubble.py)（几何的唯一权威来源；界面内联版本在 `frontend/src/ui/brand-mark.ts`，两者必须逐值一致，`scripts/check-brand.mjs` 会校验）。
+生成脚本：
+
+| 脚本 | 负责 | 说明 |
+|---|---|---|
+| `scripts/render-bubble.py` | 符号（茶话泡）+ 应用图标源 + favicon | **几何唯一权威**；界面内联版 `frontend/src/ui/brand-mark.ts` 必须逐值一致，`check-brand.mjs` 会校验 |
+| `scripts/render-wordmark.py` | 四个 lockup（横/竖 × 浅/深） | 导入 bubble 的几何生成符号，再用 Quicksand 转曲字样 |
+| `scripts/render-bars.py` | `sololexis-bars-*` 零件系统 | 只出零件，不写字标 / 图标 / favicon，避免互相覆盖 |
 
 ```bash
-python3 scripts/render-bubble.py
-PYTHON=/path/to/python3 node scripts/render-brand.mjs
-PYTHON=/path/to/python3 node scripts/build-appicon.mjs
+/tmp/brandenv/bin/python scripts/render-bubble.py       # 符号 + 图标源 + favicon
+/tmp/brandenv/bin/python scripts/render-wordmark.py     # 字标
+python3 scripts/render-bars.py                          # 零件系统
+PYTHON=/tmp/brandenv/bin/python node scripts/render-brand.mjs
+PYTHON=/tmp/brandenv/bin/python node scripts/build-appicon.mjs
 ```
 
-字标组合规则：符号与字标间距 = 2 × 首条线宽；新拉丁字标定稿前，标题栏只允许紧凑版符号，不放文字与竖线。
+字标组合规则：标题栏只允许紧凑版符号（20–48px），不放字样；单语言场合可用「符号 + SoloLexis」横排，不叠加副标题。
 
 ### 7.4 应用图标
 
@@ -254,13 +263,26 @@ PYTHON=/path/to/python3 node scripts/build-appicon.mjs
 
 | 层 | 改了什么 | 文件 |
 |---|---|---|
-| 标识 | 三条孤杠 → **茶话泡**（气泡 + 三条打字杠）；新增紧凑 / 超小 / 单色（真镂空）共 11 个 SVG；字标换新符号 | `brand/zantela-mark*.svg`、`brand/zantela-lockup*.svg`、`scripts/render-bubble.py` |
-| 图标 | 蓝底反白平涂 → **满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠**，最下一条暖橙 | `brand/zantela-appicon.svg`、`brand/zantela-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
-| 零件系统 | Ease Bars 保留但**降级**为零件（打字节奏 / 进度 / 里程碑），不再承担品牌识别 | `brand/zantela-bars-*.svg`、`frontend/src/ui/brand-mark.ts` |
+| 标识 | 三条孤杠 → **茶话泡**（气泡 + 三条打字杠）；新增紧凑 / 超小 / 单色（真镂空）共 11 个 SVG；字标换新符号 | `brand/sololexis-mark*.svg`、`brand/sololexis-lockup*.svg`、`scripts/render-bubble.py` |
+| 图标 | 蓝底反白平涂 → **满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠**，最下一条暖橙 | `brand/sololexis-appicon.svg`、`brand/sololexis-appicon-source.png`、`src-tauri/icons/**`（`Assets.car` / `AppIcon.icns` 重编） |
+| 零件系统 | Ease Bars 保留但**降级**为零件（打字节奏 / 进度 / 里程碑），不再承担品牌识别 | `brand/sololexis-bars-*.svg`、`frontend/src/ui/brand-mark.ts` |
 | 界面 | 品牌符号位改用茶话泡（`brandMark()`），颜色走 `--brand-mark` / `--brand-mark-bar`；首屏主视觉改按原比例 + 圆角显示，不再方形裁切 | `frontend/src/ui/brand-mark.ts`、`frontend/src/ui/messages.ts`、`frontend/src/styles.css`、`frontend/src/styles/tokens.css` |
 | 角色标识 | 方形 PNG 照片 → **设计化 SVG 角色徽章**（圆形 + 专属色 + 浅色剪影 + 识别特征件） | `frontend/public/roles/*.svg`、`frontend/src/mascots.ts`、`frontend/src/ui/roles.ts`、`brand/FAMILY.md` |
 | 门禁 | 巡检新增茶话泡资产、符号与界面内联几何一致性、渐变红线（仅底板允许）校验 | `scripts/check-brand.mjs` |
 
 **没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`。
 
-**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/zantela-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。
+## 12. v7 → SoloLexis 收口记录（2026-12-29）
+
+| 层 | 改了什么 | 文件 |
+|---|---|---|
+| 资产命名 | `brand/zantela-*` → `brand/sololexis-*`（27 个文件：符号 9 / 零件 10 / 字标 4 / 图标 2 / 板 1 / logo 1） | `brand/**`、`scripts/render-*.py`、`scripts/render-brand.mjs`、`scripts/build-appicon.mjs`、`scripts/check-brand.mjs` |
+| 字标 | 旧字母字形 → **SoloLexis**（Quicksand SemiBold 转曲，字距 +2%），横排 / 竖排 × 浅 / 深共 4 版由 `render-wordmark.py` 统一生成 | `brand/sololexis-lockup*.svg`、`scripts/render-wordmark.py`（新增）|
+| 生成分工 | bubble 只管符号 / 图标 / favicon；wordmark 只管字标；render-bars 降级为纯零件，三者不再互相覆盖 | `scripts/render-bubble.py`、`scripts/render-wordmark.py`、`scripts/render-bars.py` |
+| 图标 | 底板与几何不变，随符号资产改名重出全套平台图标与 `Assets.car` / `AppIcon.icns` | `brand/sololexis-appicon-source.png`、`src-tauri/icons/**` |
+| 文档 | README 双语、FAMILY、QUICKSTART 的资产路径与仓库链接改到 `sololexis` | `README*.md`、`FAMILY.md`、`docs/QUICKSTART*.md` |
+| 仓库 | 本地目录 `bantora` → `sololexis`，GitHub `sky-jiangcheng/zantela` → `sky-jiangcheng/sololexis`，remote 同步改名 | git / GitHub |
+
+**组件标题口径**：所有 SVG 的 `<title>` / `aria-label` 统一为 `SoloLexis …`，不再出现旧名；`check-brand.mjs` 会扫 `brand/*.svg` 与 favicon，发现旧名即失败。
+
+**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/sololexis-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。

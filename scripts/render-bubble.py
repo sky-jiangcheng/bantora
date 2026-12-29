@@ -9,16 +9,16 @@
 气泡尾巴那个向下的钩子，是这枚标识唯一的记忆点。
 
 产出：
-    brand/zantela-mark.svg              符号 · 浅底版（信心蓝气泡 + 白色条杠）
-    brand/zantela-mark-dark.svg         符号 · 深底版（天蓝气泡 + 墨色条杠）
-    brand/zantela-mark-compact.svg      紧凑版（气泡 + 2 条杠，20–48px）
-    brand/zantela-mark-compact-dark.svg
-    brand/zantela-mark-mini.svg         超小版（气泡 + 1 条杠，<20px）
-    brand/zantela-mark-mini-dark.svg
-    brand/zantela-mark-mono-black.svg   单色版（真·镂空，可叠任意底）
-    brand/zantela-mark-mono-white.svg
-    brand/zantela-mark-mono-gray.svg
-    brand/zantela-appicon.svg           应用图标源（1024 满幅，渐变底 + 白泡）
+    brand/sololexis-mark.svg              符号 · 浅底版（信心蓝气泡 + 白色条杠）
+    brand/sololexis-mark-dark.svg         符号 · 深底版（天蓝气泡 + 墨色条杠）
+    brand/sololexis-mark-compact.svg      紧凑版（气泡 + 2 条杠，20–48px）
+    brand/sololexis-mark-compact-dark.svg
+    brand/sololexis-mark-mini.svg         超小版（气泡 + 1 条杠，<20px）
+    brand/sololexis-mark-mini-dark.svg
+    brand/sololexis-mark-mono-black.svg   单色版（真·镂空，可叠任意底）
+    brand/sololexis-mark-mono-white.svg
+    brand/sololexis-mark-mono-gray.svg
+    brand/sololexis-appicon.svg           应用图标源（1024 满幅，渐变底 + 白泡）
     frontend/public/favicon.svg         32px 档
 
 用法：
@@ -142,8 +142,8 @@ def appicon_svg() -> str:
     满幅无内边距：圆角由系统遮罩生成，自己带圆角会在遮罩里套一个方块。
     """
     scale = 1024 / 128
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Zantela 应用图标">
-  <title>Zantela 应用图标</title>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="SoloLexis 应用图标">
+  <title>SoloLexis 应用图标</title>
   <defs>
     <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#4A93FF"/>
@@ -182,44 +182,8 @@ def favicon_svg() -> str:
         BARS_COMPACT,
         TALK,
         WHITE,
-        "Zantela",
-        "Zantela",
-    )
-
-
-def patch_lockup(path: pathlib.Path, bubble_group: str, pattern: str) -> None:
-    """把字标里的三杠组换成新的茶话泡组（字标其余部分原样保留）。"""
-    svg = path.read_text(encoding="utf-8")
-    compiled = re.compile(pattern, re.S)
-    if not compiled.search(svg):
-        raise SystemExit(f"未能在 {path.name} 里定位旧的三杠组")
-    svg = compiled.sub(bubble_group, svg, count=1)
-    path.write_text(svg, encoding="utf-8")
-
-
-HORIZONTAL_BARS = r'<g transform="translate\(-8\.41,12\.25\) scale\(0\.73\)">.*?</g>'
-STACKED_BARS = r'<g transform="translate\(6,6\) scale\(0\.73\) translate\(-17,0\)">.*?</g>'
-
-
-def lockup_group(fill: str, bar_fill: str) -> str:
-    """字标里的符号组：沿用旧的缩放与位移，只换形状。"""
-    return (
-        '<g transform="translate(-8.41,12.25) scale(0.73)">'
-        f'<path d="{body_path()}" fill="{fill}"/>'
-        f'<path d="{tail_path()}" fill="{fill}"/>'
-        f"{bar_rects(BARS, bar_fill)}"
-        "</g>"
-    )
-
-
-def stacked_group(fill: str, bar_fill: str) -> str:
-    """竖排字标里的符号组：位置与缩放沿用旧版，只换形状。"""
-    return (
-        '<g transform="translate(6,6) scale(0.73) translate(-17,0)">'
-        f'<path d="{body_path()}" fill="{fill}"/>'
-        f'<path d="{tail_path()}" fill="{fill}"/>'
-        f"{bar_rects(BARS, bar_fill)}"
-        "</g>"
+        "SoloLexis",
+        "SoloLexis",
     )
 
 
@@ -262,38 +226,38 @@ def main() -> None:
     files: dict[pathlib.Path, str] = {}
 
     # 符号 · 浅底版：信心蓝气泡 + 白色条杠
-    files[BRAND / "zantela-mark.svg"] = symbol_svg(
-        BARS, TALK, WHITE, "Zantela 茶话泡（浅底版）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark.svg"] = symbol_svg(
+        BARS, TALK, WHITE, "SoloLexis 茶话泡（浅底版）", "SoloLexis 茶话泡"
     )
     # 符号 · 深底版：天蓝气泡 + 墨色条杠
-    files[BRAND / "zantela-mark-dark.svg"] = symbol_svg(
-        BARS, TALK_D, INK_DEEP, "Zantela 茶话泡（深底版）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark-dark.svg"] = symbol_svg(
+        BARS, TALK_D, INK_DEEP, "SoloLexis 茶话泡（深底版）", "SoloLexis 茶话泡"
     )
     # 紧凑版 / 超小版
-    files[BRAND / "zantela-mark-compact.svg"] = symbol_svg(
-        BARS_COMPACT, TALK, WHITE, "Zantela 茶话泡（紧凑版）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark-compact.svg"] = symbol_svg(
+        BARS_COMPACT, TALK, WHITE, "SoloLexis 茶话泡（紧凑版）", "SoloLexis 茶话泡"
     )
-    files[BRAND / "zantela-mark-compact-dark.svg"] = symbol_svg(
-        BARS_COMPACT, TALK_D, INK_DEEP, "Zantela 茶话泡（紧凑版·深底）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark-compact-dark.svg"] = symbol_svg(
+        BARS_COMPACT, TALK_D, INK_DEEP, "SoloLexis 茶话泡（紧凑版·深底）", "SoloLexis 茶话泡"
     )
-    files[BRAND / "zantela-mark-mini.svg"] = symbol_svg(
-        BARS_MINI, TALK, WHITE, "Zantela 茶话泡（超小版）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark-mini.svg"] = symbol_svg(
+        BARS_MINI, TALK, WHITE, "SoloLexis 茶话泡（超小版）", "SoloLexis 茶话泡"
     )
-    files[BRAND / "zantela-mark-mini-dark.svg"] = symbol_svg(
-        BARS_MINI, TALK_D, INK_DEEP, "Zantela 茶话泡（超小版·深底）", "Zantela 茶话泡"
+    files[BRAND / "sololexis-mark-mini-dark.svg"] = symbol_svg(
+        BARS_MINI, TALK_D, INK_DEEP, "SoloLexis 茶话泡（超小版·深底）", "SoloLexis 茶话泡"
     )
     # 单色版：真镂空，叠任何底都成立
     for name, color, title in [
-        ("zantela-mark-mono-black.svg", INK, "Zantela 茶话泡（单色·墨黑）"),
-        ("zantela-mark-mono-white.svg", WHITE, "Zantela 茶话泡（单色·白）"),
-        ("zantela-mark-mono-gray.svg", GRAPHITE, "Zantela 茶话泡（单色·灰）"),
+        ("sololexis-mark-mono-black.svg", INK, "SoloLexis 茶话泡（单色·墨黑）"),
+        ("sololexis-mark-mono-white.svg", WHITE, "SoloLexis 茶话泡（单色·白）"),
+        ("sololexis-mark-mono-gray.svg", GRAPHITE, "SoloLexis 茶话泡（单色·灰）"),
     ]:
         files[BRAND / name] = symbol_svg(
-            BARS, color, "", title, "Zantela 茶话泡", knockout=True
+            BARS, color, "", title, "SoloLexis 茶话泡", knockout=True
         )
 
     # 应用图标源
-    files[BRAND / "zantela-appicon.svg"] = appicon_svg()
+    files[BRAND / "sololexis-appicon.svg"] = appicon_svg()
     # favicon
     files[PUBLIC / "favicon.svg"] = favicon_svg()
 
@@ -301,16 +265,11 @@ def main() -> None:
         path.write_text(content, encoding="utf-8")
     print(f"wrote {len(files)} svg assets")
 
-    # 字标换新符号
-    patch_lockup(BRAND / "zantela-lockup.svg", lockup_group(TALK, WHITE), HORIZONTAL_BARS)
-    patch_lockup(BRAND / "zantela-lockup-dark.svg", lockup_group(WHITE, INK_DEEP), HORIZONTAL_BARS)
-    patch_lockup(BRAND / "zantela-lockup-stacked.svg", stacked_group(TALK, WHITE), STACKED_BARS)
-    patch_lockup(BRAND / "zantela-lockup-stacked-dark.svg", stacked_group(WHITE, INK_DEEP), STACKED_BARS)
-    print("lockups patched")
-
+    # 字标（符号 + SoloLexis 字样）由 scripts/render-wordmark.py 生成，
+    # 这里只管符号本体、应用图标源与 favicon，避免两边互相覆盖。
     # 应用图标源 PNG（供 render-brand.mjs / build-appicon.mjs 使用）
-    src = BRAND / "zantela-appicon-source.png"
-    svg_to_png(BRAND / "zantela-appicon.svg", src, 1024)
+    src = BRAND / "sololexis-appicon-source.png"
+    svg_to_png(BRAND / "sololexis-appicon.svg", src, 1024)
     print("appicon source:", src, src.stat().st_size, "bytes")
 
     # favicon PNG（1x / 2x）

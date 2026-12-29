@@ -1,7 +1,7 @@
 <p align="right"><b>简体中文</b> · <a href="README.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/sololexis"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sololexis-lockup-dark.svg"><img src="brand/sololexis-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
 </p>
 
 <h1 align="center">SoloLexis</h1>
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/zantela?color=6366f1" alt="Release" /></a>
+  <a href="https://github.com/sky-jiangcheng/sololexis/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/sololexis?color=6366f1" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-111827" alt="macOS | Windows | Linux" />
   <img src="https://img.shields.io/badge/Storage-Local%20SQLite%20%2B%20Ollama-003B57" alt="Local SQLite + Ollama" />
   <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20Tauri%20v2-DEA584" alt="Rust + Tauri v2" />
@@ -66,7 +66,7 @@
 
 ### 方式 A：下载桌面安装包（推荐）
 
-前往 [GitHub Releases](https://github.com/sky-jiangcheng/zantela/releases) 下载对应平台安装包：
+前往 [GitHub Releases](https://github.com/sky-jiangcheng/sololexis/releases) 下载对应平台安装包：
 
 | 平台 | 安装包 |
 | :--- | :--- |
@@ -160,7 +160,7 @@ flowchart TB
 **设计原则：业务规则只有一份。** Rust core 是唯一实现，Tauri 只做转发，前端镜像只保证类型与时序一致；任何规则改动都必须落在 `core/`。
 
 ```text
-zantela/
+sololexis/
 ├── core/        # 纯 Rust：配置 / 打分 / 状态机 / ASR·TTS 端口
 ├── model/       # OpenAI 兼容客户端：非流式、流式、TTS / ASR、重试
 ├── store/       # SQLite：sessions / turns / messages / scores

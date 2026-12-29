@@ -1,7 +1,7 @@
 <p align="right"><a href="README.zh-CN.md">简体中文</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/zantela-lockup-dark.svg"><img src="brand/zantela-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
+  <a href="https://github.com/sky-jiangcheng/sololexis"><picture><source media="(prefers-color-scheme: dark)" srcset="brand/sololexis-lockup-dark.svg"><img src="brand/sololexis-lockup.svg" width="420" alt="SoloLexis" /></picture></a>
 </p>
 
 <h1 align="center">SoloLexis</h1>
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sky-jiangcheng/zantela/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/zantela?color=6366f1" alt="Release" /></a>
+  <a href="https://github.com/sky-jiangcheng/sololexis/releases"><img src="https://img.shields.io/github/v/release/sky-jiangcheng/sololexis?color=6366f1" alt="Release" /></a>
   <img src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-111827" alt="macOS | Windows | Linux" />
   <img src="https://img.shields.io/badge/Storage-Local%20SQLite%20%2B%20Ollama-003B57" alt="Local SQLite + Ollama" />
   <img src="https://img.shields.io/badge/Stack-Rust%20%2B%20Tauri%20v2-DEA584" alt="Rust + Tauri v2" />
@@ -67,7 +67,7 @@ Most apps push long voice drills. SoloLexis separates "working out what to say" 
 
 ### Option A: download a desktop build (recommended)
 
-Get the installer for your platform from [GitHub Releases](https://github.com/sky-jiangcheng/zantela/releases):
+Get the installer for your platform from [GitHub Releases](https://github.com/sky-jiangcheng/sololexis/releases):
 
 | Platform | Package |
 | :--- | :--- |
@@ -161,7 +161,7 @@ flowchart TB
 **One implementation of the rules.** Rust core is the only implementation; Tauri only forwards, and the frontend mirror exists only for types and timing. Any rule change must land in `core/`.
 
 ```text
-zantela/
+sololexis/
 ├── core/        # pure Rust: config / scoring / state machine / ASR·TTS ports
 ├── model/       # OpenAI-compatible client: blocking, streaming, TTS / ASR, retry
 ├── store/       # SQLite: sessions / turns / messages / scores

@@ -12,7 +12,7 @@
 
 | 载体 | 资产 | 风格 |
 |---|---|---|
-| App 图标 / Dock / 商店 | `zantela-appicon-source.png` | 高质感 3D 黏土，自带底板 |
+| App 图标 / Dock / 商店 | `sololexis-appicon-source.png` | 高质感 3D 黏土，自带底板 |
 | 应用内 UI | `frontend/public/mascots/*.png` | 柔和 3D 黏土插画，透明底 |
 
 ## 角色家族

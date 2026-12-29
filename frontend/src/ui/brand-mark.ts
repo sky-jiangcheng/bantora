@@ -9,7 +9,7 @@
  *   它不再单独承担品牌识别，只做进度与节奏。
  *
  * 几何的唯一权威来源是 `scripts/render-bubble.py`；下面的路径数据与
- * `brand/zantela-mark*.svg` 逐值一致，改动必须两边一起改
+ * `brand/sololexis-mark*.svg` 逐值一致，改动必须两边一起改
  * （`scripts/check-brand.mjs` 会校验）。
  *
  * 颜色走 CSS 变量（--brand-mark / --brand-mark-bar），深浅主题自动跟随，

@@ -4,7 +4,7 @@
  * SoloLexis（v7 茶话泡）。v3/v4 的 SentenceCraft / 磨句 不得回流。
  * 技术标识（bundle id、配置目录、crate 名）不在此检查范围，且不应随品牌改名。
  */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -52,7 +52,10 @@ expectExcludes('frontend/src/ui/settings.ts', '磨句家族', '设置页家族�
 // 品牌口径
 expectIncludes('README.zh-CN.md', '碎片时间，安静练表达', '中文标语');
 expectIncludes('README.md', 'Practice quietly, say it steadily.', '英文标语');
-expectIncludes('brand/BRAND.md', 'Zantela', '品牌手册主名');
+expectIncludes('brand/BRAND.md', '# SoloLexis · 品牌手册', '品牌手册主名');
+expectExcludes('brand/BRAND.md', 'Zantela 茶话泡', '品牌手册仍用旧名描述标识');
+expectIncludes('README.md', 'github.com/sky-jiangcheng/sololexis', '英文 README 仓库链接');
+expectIncludes('README.zh-CN.md', 'github.com/sky-jiangcheng/sololexis', '中文 README 仓库链接');
 
 // 场景体系：茶水间五景必须落地在场景表
 for (const id of ['pantry-chat', 'elevator-30s', 'icebreaker', 'friday-plan', 'pantry-hot']) {
@@ -65,11 +68,11 @@ expectExcludes('frontend/src/i18n/family.ts', '磨句家族', '家族文案仍�
 
 // README 与字标
 expectIncludes('README.md', '<h1 align="center">SoloLexis', '英文 README 标题');
-expectIncludes('README.md', 'brand/zantela-lockup.svg', '英文 README 字标');
+expectIncludes('README.md', 'brand/sololexis-lockup.svg', '英文 README 字标');
 expectExcludes('README.md', 'SentenceCraft', '英文 README 仍含 v4 品牌');
 expectExcludes('README.md', 'OpenSay', '英文 README 仍含旧品牌');
 expectIncludes('README.zh-CN.md', '<h1 align="center">SoloLexis</h1>', '中文 README 标题');
-expectIncludes('README.zh-CN.md', 'brand/zantela-lockup.svg', '中文 README 字标');
+expectIncludes('README.zh-CN.md', 'brand/sololexis-lockup.svg', '中文 README 字标');
 expectExcludes('README.zh-CN.md', 'SentenceCraft', '中文 README 仍含 v4 品牌');
 expectExcludes('README.zh-CN.md', 'OpenSay', '中文 README 仍含旧品牌');
 
@@ -82,15 +85,26 @@ expectExcludes('scripts/release-macos.sh', '/Applications/OpenSay.app', '本地�
 expectExcludes('scripts/release-macos.sh', '/Applications/SentenceCraft.app', '本地打包提示仍含 v4 包名');
 
 // 字标文件本体
-for (const lockup of ['brand/zantela-lockup.svg', 'brand/zantela-lockup-dark.svg']) {
+for (const lockup of ['brand/sololexis-lockup.svg', 'brand/sololexis-lockup-dark.svg']) {
   expectIncludes(lockup, '<title>SoloLexis', '字标标题');
   if (!read(lockup).includes('<path')) {
     failures.push(`${lockup}：字标没有转曲路径`);
   }
 }
 
+// 资产命名：品牌资产一律 sololexis-*，旧名不得回流；所有 SVG 标题不得出现 Zantela
+const brandDir = resolve(ROOT, 'brand');
+for (const entry of readdirSync(brandDir)) {
+  if (entry.startsWith('zantela-')) failures.push(`brand/${entry}：资产仍用旧名前缀 zantela-`);
+}
+for (const entry of readdirSync(brandDir).filter((n) => n.endsWith('.svg'))) {
+  if (read(`brand/${entry}`).includes('Zantela')) {
+    failures.push(`brand/${entry}：<title> / 注释里仍有旧名 Zantela`);
+  }
+}
+
 // 茶话泡（v7 品牌符号）：形状与资产都必须对得上
-const MARK = 'brand/zantela-mark.svg';
+const MARK = 'brand/sololexis-mark.svg';
 expectIncludes(MARK, '茶话泡', '茶话泡符号标题');
 // 符号本体：身体 + 尾巴两条路径，条杠是圆角矩形
 if ((read(MARK).match(/<path /g) ?? []).length !== 2) {
@@ -100,19 +114,19 @@ if ((read(MARK).match(/<rect /g) ?? []).length !== 3) failures.push(`${MARK}：�
 if (/Gradient|gradient/.test(read(MARK))) failures.push(`${MARK}：符号里出现了渐变（红线 05）`);
 if (/stroke="/.test(read(MARK))) failures.push(`${MARK}：符号里出现了描边（红线 02）`);
 
-for (const mark of ['brand/zantela-mark-compact.svg', 'brand/zantela-mark-mini.svg']) {
+for (const mark of ['brand/sololexis-mark-compact.svg', 'brand/sololexis-mark-mini.svg']) {
   const rects = (read(mark).match(/<rect /g) ?? []).length;
   if (mark.includes('compact') && rects !== 2) failures.push(`${mark}：紧凑版必须是 2 条杠`);
   if (mark.includes('mini') && rects !== 1) failures.push(`${mark}：超小版必须是 1 条杠`);
 }
 
 // 单色版必须真镂空（mask），不能只是涂成另一种颜色
-for (const mono of ['brand/zantela-mark-mono-black.svg', 'brand/zantela-mark-mono-white.svg', 'brand/zantela-mark-mono-gray.svg']) {
+for (const mono of ['brand/sololexis-mark-mono-black.svg', 'brand/sololexis-mark-mono-white.svg', 'brand/sololexis-mark-mono-gray.svg']) {
   if (!read(mono).includes('<mask')) failures.push(`${mono}：单色版必须用 mask 真镂空`);
 }
 
 // 应用图标：底板允许渐变与投影，但必须有气泡与三色条杠
-const APPICON = 'brand/zantela-appicon.svg';
+const APPICON = 'brand/sololexis-appicon.svg';
 const appicon = read(APPICON);
 if (!/linearGradient/.test(appicon)) failures.push(`${APPICON}：应用图标底板应有品牌渐变`);
 if ((appicon.match(/<rect x="34/g) ?? []).length < 3) failures.push(`${APPICON}：应用图标应有 3 条条杠`);
@@ -129,19 +143,19 @@ if (!bodyMatch) {
   // 资产里是带小数位的路径，内联版去掉了小数；按去零后的字符串比对
   const normalized = bodyMatch[1].replace(/(\d+)\.\d+/g, '$1');
   if (!inline.includes(normalized)) {
-    failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/zantela-mark.svg 不一致（几何只有一处权威）');
+    failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/sololexis-mark.svg 不一致（几何只有一处权威）');
   }
 }
 
 // 轻条纹零件系统仍在（打字节奏 / 进度 / 里程碑）
-expectIncludes('brand/zantela-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
-for (const mark of ['brand/zantela-bars-full.svg', 'brand/zantela-bars-full-dark.svg']) {
+expectIncludes('brand/sololexis-bars-full.svg', 'stroke-linecap="round"', '条纹圆头端点');
+for (const mark of ['brand/sololexis-bars-full.svg', 'brand/sololexis-bars-full-dark.svg']) {
   const svg = read(mark);
   if ((svg.match(/<line /g) ?? []).length !== 3) failures.push(`${mark}：完整版必须是 3 条杠`);
   // 红线 05：三色各自纯色，标识里不许出现渐变
   if (/Gradient|gradient/.test(svg)) failures.push(`${mark}：标识里出现了渐变（红线 05）`);
 }
-for (const mark of ['brand/zantela-bars-compact.svg', 'brand/zantela-bars-mini.svg']) {
+for (const mark of ['brand/sololexis-bars-compact.svg', 'brand/sololexis-bars-mini.svg']) {
   if ((read(mark).match(/<line /g) ?? []).length !== 2) failures.push(`${mark}：小尺寸档必须是 2 条杠`);
 }
 
@@ -155,26 +169,26 @@ expectIncludes('frontend/src/styles/tokens.css', '--brand-mark-bar:', '茶话泡
 
 // 标识与图标资产
 for (const asset of [
-  'brand/zantela-mark.svg',
-  'brand/zantela-mark-dark.svg',
-  'brand/zantela-mark-compact.svg',
-  'brand/zantela-mark-compact-dark.svg',
-  'brand/zantela-mark-mini.svg',
-  'brand/zantela-mark-mini-dark.svg',
-  'brand/zantela-mark-mono-black.svg',
-  'brand/zantela-mark-mono-white.svg',
-  'brand/zantela-mark-mono-gray.svg',
-  'brand/zantela-bars-full.svg',
-  'brand/zantela-bars-full-dark.svg',
-  'brand/zantela-bars-full-solid.svg',
-  'brand/zantela-bars-compact.svg',
-  'brand/zantela-bars-mini.svg',
-  'brand/zantela-bars-mono-black.svg',
-  'brand/zantela-bars-mono-white.svg',
-  'brand/zantela-bars-mono-gray.svg',
-  'brand/zantela-lockup-stacked.svg',
-  'brand/zantela-appicon.svg',
-  'brand/zantela-appicon-source.png',
+  'brand/sololexis-mark.svg',
+  'brand/sololexis-mark-dark.svg',
+  'brand/sololexis-mark-compact.svg',
+  'brand/sololexis-mark-compact-dark.svg',
+  'brand/sololexis-mark-mini.svg',
+  'brand/sololexis-mark-mini-dark.svg',
+  'brand/sololexis-mark-mono-black.svg',
+  'brand/sololexis-mark-mono-white.svg',
+  'brand/sololexis-mark-mono-gray.svg',
+  'brand/sololexis-bars-full.svg',
+  'brand/sololexis-bars-full-dark.svg',
+  'brand/sololexis-bars-full-solid.svg',
+  'brand/sololexis-bars-compact.svg',
+  'brand/sololexis-bars-mini.svg',
+  'brand/sololexis-bars-mono-black.svg',
+  'brand/sololexis-bars-mono-white.svg',
+  'brand/sololexis-bars-mono-gray.svg',
+  'brand/sololexis-lockup-stacked.svg',
+  'brand/sololexis-appicon.svg',
+  'brand/sololexis-appicon-source.png',
   'frontend/public/favicon.svg',
 ]) {
   if (!existsSync(resolve(ROOT, asset))) failures.push(`缺少品牌资产：${asset}`);
