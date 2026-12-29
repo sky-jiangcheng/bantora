@@ -153,6 +153,8 @@ jobs:
             - Windows 未签名版本可能被 SmartScreen 拦截，点击「更多信息 → 仍要运行」。
             - Linux AppImage 需先 `chmod +x SoloLexis*.AppImage`。
 
+            > **2.0 起包标识变了（`app.sololexis.desktop`）**：装过旧版（OpenSay / Bantora / Zantela 各代）的，请先退出并删掉 `/Applications` 里的旧应用，再装这一版。配置、主密钥、会话库与浏览器偏好会在首启时从旧目录自动接管，不用手动搬；麦克风等系统授权会按新标识重新询问一次。
+
       - name: Release summary
         if: always()
         shell: bash
