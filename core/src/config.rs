@@ -165,7 +165,41 @@ fn adopt_legacy_config(target: &Path) {
                 let _ = write_atomic(target, raw.replace(&from, &to).as_bytes());
             }
         }
+        retarget_db_path(target, slug);
         return;
+    }
+}
+
+/// 把 `persistence.db_path` 里的旧品牌目录段换成新目录段。
+///
+/// 库路径通常落在 `~/Library/Application Support/<slug>/coach.db`，不在配置目录下，
+/// 所以上一步「整体替换配置目录路径」碰不到它；不单独处理的话新装应用仍会直接读写
+/// 旧目录里的库，接管等于没做（用户看到的是「数据还在旧地方」）。
+fn retarget_db_path(target: &Path, slug: &str) {
+    let Ok(raw) = std::fs::read_to_string(target) else {
+        return;
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return;
+    };
+    let Some(old) = value
+        .pointer("/persistence/db_path")
+        .and_then(|field| field.as_str())
+    else {
+        return;
+    };
+    let needle = format!("/{slug}/");
+    if !old.contains(&needle) {
+        return;
+    }
+    let new = old.replacen(&needle, &format!("/{APP_SLUG}/"), 1);
+    if new == old {
+        return;
+    }
+    // 仍然只改这一个字符串字面量，配置其余字节保持原样。
+    let updated = raw.replacen(&format!("\"{old}\""), &format!("\"{new}\""), 1);
+    if updated != raw {
+        let _ = write_atomic(target, updated.as_bytes());
     }
 }
 
@@ -2501,6 +2535,32 @@ mod tests {
         std::fs::write(&target, "{}").unwrap();
         adopt_legacy_config(&target);
         assert_eq!(std::fs::read_to_string(&target).unwrap(), "{}");
+    }
+
+    /// 库路径不在配置目录下时（`~/Library/Application Support/<slug>/coach.db`），
+    /// 也要把品牌段换掉，否则接管完仍然读写旧目录。
+    #[test]
+    fn legacy_config_retargets_db_path_outside_the_config_dir() {
+        let root = scratch("cfg-tilde");
+        let legacy = root.join("opensay");
+        std::fs::create_dir_all(&legacy).unwrap();
+        let raw = concat!(
+            r#"{"app":{"name":"x"},"persistence":{"db_path":"#,
+            r#""~/Library/Application Support/opensay/coach.db","history_limit":200}}"#
+        );
+        std::fs::write(legacy.join("config.json"), raw).unwrap();
+
+        let target = root.join("sololexis").join("config.json");
+        adopt_legacy_config(&target);
+
+        let got = std::fs::read_to_string(&target).unwrap();
+        assert!(
+            got.contains("Application Support/sololexis/coach.db"),
+            "{got}"
+        );
+        assert!(!got.contains("opensay"), "{got}");
+        // 其余字段原样保留：只动路径那一个字符串。
+        assert!(got.contains("\"history_limit\":200"), "{got}");
     }
 
     #[test]
