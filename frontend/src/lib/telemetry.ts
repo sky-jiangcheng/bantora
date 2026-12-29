@@ -49,7 +49,7 @@ export interface TelemetryMetrics {
   nextDay: { days: number; returnedNextDay: boolean };
 }
 
-const KEY = 'zantela.telemetry';
+const KEY = 'sololexis.telemetry';
 
 function empty(): TelemetryState {
   return {

@@ -1,9 +1,9 @@
-//! Tauri 接入层：只做「取配置 → 调 zantela-app 编排 → 把结果交给前端」。
+//! Tauri 接入层：只做「取配置 → 调 sololexis-app 编排 → 把结果交给前端」。
 //! 业务规则与模型调用都在 `CoachService`，这里不重复实现。
 //! 所有命令统一返回 [`ErrorPayload`]：`{ code, message, retryable }`。
 
-use zantela_app::{CoachService, StreamEvent};
-use zantela_core::{
+use sololexis_app::{CoachService, StreamEvent};
+use sololexis_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
     BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
     Config, ErrorPayload, Language, LearningUnitInput, LearningUnitRecord, LevelAssessment,
@@ -12,7 +12,7 @@ use zantela_core::{
     SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
     TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
 };
-use zantela_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
+use sololexis_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
 
 use crate::AppState;
@@ -47,7 +47,7 @@ pub fn list_roles(state: State<'_, AppState>) -> Vec<RoleInfo> {
         .lock()
         .map(|cfg| cfg.app.language)
         .unwrap_or_default();
-    zantela_core::role_infos(language)
+    sololexis_core::role_infos(language)
 }
 
 /// 换陪练对象：写入配置并同步当前会话的角色记录。
@@ -61,7 +61,7 @@ pub async fn set_role(
         slot.clone()
     };
     config.app.role = role;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -85,7 +85,7 @@ pub async fn save_ui_language(
     };
     config.app.ui_language = ui_language;
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -218,7 +218,7 @@ pub async fn set_memory_enabled(
     };
     config.app.user_profile.memory_enabled = enabled;
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -241,7 +241,7 @@ pub async fn set_avatar(
     };
     config.app.user_profile.avatar = avatar;
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -263,7 +263,7 @@ pub async fn save_user_profile(
     };
     config.app.user_profile.name = name;
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -286,7 +286,7 @@ pub async fn save_target_language(
     };
     config.set_target_language(target_language);
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -299,7 +299,7 @@ pub async fn save_target_language(
 /// 注册表在后端是唯一事实来源，前端不再自带一份会过期的副本。
 #[tauri::command]
 pub fn list_providers() -> Vec<ProviderInfo> {
-    zantela_core::providers::provider_infos()
+    sololexis_core::providers::provider_infos()
 }
 
 /// 拉取供应商可用的模型列表，供设置页「选择模型」下拉使用。
@@ -360,7 +360,7 @@ pub async fn save_config(state: State<'_, AppState>, config: Config) -> Result<(
         .set_thresholds(config.correction.thresholds)
         .await?;
     // 与 `save_preferences` 保持一致：配置必须落盘，否则重启后设置全部丢失。
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config;
@@ -409,7 +409,7 @@ pub async fn save_preferences(
         .service
         .set_thresholds(config.correction.thresholds)
         .await?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
         *slot = config.clone();
@@ -477,7 +477,7 @@ fn resolve_master_key(
     base: Config,
     api_key: Option<&str>,
 ) -> Result<(String, Config), ErrorPayload> {
-    match zantela_core::ensure_master_key_checked(&base) {
+    match sololexis_core::ensure_master_key_checked(&base) {
         Ok(key) => Ok((key, base)),
         Err(err) => {
             let reentered = api_key.map(str::trim).filter(|k| !k.is_empty()).is_some();
@@ -488,7 +488,7 @@ fn resolve_master_key(
             if let Some(chat) = base.model.chat.as_mut() {
                 chat.api_key = None;
             }
-            Ok((zantela_core::rotate_master_key(), base))
+            Ok((sololexis_core::rotate_master_key(), base))
         }
     }
 }
@@ -540,7 +540,7 @@ pub async fn configure_provider(
         .set_thresholds(config.correction.thresholds)
         .await?;
     // 落盘：CLI 与桌面端共用同一份配置，重启后仍然生效。
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
 
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
@@ -629,7 +629,7 @@ pub async fn save_settings(
         .service
         .set_thresholds(config.correction.thresholds)
         .await?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
 
     {
         let mut slot = state.config.lock().map_err(lock_err)?;
@@ -822,9 +822,9 @@ pub async fn define_word(
     Ok(state.service.define_word(&config, &word).await?)
 }
 
-/// 流式对话：逐 token 通过 `zantela://token` 事件推给前端，返回完整文本。
+/// 流式对话：逐 token 通过 `sololexis://token` 事件推给前端，返回完整文本。
 ///
-/// 模型说成中文时会重来一次，这时推 `zantela://chat-reset` 让前端清掉
+/// 模型说成中文时会重来一次，这时推 `sololexis://chat-reset` 让前端清掉
 /// 已经显示出来的那半句中文。`mode` 缺省按陪练处理；翻译模式不判语言偏离，
 /// 因为那里用户本来就该写母语。
 #[tauri::command]
@@ -842,12 +842,12 @@ pub async fn chat_stream(
         .chat_stream(&config, history, parse_mode(mode), |event| match event {
             StreamEvent::Token(delta) => {
                 // 推送失败不能让整段回复静默丢失：记一条日志，便于排查「模型不回话」。
-                if let Err(e) = app.emit("zantela://token", delta) {
+                if let Err(e) = app.emit("sololexis://token", delta) {
                     tracing::warn!(error = %e, "推送流式 token 失败，前端可能收不到这段增量");
                 }
             }
             StreamEvent::Reset => {
-                if let Err(e) = app.emit("zantela://chat-reset", ()) {
+                if let Err(e) = app.emit("sololexis://chat-reset", ()) {
                     tracing::warn!(error = %e, "推送重置事件失败，前端可能留着半句中文");
                 }
             }
@@ -973,7 +973,7 @@ pub async fn assess_learning_answer(
     recipient: String,
     criteria: Vec<String>,
     answer: String,
-) -> Result<zantela_core::CriteriaAssessment, ErrorPayload> {
+) -> Result<sololexis_core::CriteriaAssessment, ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?.clone();
     Ok(state
         .service
@@ -992,7 +992,7 @@ pub async fn score_article(
     session_id: String,
     topic: String,
     paragraphs: Vec<String>,
-) -> Result<zantela_core::ArticleScoreRecord, ErrorPayload> {
+) -> Result<sololexis_core::ArticleScoreRecord, ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?.clone();
     Ok(state
         .service
@@ -1005,7 +1005,7 @@ pub async fn score_article(
 pub async fn article_scores(
     state: State<'_, AppState>,
     session_id: String,
-) -> Result<Vec<zantela_core::ArticleScoreRecord>, ErrorPayload> {
+) -> Result<Vec<sololexis_core::ArticleScoreRecord>, ErrorPayload> {
     Ok(state.service.article_scores(&session_id).await?)
 }
 
@@ -1043,7 +1043,7 @@ pub async fn chat_opening(
     topic: String,
 ) -> Result<String, ErrorPayload> {
     let config = state.config.lock().map_err(lock_err)?.clone();
-    Ok(zantela_core::opening_line(
+    Ok(sololexis_core::opening_line(
         config.app.role,
         config.app.language,
         &topic,
@@ -1217,8 +1217,8 @@ pub async fn export_session(
 // ---------------------------------------------------------------------------
 
 /// 朗读文本。
-/// - `browser`：`zantela://tts` 事件 → Web Speech API；
-/// - `openai` / `azure`：Rust 调 `/audio/speech`，`zantela://tts-audio` 事件推 base64；
+/// - `browser`：`sololexis://tts` 事件 → Web Speech API；
+/// - `openai` / `azure`：Rust 调 `/audio/speech`，`sololexis://tts-audio` 事件推 base64；
 /// - `edge`：需要 WebSocket，当前未实现。
 #[tauri::command]
 pub async fn tts_speak(
@@ -1259,7 +1259,7 @@ pub async fn tts_speak(
 
     match tts_cfg.engine {
         TtsEngine::Browser => {
-            app.emit("zantela://tts", request)
+            app.emit("sololexis://tts", request)
                 .map_err(|e| CoachError::Internal(format!("推送 TTS 事件失败: {e}")))?;
             Ok(())
         }
@@ -1280,7 +1280,7 @@ pub async fn tts_speak(
             })?
             .map_err(|e| -> ErrorPayload { CoachError::from(e).into() })?;
             let encoded = base64::engine::general_purpose::STANDARD.encode(&audio);
-            app.emit("zantela://tts-audio", encoded)
+            app.emit("sololexis://tts-audio", encoded)
                 .map_err(|e| CoachError::Internal(format!("推送 TTS 音频失败: {e}")))?;
             Ok(())
         }
@@ -1326,7 +1326,7 @@ pub async fn asr_transcribe(
             .unwrap_or_else(|| "whisper-1".to_string());
         let api_key = match asr_cfg.api_key.as_ref() {
             Some(secret) => {
-                zantela_core::load_master_key().and_then(|master| secret.expose(&master).ok())
+                sololexis_core::load_master_key().and_then(|master| secret.expose(&master).ok())
             }
             None => CoachService::api_key(&model_endpoint),
         };
@@ -1443,7 +1443,7 @@ mod tests {
 
     #[test]
     fn providers_registry_exposes_every_provider() {
-        let infos = zantela_core::providers::provider_infos();
+        let infos = sololexis_core::providers::provider_infos();
         assert_eq!(infos.len(), 8);
         assert!(infos.iter().any(|p| p.id == "custom"));
         // 有默认端点的供应商必须真的带端点。

@@ -10,8 +10,8 @@ use crate::error::ModelError;
 use crate::pool::pooled_blocking_client;
 use crate::request::audio_transcriptions_url;
 use base64::Engine as _;
-use zantela_core::{AsrError, AsrResult, AsrTranscriber};
 use serde::{Deserialize, Serialize};
+use sololexis_core::{AsrError, AsrResult, AsrTranscriber};
 use std::sync::Arc;
 use std::time::Duration;
 

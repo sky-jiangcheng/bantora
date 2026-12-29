@@ -12,11 +12,13 @@ SoloLexis's desktop app and LAN sync share the same configuration contract.
 
 | Item | Path |
 | :--- | :--- |
-| Configuration | `~/.config/zantela/config.json` (`XDG_CONFIG_HOME` takes priority) |
-| Master key | `~/.config/zantela/master.key` (permissions 600) |
-| Session database | Specified by `persistence.db_path`, default `~/Library/Application Support/zantela/coach.db` |
+| Configuration | `~/.config/sololexis/config.json` (`XDG_CONFIG_HOME` takes priority) |
+| Master key | `~/.config/sololexis/master.key` (permissions 600) |
+| Session database | Specified by `persistence.db_path`, default `~/Library/Application Support/sololexis/coach.db` |
 
 The desktop app persists immediately after saving. If the configuration fails to load, the app starts with the default configuration instead of crashing.
+
+**Legacy directories**: when `sololexis/config.json` is missing, the first launch looks for `zantela` and then `opensay`, copies the config and `master.key`, retargets `persistence.db_path` to the new directory, and copies the session database (including `-wal`/`-shm`). An existing new config is never overwritten. The master key works the same way: if `sololexis-master-key` is empty, the legacy keychain entry `zantela-master-key` is read and promoted into the new entry.
 
 ---
 
@@ -76,7 +78,7 @@ The desktop app persists immediately after saving. If the configuration fails to
     }
   },
   "persistence": {
-    "db_path": "~/Library/Application Support/zantela/coach.db",
+    "db_path": "~/Library/Application Support/sololexis/coach.db",
     "history_limit": 50
   }
 }
@@ -158,13 +160,13 @@ Validation entry points: `Config::validate()` (Rust) and `validateConfig()` (TS)
 - Encryption is stream obfuscation with a master key, used to prevent plaintext leakage; **it does not provide integrity protection**;
 - The master key is generated from the operating system's random source (`getrandom`), not from predictable entropy such as "timestamp + PID";
 - `master.key` and the ciphertext-containing `config.json` are both written with 0600 permissions;
-- The master key is stored in the OS keychain by default (macOS Keychain / Windows Credential Manager / Linux Secret Service), with a `0600` `master.key` file as fallback when the keychain is unavailable; set `ZANTELA_NO_KEYCHAIN=1` for file-only mode. Existing `master.key` values are migrated to the keychain on next use.
+- The master key is stored in the OS keychain by default (macOS Keychain / Windows Credential Manager / Linux Secret Service), with a `0600` `master.key` file as fallback when the keychain is unavailable; set `SOLOLEXIS_NO_KEYCHAIN=1` for file-only mode. Existing `master.key` values are migrated to the keychain on next use.
 
 ---
 
 ## 6. Persistence
 
-The SQLite repository implements the `zantela_core::SessionRepo` port, with four tables:
+The SQLite repository implements the `sololexis_core::SessionRepo` port, with four tables:
 
 | Table | Purpose |
 | :--- | :--- |

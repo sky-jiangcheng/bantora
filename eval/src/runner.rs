@@ -3,7 +3,7 @@
 use crate::dataset::{GoldCase, GoldSet};
 use crate::report::{mean, stddev, CaseSummary, EvalReport};
 use crate::scorer::Scorer;
-use zantela_core::Thresholds;
+use sololexis_core::Thresholds;
 
 #[derive(Debug, Clone, Copy)]
 pub struct EvalOptions {

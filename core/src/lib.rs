@@ -1,4 +1,4 @@
-//! zantela-core —— SoloLexis 的核心逻辑（无 GUI、无网络依赖，可独立测试）。
+//! sololexis-core —— SoloLexis 的核心逻辑（无 GUI、无网络依赖，可独立测试）。
 //!
 //! - [`config`]：配置契约、校验、密钥混淆、端点解析。
 //! - [`asr`] / [`tts`]：语音输入与朗读的框架与端口。
@@ -28,13 +28,13 @@ pub mod tts;
 
 pub use asr::{AsrError, AsrResult, AsrTranscriber};
 pub use config::{
-    build_provider_config, config_path, decrypt_secret, encrypt_secret, ensure_master_key,
-    ensure_master_key_checked, expand_tilde, load_master_into_env, load_master_key,
-    master_key_path, pairing_code, rotate_master_key, save_config_file, save_master_key, AppConfig,
-    AsrConfig, AsrEngine, ChatOverride, Config, ConfigError, CorrectionConfig, Language,
-    ModelConfig, ModelEndpoint, ModelSource, PersistenceConfig, Persona, ProviderConfigRequest,
-    Rubric, RubricDimension, Secret, Thresholds, TtsConfig, TtsEngine, UiLanguage, CONFIG_VERSION,
-    MASTER_ENV,
+    adopt_legacy_db, build_provider_config, config_path, decrypt_secret, encrypt_secret,
+    ensure_master_key, ensure_master_key_checked, expand_tilde, load_master_into_env,
+    load_master_key, master_key_path, pairing_code, rotate_master_key, save_config_file,
+    save_master_key, AppConfig, AsrConfig, AsrEngine, ChatOverride, Config, ConfigError,
+    CorrectionConfig, Language, ModelConfig, ModelEndpoint, ModelSource, PersistenceConfig,
+    Persona, ProviderConfigRequest, Rubric, RubricDimension, Secret, Thresholds, TtsConfig,
+    TtsEngine, UiLanguage, APP_SLUG, CONFIG_VERSION, LEGACY_SLUGS, MASTER_ENV,
 };
 pub use dictionary::{parse_word_entry, DictionaryError, WordEntry};
 pub use error::{CoachError, ErrorPayload, Retryable};

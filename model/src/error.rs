@@ -6,7 +6,7 @@
 //! - `Truncated`：输出被截断（推理型模型把 token 用光），加大预算后值得重试；
 //! - `Http(4xx)`：多半是 key 或参数错误，重试无意义。
 
-use zantela_core::{CoachError, Retryable, ScoringError};
+use sololexis_core::{CoachError, Retryable, ScoringError};
 
 #[derive(Debug, thiserror::Error)]
 pub enum ModelError {

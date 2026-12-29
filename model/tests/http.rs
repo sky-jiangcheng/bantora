@@ -1,8 +1,8 @@
 //! 用一个本地假 HTTP 服务验证真实请求链路，不依赖外网。
 
-use zantela_core::Config;
-use zantela_core::{AsrTranscriber, TtsSynthesizer};
-use zantela_model::{ChatMessage, HttpAsrEngine, ModelError, OpenAiClient};
+use sololexis_core::Config;
+use sololexis_core::{AsrTranscriber, TtsSynthesizer};
+use sololexis_model::{ChatMessage, HttpAsrEngine, ModelError, OpenAiClient};
 use std::io::{Read, Write};
 use std::net::TcpListener;
 
@@ -152,14 +152,14 @@ async fn retries_retryable_error_then_succeeds() {
     endpoint.timeout_secs = 5;
 
     let client = OpenAiClient::new().unwrap();
-    let report = zantela_model::score_with_retry(
+    let report = sololexis_model::score_with_retry(
         &client,
         &endpoint,
         None,
         "s",
         "u",
         &cfg.correction.rubric,
-        zantela_model::RetryPolicy {
+        sololexis_model::RetryPolicy {
             max_attempts: 3,
             base_delay_ms: 1,
         },
@@ -182,14 +182,14 @@ async fn does_not_retry_client_error() {
     endpoint.timeout_secs = 5;
 
     let client = OpenAiClient::new().unwrap();
-    let err = zantela_model::score_with_retry(
+    let err = sololexis_model::score_with_retry(
         &client,
         &endpoint,
         Some("sk-bad"),
         "s",
         "u",
         &cfg.correction.rubric,
-        zantela_model::RetryPolicy {
+        sololexis_model::RetryPolicy {
             max_attempts: 3,
             base_delay_ms: 1,
         },
@@ -252,10 +252,10 @@ fn spawn_once_bytes(status: u16, body: &[u8]) -> String {
     format!("http://{addr}")
 }
 
-fn tts_endpoint(base: &str) -> zantela_core::ModelEndpoint {
-    let mut ep = zantela_core::Config::default().model.chat_endpoint();
+fn tts_endpoint(base: &str) -> sololexis_core::ModelEndpoint {
+    let mut ep = sololexis_core::Config::default().model.chat_endpoint();
     ep.base_url = base.to_string();
-    ep.provider = Some(zantela_core::ProviderId::OpenAi);
+    ep.provider = Some(sololexis_core::ProviderId::OpenAi);
     ep.timeout_secs = 5;
     ep
 }
@@ -265,9 +265,9 @@ fn http_tts_engine_returns_audio_bytes() {
     let audio = [0xff, 0xfb, 0x90, 0x00, 0x01, 0x02];
     let base = spawn_once_bytes(200, &audio);
 
-    let engine =
-        zantela_model::HttpTtsEngine::new(&tts_endpoint(&base), None, None).expect("引擎应能构造");
-    let request = zantela_core::TtsRequest {
+    let engine = sololexis_model::HttpTtsEngine::new(&tts_endpoint(&base), None, None)
+        .expect("引擎应能构造");
+    let request = sololexis_core::TtsRequest {
         text: "Hello there".to_string(),
         voice: None,
         lang: Some("en-US".to_string()),
@@ -282,12 +282,12 @@ fn http_tts_engine_returns_audio_bytes() {
 #[test]
 fn http_tts_engine_reports_http_error() {
     let base = spawn_once_bytes(401, b"bad key");
-    let engine = zantela_model::HttpTtsEngine::new(&tts_endpoint(&base), None, None).unwrap();
-    let request = zantela_core::TtsRequest::new("hi");
+    let engine = sololexis_model::HttpTtsEngine::new(&tts_endpoint(&base), None, None).unwrap();
+    let request = sololexis_core::TtsRequest::new("hi");
 
     let err = engine.synthesize(&request).unwrap_err();
     match err {
-        zantela_core::TtsError::Audio(msg) => assert!(msg.contains("401"), "实际: {msg}"),
+        sololexis_core::TtsError::Audio(msg) => assert!(msg.contains("401"), "实际: {msg}"),
         other => panic!("期望 Audio 错误，实际 {other:?}"),
     }
 }
@@ -313,7 +313,7 @@ fn http_asr_engine_reports_http_error() {
 
     let err = engine.transcribe(&[0x01], Some("en")).unwrap_err();
     match err {
-        zantela_core::AsrError::Audio(msg) => assert!(msg.contains("500"), "实际: {msg}"),
+        sololexis_core::AsrError::Audio(msg) => assert!(msg.contains("500"), "实际: {msg}"),
         other => panic!("期望 Audio 错误，实际 {other:?}"),
     }
 }
@@ -324,6 +324,6 @@ fn http_asr_engine_rejects_empty_audio() {
     let engine = HttpAsrEngine::new(&base, "whisper-1", None, 5).unwrap();
     assert!(matches!(
         engine.transcribe(&[], None),
-        Err(zantela_core::AsrError::EmptyAudio)
+        Err(sololexis_core::AsrError::EmptyAudio)
     ));
 }

@@ -8,7 +8,7 @@
 //!
 //! 给 iOS 的用法：`GET http://<局域网地址>:<端口>/snapshot?code=<配对码>`。
 
-use zantela_core::Config;
+use sololexis_core::Config;
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,7 +66,7 @@ impl LanServer {
             .local_addr()
             .map_err(|e| format!("读取监听地址失败: {e}"))?
             .port();
-        let code = zantela_core::pairing_code();
+        let code = sololexis_core::pairing_code();
         let stop = Arc::new(AtomicBool::new(false));
 
         let stop_thread = Arc::clone(&stop);
@@ -204,7 +204,7 @@ fn handle_connection(
             &mut stream,
             200,
             "OK",
-            r#"{"ok":true,"app":"zantela","mode":"read-only"}"#,
+            r#"{"ok":true,"app":"sololexis","mode":"read-only"}"#,
         ),
         "/snapshot" => {
             if !code_matches(query, code) {
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn snapshot_requires_code_and_strips_secrets() {
         let mut config = Config::default();
-        config.model.api_key = Some(zantela_core::Secret::from_ciphertext("deadbeef"));
+        config.model.api_key = Some(sololexis_core::Secret::from_ciphertext("deadbeef"));
         let shared = Arc::new(Mutex::new(config));
 
         let server = LanServer::default();

@@ -1,8 +1,8 @@
 //! apply_score 的一致性回归：状态机推进后若落库失败，必须回滚，
 //! 保证「状态机与数据库一致」，且这一轮仍可重新打分推进。
 
-use zantela_app::CoachHandle;
-use zantela_core::{
+use sololexis_app::CoachHandle;
+use sololexis_core::{
     ArticleScoreRecord, DimensionScore, Language, MemoryRecord, PendingMemory, PersistedTurn,
     PracticeState, RepoError, RoleId, ScoreRecord, ScoreReport, Session, SessionFilter,
     SessionRepo, SessionSort, Thresholds, TurnRecord, TurnWrite, UiLanguage,
@@ -23,7 +23,7 @@ impl SessionRepo for FailingRepo {
         config_version: &str,
         at: i64,
         role: Option<RoleId>,
-        mode: zantela_core::SessionMode,
+        mode: sololexis_core::SessionMode,
         target_language: Language,
         ui_language: UiLanguage,
     ) -> Result<Session, RepoError> {
@@ -92,7 +92,10 @@ impl SessionRepo for FailingRepo {
         Ok(Vec::new())
     }
 
-    fn append_message(&mut self, _message: &zantela_core::MessageRecord) -> Result<(), RepoError> {
+    fn append_message(
+        &mut self,
+        _message: &sololexis_core::MessageRecord,
+    ) -> Result<(), RepoError> {
         Ok(())
     }
 
@@ -120,7 +123,7 @@ impl SessionRepo for FailingRepo {
     fn list_messages(
         &self,
         _session_id: &str,
-    ) -> Result<Vec<zantela_core::MessageRecord>, RepoError> {
+    ) -> Result<Vec<sololexis_core::MessageRecord>, RepoError> {
         Ok(vec![])
     }
 
@@ -208,7 +211,7 @@ impl SessionRepo for FailingRepo {
             started_at: 0,
             pinned: false,
             role: None,
-            mode: zantela_core::SessionMode::Coach,
+            mode: sololexis_core::SessionMode::Coach,
             target_language: Language::En,
             ui_language: UiLanguage::ZhCn,
             last_score: None,
@@ -223,7 +226,7 @@ impl SessionRepo for FailingRepo {
             started_at: 0,
             pinned,
             role: None,
-            mode: zantela_core::SessionMode::Coach,
+            mode: sololexis_core::SessionMode::Coach,
             target_language: Language::En,
             ui_language: UiLanguage::ZhCn,
             last_score: None,
@@ -249,14 +252,14 @@ fn report(total: u8) -> ScoreReport {
     }
 }
 
-fn meta() -> zantela_app::PersistMeta {
-    zantela_app::PersistMeta {
+fn meta() -> sololexis_app::PersistMeta {
+    sololexis_app::PersistMeta {
         topic: "Describe your hometown".to_string(),
         answer: "My hometown is a small city.".to_string(),
         model_id: "qwen2.5:7b".to_string(),
         config_version: "1.0.0".to_string(),
         role: None,
-        mode: zantela_core::SessionMode::Coach,
+        mode: sololexis_core::SessionMode::Coach,
         target_language: Language::En,
         ui_language: UiLanguage::ZhCn,
     }

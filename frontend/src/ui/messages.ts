@@ -337,7 +337,7 @@ export function fillUpgradeForPractice(block: HTMLElement, upgrade: string): voi
             const created = next[next.length - 1];
             if (created && !units.some((u) => u.id === created.id)) {
               await saveLearningUnit(created);
-              window.dispatchEvent(new Event('zantela-learning-change'));
+              window.dispatchEvent(new Event('sololexis-learning-change'));
             }
             save.textContent = t('learning.captured');
           } catch {

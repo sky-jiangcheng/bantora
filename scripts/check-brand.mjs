@@ -37,8 +37,12 @@ function expectExcludes(path, needle, label) {
 // 打包与窗口
 expectIncludes('src-tauri/tauri.conf.json', '"productName": "SoloLexis"', '产品名应为 SoloLexis');
 expectIncludes('src-tauri/tauri.conf.json', '"title": "SoloLexis"', '窗口标题应为 SoloLexis');
-expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.zantela.desktop"', '技术标识不应随品牌改名');
-expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "zantela"', '主二进制名不应随品牌改名');
+expectIncludes('src-tauri/tauri.conf.json', '"identifier": "app.sololexis.desktop"', 'bundle id 必须是 app.sololexis.desktop');
+expectIncludes('src-tauri/tauri.conf.json', '"mainBinaryName": "sololexis"', '主二进制名必须是 sololexis');
+expectExcludes('src-tauri/tauri.conf.json', 'zantela', '打包配置仍含上一代技术标识');
+expectExcludes('frontend/package.json', 'zantela', '前端包名仍含上一代名');
+expectIncludes('core/src/keychain.rs', '"sololexis-master-key"', '钥匙串条目名应为 sololexis-master-key');
+expectIncludes('core/src/config.rs', 'pub const APP_SLUG: &str = "sololexis";', '配置目录 slug 应为 sololexis');
 expectExcludes('src-tauri/tauri.conf.json', 'SentenceCraft', '打包配置仍含 v4 品牌名');
 
 // 运行时标题
@@ -92,10 +96,12 @@ for (const lockup of ['brand/sololexis-lockup.svg', 'brand/sololexis-lockup-dark
   }
 }
 
-// 资产命名：品牌资产一律 sololexis-*，旧名不得回流；所有 SVG 标题不得出现 Zantela
+// 资产命名：品牌资产一律 sololexis-*，旧名不得回流；所有 SVG 标题不得出现 SoloLexis
 const brandDir = resolve(ROOT, 'brand');
 for (const entry of readdirSync(brandDir)) {
-  if (entry.startsWith('zantela-')) failures.push(`brand/${entry}：资产仍用旧名前缀 zantela-`);
+  if (entry.startsWith('zantela-')) {
+    failures.push(`brand/${entry}：资产仍用上一代前缀 zantela-`);
+  }
 }
 for (const entry of readdirSync(brandDir).filter((n) => n.endsWith('.svg'))) {
   if (read(`brand/${entry}`).includes('Zantela')) {

@@ -6,7 +6,9 @@
 >
 > **v7（2026-12-25）标识改向「茶话泡 Bubble Bars」**：名称、叙事、场景体系沿用 v6，视觉符号从「三条孤杠」换成 **一个正在说话的对话气泡 + 里面三条正在打字的圆头杠**；应用图标同时重做——满幅品牌渐变底板 + 白色气泡 + 柔和投影 + 三色条杠（最下一条暖橙）。起因是 v6 的图标**精简但无感**：三条横杠在任何图标集里都只是「菜单 / 加载中」的通用符号，用户记不住。v7 给条杠一个载体（说话这件事本身），尾巴那个向下的钩子是唯一的记忆点。轻条纹 Ease Bars 不删除，**降级为模块化零件系统**（打字节奏 / 进度 / 里程碑）。引擎（rubric 打分、错题本、轨迹、学习工作台）不动。
 >
-> **技术标识与资产已分家**：品牌资产文件名统一为 `sololexis-*`，仓库 slug 为 `sky-jiangcheng/sololexis`（本地目录同名）；bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`、crate 名 `zantela-*`、前端包名 `zantela-frontend` 仍保留旧值——它们属于实现层，改一次要动构建产物与用户配置路径，风险大于收益。
+> **技术标识已统一到 `sololexis`**：bundle id `app.sololexis.desktop`（iOS `app.sololexis.desktop.ios`）、主二进制 `sololexis`、配置目录 `sololexis`、crate `sololexis-*`、前端包名 `sololexis-frontend`、钥匙串条目 `sololexis-master-key`。旧名 `zantela` / `opensay` 只出现在一次性数据接管的兼容链里（见 §13）。
+>
+> **冻结线**：机器身份与品牌已对齐到同一个名字，此后**只改显示层**。bundle id、二进制、配置目录、crate 一旦再改，就等于再断一次升级链、再弹一次系统授权、再迁一次数据——这三次改名已经证明了代价，不再重复。
 
 ## 0. 沿革
 
@@ -19,6 +21,7 @@
 | v6（2026-12-25） | Bantora / 伴叨 | 轻条纹 Ease Bars（三条圆头杠）+ 蓝底反白图标 | 茶水间职场闲聊（标识换向） |
 | **v7（2026-12-25）** | Bantora / 伴叨 | **茶话泡 Bubble Bars（气泡 + 三条打字杠）+ 渐变底板应用图标** | **茶水间职场闲聊（标识再换向）** |
 | 改名（2026-12-29） | **SoloLexis** | 符号几何不变；资产改名 `sololexis-*`，字标重排为 `SoloLexis` | 碎片时间安静自习，多语言打字练表达 |
+| 技术标识收口（2026-12-29） | **SoloLexis** | 符号不变；bundle id / 二进制 / crate / 配置目录 / 钥匙串统一到 `sololexis`，旧数据一次性接管 | 同上 |
 
 v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/sentencraft-lockup*.svg`、`brand/v3-concepts/`，按历史理解，不再作为现行口径。
 
@@ -28,7 +31,7 @@ v3/v4 的资产与决策记录保留在 `brand/BRAND-v3-PROPOSAL.md`、`brand/se
 |---|---|---|
 | 现行英文名 | **SoloLexis** | *Solo* 表示独自、按自己的节奏；*Lexis* 表示词汇与表达，贴合先写后说的练习方式 |
 | 历史名称 | Bantora / 伴叨 | 上一版品牌，仅用于沿革与旧资产追溯，不做日常称呼 |
-| 技术标识 | `zantela` | 见文首，不随品牌改 |
+| 技术标识 | `sololexis` | 与品牌同名；改名范围与冻结规则见 §13 |
 
 **查重状态（必须如实标注）**：SoloLexis 的商标第 9 / 41 / 42 类、域名实时 WHOIS、各地区商店近形、社媒账号**尚未正式确认**；公开网页检索干净 ≠ 商标可注册，终审前不得视为已获品牌安全。
 
@@ -270,7 +273,7 @@ PYTHON=/tmp/brandenv/bin/python node scripts/build-appicon.mjs
 | 角色标识 | 方形 PNG 照片 → **设计化 SVG 角色徽章**（圆形 + 专属色 + 浅色剪影 + 识别特征件） | `frontend/public/roles/*.svg`、`frontend/src/mascots.ts`、`frontend/src/ui/roles.ts`、`brand/FAMILY.md` |
 | 门禁 | 巡检新增茶话泡资产、符号与界面内联几何一致性、渐变红线（仅底板允许）校验 | `scripts/check-brand.mjs` |
 
-**没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`。
+**没动**：`core/` `model/` `store/` `app/` `eval/` 的业务规则与数据结构、会话库 schema、rubric 维度、学习工作台流程、bundle id `app.zantela.desktop`、主二进制 `zantela`、配置目录 `zantela`（这三项在 §13 才改）。
 
 ## 12. v7 → SoloLexis 收口记录（2026-12-29）
 
@@ -285,4 +288,35 @@ PYTHON=/tmp/brandenv/bin/python node scripts/build-appicon.mjs
 
 **组件标题口径**：所有 SVG 的 `<title>` / `aria-label` 统一为 `SoloLexis …`，不再出现旧名；`check-brand.mjs` 会扫 `brand/*.svg` 与 favicon，发现旧名即失败。
 
-**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/sololexis-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。
+**文件名提示**：v5 的 B 双气泡资产曾用过 `brand/bantora-mark*.svg` 这一族文件名（已删除，git 历史里仍可取回）。v7 的茶话泡沿用同一族文件名，但含义已完全改变——看历史时别把两者当成同一件东西。
+
+## 13. 技术标识收口：实现层并入 SoloLexis（2026-12-29）
+
+品牌名先后是 OpenSay → SentenceCraft → Bantora → Zantela → SoloLexis，机器身份也跟着改了两次：
+`app.opensay.desktop` → `app.zantela.desktop`（`a7ed46a`），二进制 `opensay` → `zantela`（`ee393a6`），本轮再统一到 `sololexis`。
+每一漂都留下两笔账：旧安装的升级链断掉、旧目录里的配置与会话库没人读。以「技术标识要稳定」为由
+拒绝改名，前提本身就不成立——它从来没稳定过，只是每次都把上一代数据留在原地。
+
+本轮一次改到底，并把该补的迁移补上：
+
+| 层 | 由 → 到 | 文件 |
+|---|---|---|
+| bundle id | `app.zantela.desktop` → `app.sololexis.desktop`；iOS `…desktop.ios` 同步 | `src-tauri/tauri.conf.json`、`src-tauri/tauri.ios.conf.json`、`scripts/release-macos.sh`、`.github/workflows/release.yml` |
+| 主二进制 / crate | `zantela` / `zantela_lib` / `zantela-{core,model,store,app,eval}` → `sololexis*` | 各 `Cargo.toml`、全部 `use sololexis_*`、`src-tauri/src/main.rs` |
+| 前端包名 | `zantela-frontend` → `sololexis-frontend` | `frontend/package.json`、`package-lock.json` |
+| 配置目录 | `~/.config/zantela` → `~/.config/sololexis`（Windows `APPDATA\sololexis`） | `core/src/config.rs` |
+| 钥匙串条目 | `zantela-master-key` / `zantela` → `sololexis-master-key` / `sololexis` | `core/src/keychain.rs` |
+| 会话库 | `Application Support/{zantela,opensay}/coach.db` → `Application Support/sololexis/coach.db` | `core/src/config.rs`、`app/src/bootstrap.rs` |
+| 浏览器偏好 | `zantela.*` → `sololexis.*` | `frontend/src/lib/legacy-prefs.ts` |
+| 环境变量 | `SOLOLEXIS_MASTER_KEY` / `SOLOLEXIS_NO_KEYCHAIN` 为正式名，旧的 `ZANTELA_*` 仍被接受 | `core/src/config.rs`、`core/src/keychain.rs` |
+
+**一次性接管链（首启自动执行，只复制不删除）**
+
+1. 配置：`sololexis/config.json` 不存在时，依次找 `zantela`、`opensay` 目录，复制 `config.json` 与 `master.key`（补 0600），把 `persistence.db_path` 的旧目录前缀改写为新目录；新配置已存在则不再覆盖。
+2. 主密钥：`sololexis-master-key` 读不到时回读 `zantela-master-key`，读到就写入新条目，旧条目保留。
+3. 会话库：新库路径不存在时，从 `zantela` / `opensay` 的同名库复制（含 `-wal` `-shm`）；新库已存在则不动。
+4. 浏览器偏好：启动时把 `zantela.*` 复制到 `sololexis.*`，新键已有值则跳过。
+
+**已知代价（只付这一次）**：老安装不会自动升级到新包，需要手动换装一次并删掉 `/Applications` 里的旧 `.app`；macOS 的麦克风等授权按 bundle id 记录，会重新询问；自动更新链以新 identifier 重新起算。数据本身不丢，由上面四条接管链负责。
+
+**门禁**：`check-brand.mjs` 断言 `identifier` / `mainBinaryName` / 前端包名 / 钥匙串条目 / `APP_SLUG` 都是 `sololexis`，且打包配置里不得再出现 `zantela`；以后谁想再漂一次，CI 先红。

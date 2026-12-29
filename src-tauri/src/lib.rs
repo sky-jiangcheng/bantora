@@ -1,7 +1,7 @@
 mod commands;
 pub mod lan_server;
 
-use zantela_app::App;
+use sololexis_app::App;
 use std::sync::{Arc, Mutex};
 use tracing_subscriber::EnvFilter;
 
@@ -10,17 +10,17 @@ use tracing_subscriber::EnvFilter;
 /// 配置用 `Arc<Mutex<_>>` 是为了让局域网线程按需读取最新配置快照，
 /// 保存配置后无需重启服务即可同步给 iOS。
 pub struct AppState {
-    pub config: Arc<Mutex<zantela_core::Config>>,
-    pub service: zantela_app::CoachService,
+    pub config: Arc<Mutex<sololexis_core::Config>>,
+    pub service: sololexis_app::CoachService,
     pub lan: lan_server::LanServer,
     /// 启动降级警告；前端启动后必须主动展示。
     pub startup_warnings: Vec<String>,
 }
 
-/// 初始化日志。`RUST_LOG` 优先，默认只输出 zantela 自己的 info 及以上。
+/// 初始化日志。`RUST_LOG` 优先，默认只输出 sololexis 自己的 info 及以上。
 fn init_tracing() {
     let filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("zantela=info,warn"));
+        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("sololexis=info,warn"));
     let _ = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_target(true)
@@ -32,13 +32,13 @@ fn init_tracing() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     init_tracing();
-    zantela_core::load_master_into_env();
+    sololexis_core::load_master_into_env();
 
     // 启动时加载本地配置（CLI 与桌面端共用同一份）；首次运行没有配置不算异常。
-    let config_path = zantela_core::config_path();
+    let config_path = sololexis_core::config_path();
     let mut startup_warnings = Vec::new();
     let config = if config_path.exists() {
-        match zantela_core::Config::load(&config_path) {
+        match sololexis_core::Config::load(&config_path) {
             Ok(c) => c,
             Err(e) => {
                 let warning = format!(
@@ -47,11 +47,11 @@ pub fn run() {
                 );
                 tracing::warn!("{warning}");
                 startup_warnings.push(warning);
-                zantela_core::Config::default()
+                sololexis_core::Config::default()
             }
         }
     } else {
-        zantela_core::Config::default()
+        sololexis_core::Config::default()
     };
 
     let app = App::from_config(config);

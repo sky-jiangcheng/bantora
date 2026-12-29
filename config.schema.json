@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://zantela.app/config.schema.json",
+  "$id": "https://sololexis.app/config.schema.json",
   "title": "AI 表达陪练配置",
   "description": "PC 端配置中心导出的唯一配置格式。iOS 端启动时只读拉取；model.api_key 视为敏感字段，不参与导出与局域网同步。",
   "type": "object",

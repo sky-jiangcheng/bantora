@@ -152,7 +152,7 @@
 - 给模型的上下文种子也是英文（`Topic: …`），不给模型中文暗示；
 - 打分侧的中文（维度名、点评）是**评分标签**，只用于判分，不进对话指令。
 
-**兜底**：模型偶尔仍会滑回中文。后端检测到回复里中文占比超过 20%（且至少 2 个汉字）就作废这一段、明确要求重来一次，并通过 `zantela://chat-reset` 事件让界面把半句中文清掉。判定口径只有一份，在 `core/src/language.rs`。
+**兜底**：模型偶尔仍会滑回中文。后端检测到回复里中文占比超过 20%（且至少 2 个汉字）就作废这一段、明确要求重来一次，并通过 `sololexis://chat-reset` 事件让界面把半句中文清掉。判定口径只有一份，在 `core/src/language.rs`。
 
 **小译的中文提示**（陪练模式）：
 
@@ -169,8 +169,8 @@
 
 | 引擎 | 行为 |
 | :--- | :--- |
-| `browser` | Rust 发 `zantela://tts` 事件，前端用 `SpeechSynthesis` 朗读 |
-| `openai` / `azure` | Rust 调 `/audio/speech`，音频以 `zantela://tts-audio` 事件推送播放 |
+| `browser` | Rust 发 `sololexis://tts` 事件，前端用 `SpeechSynthesis` 朗读 |
+| `openai` / `azure` | Rust 调 `/audio/speech`，音频以 `sololexis://tts-audio` 事件推送播放 |
 | `edge` | 预留，返回明确错误 |
 
 设置弹窗或输入区的「自动朗读」控制是否在老师回复后自动朗读。
@@ -221,7 +221,7 @@ curl "http://<局域网IP>:<端口>/snapshot?code=<6位配对码>"
 
 流式对话的超时语义：连接 / 空闲（读）超时设在客户端级；非流式请求另套 `timeout_secs` 总时长。流式请求不受总时长约束，只有模型长时间不吐字（空闲 120s）才判超时。
 
-日志走 `tracing`，`RUST_LOG` 可控，默认 `zantela=info,warn`。
+日志走 `tracing`，`RUST_LOG` 可控，默认 `sololexis=info,warn`。
 
 ---
 
@@ -250,7 +250,7 @@ curl "http://<局域网IP>:<端口>/snapshot?code=<6位配对码>"
 | `submit_answer` | 提交回答 |
 | `apply_score` / `apply_raw_score` | 应用结构化 / 原始打分 |
 | `score_answer` | 完整链路：Prompt → 模型 → 解析 → 状态机 |
-| `chat_stream` | 流式对话，逐 token 发 `zantela://token`；模型说成中文时补发 `zantela://chat-reset` 作废 |
+| `chat_stream` | 流式对话，逐 token 发 `sololexis://token`；模型说成中文时补发 `sololexis://chat-reset` 作废 |
 | `coach_feedback_message` | 给老师的反馈消息（带这一轮的评分，措辞由 core 统一生成） |
 | `coach_hint` | 小译的中文提示 |
 | `chat_opening` | 角色开口的第一句话（英文，带话题） |

@@ -26,8 +26,8 @@ describe('continuous learning', () => {
   it('restores either standalone learning or unified backup without importing chat as learning', () => {
     const units = [createUnit('en', 'meeting', 'goal', 100)];
     expect(learningBackupUnits({ version: 1, units })).toEqual(units);
-    expect(learningBackupUnits({ app: 'zantela', version: 2, sessions: [], learning: { version: 1, units } })).toEqual(units);
-    expect(() => learningBackupUnits({ app: 'zantela', sessions: [] })).toThrow();
+    expect(learningBackupUnits({ app: 'sololexis', version: 2, sessions: [], learning: { version: 1, units } })).toEqual(units);
+    expect(() => learningBackupUnits({ app: 'sololexis', sessions: [] })).toThrow();
     expect(() => learningBackupUnits({ version: 2, units })).toThrow();
   });
   it('fails closed for corrupt or duplicate records instead of dropping them from backups', () => {

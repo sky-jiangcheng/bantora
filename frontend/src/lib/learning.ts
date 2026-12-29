@@ -54,7 +54,7 @@ export interface StoredLearningUnit {
   version: number;
   payload: string;
 }
-export const LEARNING_KEY = 'zantela.learning.v1';
+export const LEARNING_KEY = 'sololexis.learning.v1';
 const DAY = 86400000;
 const stages: LearningStage[] = ['attempt', 'feedback', 'retry', 'compare', 'scheduled', 'recall', 'transfer', 'review'];
 export function createUnit(language: string, scenario: string, goal: string, now = Date.now()): LearningUnit {
@@ -167,7 +167,7 @@ export function readLearningUnits(raw: string | null): LearningUnit[] {
   }
   return units;
 }
-const BACKUP_APP_IDS = ['zantela', 'opensay'];
+const BACKUP_APP_IDS = ['sololexis', 'opensay'];
 
 export function learningBackupUnits(backup: unknown): LearningUnit[] {
   if (!backup || typeof backup !== 'object') throw new Error('Invalid backup');

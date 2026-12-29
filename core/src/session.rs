@@ -1,7 +1,7 @@
 //! 会话领域模型与持久化端口。
 //!
 //! 这里只定义「有什么」和「能做什么」，不关心底层是 SQLite、内存还是文件。
-//! 具体实现放在 `zantela-store`，测试时可用内存实现。
+//! 具体实现放在 `sololexis-store`，测试时可用内存实现。
 
 use crate::config::{Language, UiLanguage};
 use crate::learning::{LearningUnitInput, LearningUnitRecord};

@@ -2282,70 +2282,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
-name = "zantela"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "zantela-app",
- "zantela-core",
- "zantela-model",
- "zantela-store",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "zantela-app"
-version = "0.1.0"
-dependencies = [
- "zantela-core",
- "zantela-model",
- "zantela-store",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "zantela-core"
-version = "0.1.0"
-dependencies = [
- "getrandom 0.4.3",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "zantela-model"
-version = "0.1.0"
-dependencies = [
- "base64 0.23.1",
- "zantela-core",
- "reqwest",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "zantela-store"
-version = "0.1.0"
-dependencies = [
- "zantela-core",
- "rusqlite",
- "serde_json",
- "uuid",
-]
-
-[[package]]
 name = "openssl-probe"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3344,6 +3280,70 @@ dependencies = [
  "wasm-bindgen",
  "web-sys",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sololexis"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde",
+ "serde_json",
+ "sololexis-app",
+ "sololexis-core",
+ "sololexis-model",
+ "sololexis-store",
+ "tauri",
+ "tauri-build",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "sololexis-app"
+version = "0.1.0"
+dependencies = [
+ "sololexis-core",
+ "sololexis-model",
+ "sololexis-store",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "sololexis-core"
+version = "0.1.0"
+dependencies = [
+ "getrandom 0.4.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "sololexis-model"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sololexis-core",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "sololexis-store"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde_json",
+ "sololexis-core",
+ "uuid",
 ]
 
 [[package]]

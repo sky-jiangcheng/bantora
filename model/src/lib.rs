@@ -1,6 +1,6 @@
-//! zantela-model —— OpenAI 兼容的模型接入适配器。
+//! sololexis-model —— OpenAI 兼容的模型接入适配器。
 //!
-//! 只做「发请求 / 收响应 / 解析」，业务判断仍在 `zantela-core`。
+//! 只做「发请求 / 收响应 / 解析」，业务判断仍在 `sololexis-core`。
 
 pub mod asr;
 pub mod client;

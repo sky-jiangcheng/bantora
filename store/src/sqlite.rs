@@ -5,13 +5,13 @@
 //! - 状态机的 `state` / `attempts` 落在 `turns` 上，重启后据此恢复；
 //! - 时间戳统一用 Unix 毫秒，避免时区问题。
 
-use zantela_core::{
+use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
+use sololexis_core::{
     ArticleScoreRecord, Language, LearningUnitInput, LearningUnitRecord, MemoryRecord,
     MessageRecord, PendingMemory, PersistedTurn, PracticeState, RepoError, RoleId, ScoreRecord,
     Session, SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord, TurnWrite,
     UiLanguage, Verdict,
 };
-use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 const SCHEMA: &str = r#"
@@ -518,7 +518,7 @@ impl RawArticleScore {
     }
 
     fn into_record(self) -> Result<ArticleScoreRecord, RepoError> {
-        let dimensions: Vec<zantela_core::DimensionScore> =
+        let dimensions: Vec<sololexis_core::DimensionScore> =
             serde_json::from_str(&self.dimensions_json)
                 .map_err(|e| RepoError::Backend(format!("作文维度 JSON 损坏: {e}")))?;
         let comments: Vec<String> = serde_json::from_str(&self.comments_json)
@@ -1384,7 +1384,7 @@ impl SessionRepo for SqliteRepo {
 #[cfg(test)]
 mod memory_tests {
     use super::*;
-    use zantela_core::{SessionFilter, SessionMode, SessionRepo, SessionSort};
+    use sololexis_core::{SessionFilter, SessionMode, SessionRepo, SessionSort};
 
     fn repo() -> SqliteRepo {
         SqliteRepo::open(":memory:").expect("内存库")
@@ -1496,7 +1496,7 @@ mod memory_tests {
     /// 删会话时一并清掉，不留孤儿记录。
     #[test]
     fn article_scores_roundtrip_and_cascade() {
-        use zantela_core::DimensionScore;
+        use sololexis_core::DimensionScore;
 
         let mut repo = repo();
         let session = repo

@@ -7,7 +7,7 @@ import type { MachineSnapshot } from '../types/desktop';
 function configWith(confirm: number, auto: number, max: number): Config {
   return {
     version: 'test',
-    app: { name: 'zantela', persona: 'encouraging', language: 'en' },
+    app: { name: 'sololexis', persona: 'encouraging', language: 'en' },
     model: {
       source: 'local',
       base_url: '',

@@ -16,7 +16,7 @@
 //! 密钥也不再经过命令行（`cmdkey /pass:` 会明文出现在进程列表里）。
 //!
 //! 任何失败都按「不可用」处理，由 `config` 层回退到 `master.key` 文件。
-//! 设置 `ZANTELA_NO_KEYCHAIN=1` 可显式禁用（CI / 无桌面会话环境）。
+//! 设置 `SOLOLEXIS_NO_KEYCHAIN=1` 可显式禁用（CI / 无桌面会话环境）。
 //!
 //! 已知限制：macOS 的密钥通过命令行参数传入，短时可见于进程列表；
 //! Windows 与 Linux 不再有这个问题（前者走 API，后者走 stdin）。
@@ -24,9 +24,13 @@
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 use std::process::{Command, Stdio};
 
-const SERVICE: &str = "zantela-master-key";
-const ACCOUNT: &str = "zantela";
-pub const DISABLE_ENV: &str = "ZANTELA_NO_KEYCHAIN";
+const SERVICE: &str = "sololexis-master-key";
+const ACCOUNT: &str = "sololexis";
+/// 旧品牌时代的钥匙串条目。只读：读到就写进新条目，老条目不删。
+const LEGACY: [(&str, &str); 1] = [("zantela-master-key", "zantela")];
+pub const DISABLE_ENV: &str = "SOLOLEXIS_NO_KEYCHAIN";
+/// 旧开关名，仍生效，免得老 CI 脚本静默失败。
+const LEGACY_DISABLE_ENV: &str = "ZANTELA_NO_KEYCHAIN";
 
 #[derive(Clone, Copy)]
 enum Op {
@@ -36,27 +40,42 @@ enum Op {
 }
 
 /// 从系统钥匙串读取主密钥。不存在或不可用时返回 `None`。
+///
+/// 新条目读不到时按品牌沿革回读旧条目，读到即迁到新条目——改名不该让
+/// 已存的 API Key 密文变成解不开的乱码。
 pub fn load() -> Option<String> {
-    call(Op::Load, None).filter(|s| !s.is_empty())
+    if let Some(key) = call(Op::Load, None, SERVICE, ACCOUNT).filter(|s| !s.is_empty()) {
+        return Some(key);
+    }
+    for (service, account) in LEGACY {
+        if let Some(key) = call(Op::Load, None, service, account).filter(|s| !s.is_empty()) {
+            let _ = call(Op::Save, Some(&key), SERVICE, ACCOUNT);
+            return Some(key);
+        }
+    }
+    None
 }
 
 /// 写入主密钥。失败返回 `false`，调用方仍应保留文件回退。
 pub fn save(key: &str) -> bool {
-    call(Op::Save, Some(key)).is_some()
+    call(Op::Save, Some(key), SERVICE, ACCOUNT).is_some()
 }
 
 /// 删除主密钥条目。失败返回 `false`。
 pub fn delete() -> bool {
-    call(Op::Delete, None).is_some()
+    call(Op::Delete, None, SERVICE, ACCOUNT).is_some()
 }
 
 fn disabled() -> bool {
-    std::env::var(DISABLE_ENV)
-        .map(|v| v == "1" || v.eq_ignore_ascii_case("true"))
-        .unwrap_or(false)
+    [DISABLE_ENV, LEGACY_DISABLE_ENV]
+        .iter()
+        .any(|name| match std::env::var(name) {
+            Ok(v) => v == "1" || v.eq_ignore_ascii_case("true"),
+            Err(_) => false,
+        })
 }
 
-fn call(op: Op, value: Option<&str>) -> Option<String> {
+fn call(op: Op, value: Option<&str>, service: &str, account: &str) -> Option<String> {
     if disabled() {
         return None;
     }
@@ -66,22 +85,22 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
         let mut cmd = Command::new("security");
         match op {
             Op::Load => {
-                cmd.args(["find-generic-password", "-s", SERVICE, "-a", ACCOUNT, "-w"]);
+                cmd.args(["find-generic-password", "-s", service, "-a", account, "-w"]);
             }
             Op::Save => {
                 cmd.args([
                     "add-generic-password",
                     "-s",
-                    SERVICE,
+                    service,
                     "-a",
-                    ACCOUNT,
+                    account,
                     "-w",
                     value?,
                     "-U",
                 ]);
             }
             Op::Delete => {
-                cmd.args(["delete-generic-password", "-s", SERVICE, "-a", ACCOUNT]);
+                cmd.args(["delete-generic-password", "-s", service, "-a", account]);
             }
         }
         run(cmd, None)
@@ -90,7 +109,7 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
     #[cfg(target_os = "windows")]
     {
         match op {
-            Op::Load => wincred::read(),
+            Op::Load => wincred::read(service),
             Op::Save => {
                 let key = value?;
                 wincred::write(key).then_some(String::new())
@@ -104,21 +123,21 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
         let mut cmd = Command::new("secret-tool");
         match op {
             Op::Load => {
-                cmd.args(["lookup", "service", SERVICE, "account", ACCOUNT]);
+                cmd.args(["lookup", "service", service, "account", account]);
             }
             Op::Save => {
                 cmd.args([
                     "store",
-                    "--label=Zantela master key",
+                    "--label=SoloLexis master key",
                     "service",
-                    SERVICE,
+                    service,
                     "account",
-                    ACCOUNT,
+                    account,
                 ]);
                 return run(cmd, value);
             }
             Op::Delete => {
-                cmd.args(["clear", "service", SERVICE, "account", ACCOUNT]);
+                cmd.args(["clear", "service", service, "account", account]);
             }
         }
         run(cmd, None)
@@ -126,7 +145,7 @@ fn call(op: Op, value: Option<&str>) -> Option<String> {
 
     #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
     {
-        let _ = (op, value);
+        let _ = (op, value, service, account);
         None
     }
 }
@@ -163,7 +182,7 @@ fn wide(s: &str) -> Vec<u16> {
 
 /// Windows 凭据管理器直连。
 ///
-/// 目标名与旧实现保持一致（`cmdkey /generic:zantela-master-key`），
+/// 目标名与旧实现保持一致（`cmdkey /generic:sololexis-master-key`），
 /// 所以升级前写入的凭据照旧读得到，用户不需要重新配置。
 #[cfg(target_os = "windows")]
 mod wincred {
@@ -175,8 +194,8 @@ mod wincred {
     use super::{utf16le_bytes, utf16le_string, wide, ACCOUNT, SERVICE};
 
     /// 读凭据。不存在或无权访问时返回 `None`（调用方按「不可用」回退到文件）。
-    pub fn read() -> Option<String> {
-        let target = wide(SERVICE);
+    pub fn read(service: &str) -> Option<String> {
+        let target = wide(service);
         let mut cred: *mut CREDENTIALW = std::ptr::null_mut();
         // SAFETY: target 是 NUL 结尾的宽字符串；cred 由 CredReadW 写入、由 CredFree 释放。
         let ok = unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut cred) };
@@ -276,8 +295,8 @@ mod tests {
     #[test]
     fn utf16le_decoding_round_trips() {
         assert_eq!(
-            utf16le_string(&utf16le_bytes("zantela-abc")).as_deref(),
-            Some("zantela-abc")
+            utf16le_string(&utf16le_bytes("sololexis-abc")).as_deref(),
+            Some("sololexis-abc")
         );
         assert_eq!(
             utf16le_string(&utf16le_bytes("密钥🔑")).as_deref(),

@@ -2,7 +2,7 @@
  * 教练侧的纯逻辑：从老师回复里提取追问。
  *
  * 「给老师的反馈消息」不在这里——那是对模型的指令，措辞由 Rust core 统一
- * 生成（`zantela_core::prompt::coach_feedback_prompt`），
+ * 生成（`sololexis_core::prompt::coach_feedback_prompt`），
  * 前端再抄一份迟早会漂。
  */
 

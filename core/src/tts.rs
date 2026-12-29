@@ -4,7 +4,7 @@
 //! 分三层：
 //! - **P0 浏览器 TTS**：Web Speech API，零配置。合成发生在 WebView 内，
 //!   Rust 侧只负责把请求以事件推给前端，由 `frontend/src/tts/browser.ts` 执行；
-//! - **P2 三方 TTS**：OpenAI 兼容的 `/audio/speech`，由 Rust 侧发请求，见 `zantela-model::tts`；
+//! - **P2 三方 TTS**：OpenAI 兼容的 `/audio/speech`，由 Rust 侧发请求，见 `sololexis-model::tts`；
 //! - **P1 Edge TTS**：需要 WebSocket 客户端（离线环境无 tungstenite），
 //!   先以明确错误占位，避免写出半截实现。
 

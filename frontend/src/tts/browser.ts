@@ -1,7 +1,7 @@
 /**
  * 浏览器 TTS（P0）：Web Speech API，零配置。
  *
- * Rust 侧的 `tts_speak` 命令在 `browser` 引擎下会发出 `zantela://tts` 事件，
+ * Rust 侧的 `tts_speak` 命令在 `browser` 引擎下会发出 `sololexis://tts` 事件，
  * 合成必须在 WebView 内完成，因此这里负责监听并调用 SpeechSynthesis。
  *
  * 用法：
@@ -45,7 +45,7 @@ interface SpeechSynthesisUtteranceCtor {
 // 语种 → BCP-47 的唯一映射在 lib/locale.ts，TTS 与 ASR 共用一份。
 
 export interface BrowserTts {
-  /** 开始监听 `zantela://tts` 事件。返回取消监听函数。 */
+  /** 开始监听 `sololexis://tts` 事件。返回取消监听函数。 */
   listen(): () => void;
   /** 当前浏览器是否支持 SpeechSynthesis。 */
   supported(): boolean;
@@ -87,7 +87,7 @@ export function createBrowserTts(language = 'en'): BrowserTts {
     const synth = resolveSynthesis();
     const Ctor = resolveUtteranceCtor();
     if (!synth || !Ctor) {
-      console.warn('[zantela] 当前环境不支持浏览器 TTS');
+      console.warn('[sololexis] 当前环境不支持浏览器 TTS');
       return;
     }
 
@@ -102,7 +102,7 @@ export function createBrowserTts(language = 'en'): BrowserTts {
     utterance.voice = pickVoice(synth.getVoices(), request.voice ?? undefined);
 
     utterance.onerror = (event) => {
-      console.warn('[zantela] TTS 朗读失败', event);
+      console.warn('[sololexis] TTS 朗读失败', event);
     };
 
     synth.speak(utterance);

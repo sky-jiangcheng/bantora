@@ -1563,7 +1563,7 @@ body.resizing {
 }
 
 /* ---- 轻提示条（toast）：busy 期间被吞的操作要有回声。 ------------------- */
-#zantela-toast {
+#sololexis-toast {
   position: fixed;
   left: 50%;
   bottom: 28px;
@@ -1582,7 +1582,7 @@ body.resizing {
   z-index: 70;
 }
 
-#zantela-toast.show {
+#sololexis-toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
 }

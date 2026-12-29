@@ -11,7 +11,7 @@
 ## 1. 目录结构
 
 ```text
-zantela/
+sololexis/
 ├── config.schema.json          # 权威配置契约（JSON Schema 2020-12）
 ├── core/                       # 纯 Rust 核心，零 GUI / 网络依赖
 │   ├── src/
@@ -129,7 +129,7 @@ node scripts/check-parity.mjs
 
 ## 5. 金标回归与模型选型
 
-`zantela-eval` 回答「改了 Prompt / 换了模型之后，打分还稳不稳」。
+`sololexis-eval` 回答「改了 Prompt / 换了模型之后，打分还稳不稳」。
 
 ```bash
 cd eval
@@ -216,7 +216,7 @@ CI 的 macOS job 偶发长时间分不到 runner：job 一直 `queued`，详情�
 
 [release.yml](../.github/workflows/release.yml) 的 `ios` 作业在每次打 `v*` 标签时构建 IPA：无签名 secrets 时仍产出归档（用于提前发现白屏 / 权限问题），签名材料齐备时才签名、导出并上传。
 
-配置文件：`src-tauri/tauri.ios.conf.json`（bundle id `app.zantela.desktop.ios`）与 `src-tauri/Info.ios.plist`（`NSMicrophoneUsageDescription` —— 语音输入必需，缺失会被 iOS 直接杀进程）。
+配置文件：`src-tauri/tauri.ios.conf.json`（bundle id `app.sololexis.desktop.ios`）与 `src-tauri/Info.ios.plist`（`NSMicrophoneUsageDescription` —— 语音输入必需，缺失会被 iOS 直接杀进程）。
 
 需要的仓库 Secrets（按用到的先后顺序）：
 
@@ -267,7 +267,7 @@ node "$(npm root -g)/@tauri-apps/cli/tauri.js" ios build --target aarch64 \
 ## 7. 已知边界
 
 - 安装包默认未签名；正式分发前需配置 macOS 签名 / 公证与 Windows 代码签名。
-- 密钥混淆不提供完整性保护，仅防明文；主密钥当前从 `master.key` / `ZANTELA_MASTER_KEY` 读取，生产环境应接系统钥匙串。
+- 密钥混淆不提供完整性保护，仅防明文；主密钥当前从 `master.key` / `SOLOLEXIS_MASTER_KEY` 读取，生产环境应接系统钥匙串。
 - 浏览器 ASR / TTS 取决于 WebView 能力；不支持时分别回退到 HTTP 引擎。
 - `edge` TTS 尚未实现（需要 WebSocket 客户端）。
 - 前端尚未接入测试运行器，`tsc` + `vite build` + Rust 测试是当前验收基线。

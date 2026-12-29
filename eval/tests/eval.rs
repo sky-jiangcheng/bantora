@@ -1,7 +1,7 @@
 //! eval 的集成测试：数据集解析、统计量、期望判定。
 
-use zantela_core::Config;
-use zantela_eval::{run, EvalOptions, FixtureScorer, GoldSet, Scorer, StubScorer};
+use sololexis_core::Config;
+use sololexis_eval::{run, EvalOptions, FixtureScorer, GoldSet, Scorer, StubScorer};
 
 fn goldset(json: &str) -> GoldSet {
     GoldSet::from_json(json).expect("金标集应能解析")
@@ -23,7 +23,7 @@ fn parses_goldset() {
     assert_eq!(g.cases[1].expect_total, Some(80));
     assert_eq!(
         g.cases[1].expected_verdict(),
-        Some(zantela_core::Verdict::Confirmed)
+        Some(sololexis_core::Verdict::Confirmed)
     );
 }
 
@@ -105,7 +105,7 @@ fn fixture_missing_case_is_reported_as_failure() {
 fn scorer_trait_is_object_safe() {
     // CLI 里用 Box<dyn Scorer>，这里确保 trait object 可用
     let scorer: Box<dyn Scorer> = Box::new(StubScorer);
-    let case = zantela_eval::GoldCase {
+    let case = sololexis_eval::GoldCase {
         id: "a".into(),
         topic: "t".into(),
         answer: "x".into(),

@@ -1,4 +1,4 @@
-# Zantela 设置界面重构方案
+# SoloLexis 设置界面重构方案
 
 > **状态：已落地（2026-12-06）。** 本文是当初的方案稿，行号引用对应重构前的旧版
 > `app.ts`（2575 行），现已失效；实际实现以代码为准：
@@ -317,8 +317,8 @@ pub use client::{extract_content, parse_model_ids, OpenAiClient};
 顶部 `use` 补三项（`OpenAiClient` 若已为 TTS/ASR 导入则跳过）：
 
 ```rust
-use zantela_core::{ConfigError, ProviderOverride};
-use zantela_model::OpenAiClient;
+use sololexis_core::{ConfigError, ProviderOverride};
+use sololexis_model::OpenAiClient;
 ```
 
 新增两条命令（建议放在 `configure_provider` 之后）：
@@ -335,7 +335,7 @@ pub async fn list_models(
     base_url: String,
     api_key: Option<String>,
 ) -> Result<Vec<String>, ErrorPayload> {
-    let spec = zantela_core::lookup(provider).ok_or_else(|| {
+    let spec = sololexis_core::lookup(provider).ok_or_else(|| {
         CoachError::from(ConfigError::Invalid {
             field: "provider".into(),
             reason: "未知供应商".into(),
@@ -437,7 +437,7 @@ pub async fn save_settings(
 
     // 3) 校验 + 唯一一次落盘
     config.validate()?;
-    zantela_core::save_config_file(&config).map_err(CoachError::from)?;
+    sololexis_core::save_config_file(&config).map_err(CoachError::from)?;
 
     let thresholds = config.correction.thresholds;
     {
@@ -1120,7 +1120,7 @@ async function saveSettings(): Promise<void> {
 
     if (!config.tts.enabled) {
       autoSpeak = false;
-      localStorage.setItem('zantela.autoSpeak', '0');
+      localStorage.setItem('sololexis.autoSpeak', '0');
     }
 
     providerDrafts.clear();
@@ -1508,7 +1508,7 @@ async function saveSettings(): Promise<void> {
 | 4 | 填 URL + Key → 点「获取模型列表」 | 下拉出现模型；选中后「模型 ID」输入框隐藏 |
 | 5 | 断网/错误 Key → 点获取 | 提示失败原因，下拉自动切到「手动输入模型 ID…」，已填内容不丢 |
 | 6 | Azure 供应商 → 点获取 | 直接提示不支持，保持手动输入 |
-| 7 | 已有对话温度 0.7 → 只改练习页达标线 → 保存 | `~/.config/zantela/config.json` 里 `model.chat.temperature` **仍是 0.7** |
+| 7 | 已有对话温度 0.7 → 只改练习页达标线 → 保存 | `~/.config/sololexis/config.json` 里 `model.chat.temperature` **仍是 0.7** |
 | 8 | 把对话模型选回「跟随打分模型」→ 保存 | 配置里 `model.chat` 被移除 |
 | 9 | 保存失败（例如达标线 > 放行线） | 弹窗不关，达标线输入框红框并聚焦，顶部显示原因 |
 | 10 | 未做任何修改 | 保存按钮禁用，标题栏无「未保存」徽标 |

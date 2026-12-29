@@ -518,7 +518,7 @@ jobs:
               <string>${APPLE_TEAM_ID}</string>
               <key>provisioningProfiles</key>
               <dict>
-                  <key>app.zantela.desktop.ios</key>
+                  <key>app.sololexis.desktop.ios</key>
                   <string>${PROFILE_NAME}</string>
               </dict>
               <key>signingStyle</key>

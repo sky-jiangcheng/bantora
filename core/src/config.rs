@@ -21,7 +21,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const CONFIG_VERSION: &str = "1.0.0";
 
 /// 加密 API Key 用的主密钥环境变量。
-pub const MASTER_ENV: &str = "ZANTELA_MASTER_KEY";
+pub const MASTER_ENV: &str = "SOLOLEXIS_MASTER_KEY";
+
+/// 旧主密钥环境变量名；仍接受，老脚本不至于静默失效。
+const LEGACY_MASTER_ENV: &str = "ZANTELA_MASTER_KEY";
+
+/// 应用目录名：配置目录、会话库目录、钥匙串条目统一用它。
+pub const APP_SLUG: &str = "sololexis";
+
+/// 历史上用过的应用目录名，从新到旧。只在首启时接管旧数据，不再写回。
+pub const LEGACY_SLUGS: [&str; 2] = ["zantela", "opensay"];
 
 /// 维度权重求和允许的误差。
 pub const WEIGHT_TOLERANCE: f32 = 0.01;
@@ -60,39 +69,149 @@ fn expand_tilde_with_home(path: &str, home: Option<&str>) -> String {
     }
 }
 
-/// Windows 配置目录：APPDATA\zantela，缺 APPDATA 时用 USERPROFILE 推回同一位置。
+/// Windows 配置目录：APPDATA\sololexis，缺 APPDATA 时用 USERPROFILE 推回同一位置。
 /// 非 Windows 只由单测调用，否则 clippy -D warnings 会报 dead_code。
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 fn windows_config_dir(appdata: Option<String>, profile: Option<String>) -> Option<PathBuf> {
     let nonempty = |v: String| (!v.trim().is_empty()).then_some(PathBuf::from(v));
     appdata
         .and_then(nonempty)
-        .map(|p| p.join("zantela"))
+        .map(|p| p.join("sololexis"))
         .or_else(|| {
             profile
                 .and_then(nonempty)
-                .map(|p| p.join("AppData").join("Roaming").join("zantela"))
+                .map(|p| p.join("AppData").join("Roaming").join("sololexis"))
         })
 }
 
-/// 默认配置路径：显式 XDG_CONFIG_HOME 仍优先；Windows 默认落在 APPDATA\zantela，
+/// 配置目录：显式 XDG_CONFIG_HOME 仍优先；Windows 落在 APPDATA\sololexis，
 /// 其余平台沿用 XDG_CONFIG_HOME / HOME/.config，不再依赖 Windows 上缺失的 HOME。
-pub fn config_path() -> PathBuf {
+fn config_dir() -> PathBuf {
     if let Ok(xdg) = std::env::var("XDG_CONFIG_HOME") {
         if !xdg.trim().is_empty() {
-            return PathBuf::from(xdg).join("zantela").join("config.json");
+            return PathBuf::from(xdg).join(APP_SLUG);
         }
     }
     #[cfg(target_os = "windows")]
     {
         if let Some(dir) = windows_config_dir(std::env::var("APPDATA").ok(), home_dir()) {
-            return dir.join("config.json");
+            return dir;
         }
     }
     PathBuf::from(home_dir().unwrap_or_default())
         .join(".config")
-        .join("zantela")
-        .join("config.json")
+        .join(APP_SLUG)
+}
+
+/// 把路径里表示应用目录的那一段换成另一代名字；路径不含该段时返回 `None`。
+fn sibling_dir(dir: &Path, slug: &str) -> Option<PathBuf> {
+    let mut out = PathBuf::new();
+    let mut hit = false;
+    for comp in dir.components() {
+        if !hit {
+            if let std::path::Component::Normal(name) = comp {
+                if name == std::ffi::OsStr::new(APP_SLUG) {
+                    out.push(slug);
+                    hit = true;
+                    continue;
+                }
+            }
+        }
+        out.push(comp.as_os_str());
+    }
+    hit.then_some(out)
+}
+
+/// 首启时把旧品牌目录里的配置与主密钥接管到新目录（复制，不删原件）。
+///
+/// 品牌改过三次，配置文件却一直留在上一代目录里；不接管就等于让用户重填
+/// API Key。`persistence.db_path` 同步改写到新目录，会话库见 `adopt_legacy_db`。
+fn adopt_legacy_config(target: &Path) {
+    if target.exists() {
+        return;
+    }
+    let Some(target_dir) = target.parent() else {
+        return;
+    };
+    for slug in LEGACY_SLUGS {
+        let Some(dir) = sibling_dir(target_dir, slug) else {
+            continue;
+        };
+        let legacy = dir.join("config.json");
+        if !legacy.is_file() {
+            continue;
+        }
+        if std::fs::create_dir_all(target_dir).is_err() {
+            return;
+        }
+        if std::fs::copy(&legacy, target).is_err() {
+            return;
+        }
+        let legacy_key = dir.join("master.key");
+        let new_key = target_dir.join("master.key");
+        if legacy_key.is_file() && !new_key.exists() && std::fs::copy(&legacy_key, &new_key).is_ok()
+        {
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = std::fs::set_permissions(&new_key, std::fs::Permissions::from_mode(0o600));
+            }
+        }
+        // 只替换路径前缀，其余字节原样保留：配置是用户手改过的文件，不重排。
+        if let Ok(raw) = std::fs::read_to_string(target) {
+            let from = dir.to_string_lossy().to_string();
+            if raw.contains(&from) {
+                let to = target_dir.to_string_lossy().to_string();
+                let _ = write_atomic(target, raw.replace(&from, &to).as_bytes());
+            }
+        }
+        return;
+    }
+}
+
+/// 首启时把旧品牌目录里的会话库接管到新目录（复制，不删原件）。
+///
+/// 会话库路径由配置指定，品牌改名后默认路径跟着变；旧库还在旧目录时直接
+/// 打开会得到一张空表，用户看到的就是「历史全部不见了」。
+pub fn adopt_legacy_db(path: &Path) {
+    if path.exists() {
+        return;
+    }
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else {
+        return;
+    };
+    for slug in LEGACY_SLUGS {
+        let Some(legacy_dir) = sibling_dir(dir, slug) else {
+            continue;
+        };
+        let legacy = legacy_dir.join(name);
+        if !legacy.is_file() {
+            continue;
+        }
+        if std::fs::create_dir_all(dir).is_err() {
+            return;
+        }
+        if std::fs::copy(&legacy, path).is_ok() {
+            // SQLite 的旁挂文件一起带上，避免复制到一半的 WAL 被丢。
+            for suffix in ["-wal", "-shm"] {
+                let legacy_side = legacy_dir.join(format!("{}{suffix}", name.to_string_lossy()));
+                if legacy_side.is_file() {
+                    let _ = std::fs::copy(
+                        &legacy_side,
+                        dir.join(format!("{}{suffix}", name.to_string_lossy())),
+                    );
+                }
+            }
+        }
+        return;
+    }
+}
+
+/// 默认配置路径；读取时顺带接管旧品牌目录的配置。
+pub fn config_path() -> PathBuf {
+    let path = config_dir().join("config.json");
+    adopt_legacy_config(&path);
+    path
 }
 
 pub fn master_key_path() -> PathBuf {
@@ -129,8 +248,10 @@ enum KeySource {
 
 /// 找到主密钥并记住它来自哪里。
 fn find_master_key() -> Option<(String, KeySource)> {
-    if let Some(key) = std::env::var(MASTER_ENV).ok().filter(|k| !k.is_empty()) {
-        return Some((key, KeySource::Env));
+    for name in [MASTER_ENV, LEGACY_MASTER_ENV] {
+        if let Some(key) = std::env::var(name).ok().filter(|k| !k.is_empty()) {
+            return Some((key, KeySource::Env));
+        }
     }
     if let Some(key) = keychain::load() {
         return Some((key, KeySource::Keychain));
@@ -220,7 +341,7 @@ fn has_stored_ciphertext(config: &Config) -> bool {
 /// 调用方必须确认旧密文可以作废（用户重新输入了 API Key），
 /// 否则已存的密文会永远解不开。
 pub fn rotate_master_key() -> String {
-    let key = format!("zantela-{v:016x}", v = rand_u64());
+    let key = format!("sololexis-{v:016x}", v = rand_u64());
     save_master_key(&key);
     key
 }
@@ -306,7 +427,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let file_name = path
         .file_name()
         .map(|name| name.to_string_lossy().to_string())
-        .unwrap_or_else(|| "zantela".to_string());
+        .unwrap_or_else(|| "sololexis".to_string());
     // 临时名带上进程号：桌面端与 CLI 可能同时保存配置，
     // 共用一个临时文件的话，其中一方会把对方写了一半的内容替换上去。
     let tmp = path.with_file_name(format!("{file_name}.{}.tmp", std::process::id()));
@@ -1417,7 +1538,7 @@ impl Default for Config {
             },
             asr: AsrConfig::default(),
             persistence: PersistenceConfig {
-                db_path: "~/Library/Application Support/zantela/coach.db".to_string(),
+                db_path: "~/Library/Application Support/sololexis/coach.db".to_string(),
                 history_limit: default_history_limit(),
             },
         }
@@ -1617,11 +1738,11 @@ mod tests {
     /// 把配置目录指到临时路径，并禁用系统钥匙串（测试不能碰真实凭据）。
     fn temp_config_dir(tag: &str) -> PathBuf {
         let dir =
-            std::env::temp_dir().join(format!("zantela-cfgtest-{}-{tag}", std::process::id()));
+            std::env::temp_dir().join(format!("sololexis-cfgtest-{}-{tag}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("建临时目录");
         std::env::set_var("XDG_CONFIG_HOME", &dir);
-        std::env::set_var("ZANTELA_NO_KEYCHAIN", "1");
+        std::env::set_var("SOLOLEXIS_NO_KEYCHAIN", "1");
         dir
     }
 
@@ -1643,7 +1764,7 @@ mod tests {
         );
 
         std::env::remove_var("XDG_CONFIG_HOME");
-        std::env::remove_var("ZANTELA_NO_KEYCHAIN");
+        std::env::remove_var("SOLOLEXIS_NO_KEYCHAIN");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1664,19 +1785,20 @@ mod tests {
         );
 
         std::env::remove_var("XDG_CONFIG_HOME");
-        std::env::remove_var("ZANTELA_NO_KEYCHAIN");
+        std::env::remove_var("SOLOLEXIS_NO_KEYCHAIN");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
     fn expand_tilde_uses_provided_home() {
         let got = expand_tilde_with_home(
-            "~/Library/Application Support/zantela/coach.db",
+            "~/Library/Application Support/sololexis/coach.db",
             Some("/home/u"),
         );
         assert_eq!(
             got,
-            PathBuf::from("/home/u/Library/Application Support/zantela/coach.db").to_string_lossy()
+            PathBuf::from("/home/u/Library/Application Support/sololexis/coach.db")
+                .to_string_lossy()
         );
     }
 
@@ -1692,14 +1814,14 @@ mod tests {
         let appdata = r"C:\Users\u\AppData\Roaming";
         let profile = r"C:\Users\u";
         let got = windows_config_dir(Some(appdata.into()), Some(profile.into())).unwrap();
-        assert_eq!(got, PathBuf::from(appdata).join("zantela"));
+        assert_eq!(got, PathBuf::from(appdata).join("sololexis"));
         let got = windows_config_dir(None, Some(profile.into())).unwrap();
         assert_eq!(
             got,
             PathBuf::from(profile)
                 .join("AppData")
                 .join("Roaming")
-                .join("zantela")
+                .join("sololexis")
         );
         assert!(windows_config_dir(None, None).is_none());
     }
@@ -1709,7 +1831,7 @@ mod tests {
     fn config_path_honors_xdg_override() {
         let _guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         let previous = std::env::var_os("XDG_CONFIG_HOME");
-        std::env::set_var("XDG_CONFIG_HOME", "/tmp/zantela-xdg-probe");
+        std::env::set_var("XDG_CONFIG_HOME", "/tmp/sololexis-xdg-probe");
         let got = config_path();
         match previous {
             Some(v) => std::env::set_var("XDG_CONFIG_HOME", v),
@@ -1717,7 +1839,7 @@ mod tests {
         }
         assert_eq!(
             got,
-            PathBuf::from("/tmp/zantela-xdg-probe/zantela/config.json")
+            PathBuf::from("/tmp/sololexis-xdg-probe/sololexis/config.json")
         );
     }
 
@@ -1753,7 +1875,7 @@ mod tests {
         use std::fs::File;
         use std::os::unix::fs::PermissionsExt;
         let pid = std::process::id();
-        let dir = std::env::temp_dir().join(format!("zantela-perm-{pid}"));
+        let dir = std::env::temp_dir().join(format!("sololexis-perm-{pid}"));
         let _ = std::fs::create_dir_all(&dir);
         let file = dir.join("secret.txt");
         File::create(&file).expect("建临时文件");
@@ -2322,5 +2444,78 @@ mod tests {
         value["app"].as_object_mut().unwrap().remove("role");
         let back: Config = serde_json::from_value(value).unwrap();
         assert_eq!(back.app.role, None);
+    }
+
+    fn scratch(tag: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("sololexis-adopt-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("建临时目录");
+        dir
+    }
+
+    #[test]
+    fn sibling_dir_only_swaps_the_app_segment() {
+        let dir = PathBuf::from("/home/u/.config/sololexis");
+        assert_eq!(
+            sibling_dir(&dir, "zantela"),
+            Some(PathBuf::from("/home/u/.config/zantela"))
+        );
+        assert_eq!(sibling_dir(&PathBuf::from("/tmp/a/b"), "zantela"), None);
+    }
+
+    #[test]
+    fn legacy_config_is_adopted_and_db_path_retargeted() {
+        let root = scratch("cfg");
+        let legacy = root.join("zantela");
+        std::fs::create_dir_all(&legacy).unwrap();
+        let raw = format!(
+            r#"{{"app":{{"name":"x"}},"persistence":{{"db_path":"{}/coach.db"}}}}"#,
+            legacy.display()
+        );
+        std::fs::write(legacy.join("config.json"), &raw).unwrap();
+        std::fs::write(legacy.join("master.key"), "k\n").unwrap();
+
+        let target = root.join("sololexis").join("config.json");
+        adopt_legacy_config(&target);
+
+        let got = std::fs::read_to_string(&target).unwrap();
+        assert!(got.contains("sololexis/coach.db"), "{got}");
+        assert!(!got.contains("zantela"), "{got}");
+        assert_eq!(
+            std::fs::read_to_string(root.join("sololexis").join("master.key")).unwrap(),
+            "k\n"
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(root.join("sololexis").join("master.key"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+
+        // 新配置已存在时不再覆盖：之后用户自己的改动优先。
+        std::fs::write(&target, "{}").unwrap();
+        adopt_legacy_config(&target);
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), "{}");
+    }
+
+    #[test]
+    fn legacy_db_is_copied_only_when_the_new_path_is_missing() {
+        let root = scratch("db");
+        std::fs::create_dir_all(root.join("opensay")).unwrap();
+        std::fs::create_dir_all(root.join("sololexis")).unwrap();
+        std::fs::write(root.join("opensay").join("coach.db"), b"sqlite").unwrap();
+
+        let target = root.join("sololexis").join("coach.db");
+        adopt_legacy_db(&target);
+        assert_eq!(std::fs::read(&target).unwrap(), b"sqlite");
+
+        std::fs::write(&target, b"new").unwrap();
+        adopt_legacy_db(&target);
+        assert_eq!(std::fs::read(&target).unwrap(), b"new");
     }
 }

@@ -105,11 +105,11 @@ if [ ! -f "$DMG" ]; then
   cp -R "$APP_DIR" "$STAGE/"
   ln -s /Applications "$STAGE/Applications"
   cat > "$STAGE/首次打开请右键.txt" <<'README'
-Zantela 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
+SoloLexis 没有做 Apple 公证，首次打开会被 Gatekeeper 拦截，这是正常的。
 
-安装：把这个窗口里的 Zantela.app 拖到右边的 Applications 文件夹。
-打开：在「应用程序」里按住 Control 点 Zantela → 打开 → 再点一次「打开」。
-      或者执行：xattr -cr /Applications/Zantela.app
+安装：把这个窗口里的 SoloLexis.app 拖到右边的 Applications 文件夹。
+打开：在「应用程序」里按住 Control 点 SoloLexis → 打开 → 再点一次「打开」。
+      或者执行：xattr -cr /Applications/SoloLexis.app
 README
   hdiutil create -volname "$PRODUCT" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
   rm -rf "$STAGE" "$DMG_DIR"/rw.*.dmg
@@ -117,7 +117,7 @@ fi
 
 [ -f "$DMG" ] || fail "没有产出 dmg"
 
-ARCHS="$(lipo -info "$APP_DIR/Contents/MacOS/zantela" 2>/dev/null || true)"
+ARCHS="$(lipo -info "$APP_DIR/Contents/MacOS/sololexis" 2>/dev/null || true)"
 case "$ARCHS" in
   *x86_64*arm64*|*arm64*x86_64*) ok "双架构：$ARCHS" ;;
   *) fail "不是 universal 包：$ARCHS" ;;

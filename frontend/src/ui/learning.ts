@@ -50,7 +50,7 @@ export function learningPanel(): HTMLElement {
   let queue: Promise<unknown> = Promise.resolve();
 
   const language = () => store.config?.app.language ?? 'en';
-  const notify = () => window.dispatchEvent(new Event('zantela-learning-change'));
+  const notify = () => window.dispatchEvent(new Event('sololexis-learning-change'));
   const status = el('p', 'entry-note');
   status.setAttribute('role', 'status');
 
@@ -121,7 +121,7 @@ export function learningPanel(): HTMLElement {
           status.textContent = t('learning.panel.noRaw');
           return;
         }
-        download(`zantela-learning-recovery.json`, JSON.stringify(raw, null, 2));
+        download(`sololexis-learning-recovery.json`, JSON.stringify(raw, null, 2));
       }),
     );
     host.append(
@@ -516,7 +516,7 @@ export function learningPanel(): HTMLElement {
     host.append(
       button(t('learning.panel.export'), async () => {
         const units = await loadLearningUnits({ fresh: true });
-        download('zantela-learning.json', JSON.stringify({ version: 1, units }, null, 2));
+        download('sololexis-learning.json', JSON.stringify({ version: 1, units }, null, 2));
       }),
     );
     host.append(

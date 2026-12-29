@@ -87,7 +87,7 @@ Requires Rust stable and Node.js 20+; macOS needs Xcode Command Line Tools, Linu
 ./scripts/build-desktop.sh --no-bundle # compile only
 ```
 
-Settings live in `~/.config/zantela/config.json` and take effect on next launch. See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full development and test workflow.
+Settings live in `~/.config/sololexis/config.json` and take effect on next launch. The bundle id is `app.sololexis.desktop`; if you installed a build from before this rename, swap the app once and delete the old copy from `/Applications` — config, master key, session database and browser preferences are adopted automatically on first launch, reading the previous directories (`~/.config/zantela`, then `~/.config/opensay`, oldest last). See [DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full development and test workflow.
 
 ---
 
@@ -153,9 +153,9 @@ flowchart TB
     UI["Desktop app<br/>Tauri v2 + TypeScript"] --> CMD["Tauri commands<br/>thin forwarding layer"]
     CMD --> SVC
     SVC --> ACT["CoachActor<br/>mpsc serial · sole state owner"]
-    ACT --> CORE["zantela-core<br/>state machine / scoring / config contract"]
-    SVC --> MODEL["zantela-model<br/>OpenAI-compatible + SSE + retry"]
-    SVC --> STORE["zantela-store<br/>SQLite persistence"]
+    ACT --> CORE["sololexis-core<br/>state machine / scoring / config contract"]
+    SVC --> MODEL["sololexis-model<br/>OpenAI-compatible + SSE + retry"]
+    SVC --> STORE["sololexis-store<br/>SQLite persistence"]
 ```
 
 **One implementation of the rules.** Rust core is the only implementation; Tauri only forwards, and the frontend mirror exists only for types and timing. Any rule change must land in `core/`.
@@ -237,7 +237,7 @@ To release, bump the version in `src-tauri/tauri.conf.json` and push a `v*` tag;
 ## Known limits
 
 - Installers are unsigned; configure macOS signing / notarization and Windows code signing before broad distribution.
-- Secrets are stream-obfuscated with a master key (no integrity protection). The master key now lives in the OS keychain by default, falling back to a `0600` file when unavailable; set `ZANTELA_NO_KEYCHAIN=1` to force file-only mode. On macOS/Windows the key is briefly visible in the process list during writes — use a locked screen in shared environments.
+- Secrets are stream-obfuscated with a master key (no integrity protection). The master key now lives in the OS keychain by default, falling back to a `0600` file when unavailable; set `SOLOLEXIS_NO_KEYCHAIN=1` to force file-only mode. On macOS/Windows the key is briefly visible in the process list during writes — use a locked screen in shared environments.
 - Browser speech recognition depends on the WebView's SpeechRecognition support; use `http` ASR when unavailable.
 - Model calls need a working OpenAI-compatible endpoint; integration tests use local fake servers and do not require internet access.
 - Japanese, German and Spanish have **no gold-set measurement yet**: their scores are indicative, and the role personas / coach copy are model-drafted and still need human review (tone, honorifics, register).

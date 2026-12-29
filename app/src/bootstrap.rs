@@ -1,8 +1,8 @@
 //! 两个前端壳共用的启动装配：配置加载、仓储打开、服务构造。
 
-use zantela_core::{expand_tilde, Config};
-use zantela_model::OpenAiClient;
-use zantela_store::SqliteRepo;
+use sololexis_core::{expand_tilde, Config};
+use sololexis_model::OpenAiClient;
+use sololexis_store::SqliteRepo;
 
 use crate::{CoachHandle, CoachService};
 
@@ -16,8 +16,8 @@ pub struct App {
 
 impl App {
     /// 从配置文件启动。路径不存在时回退到默认配置。
-    pub fn load(path: impl AsRef<std::path::Path>) -> Result<Self, zantela_core::CoachError> {
-        let config = Config::load(path).map_err(zantela_core::CoachError::from)?;
+    pub fn load(path: impl AsRef<std::path::Path>) -> Result<Self, sololexis_core::CoachError> {
+        let config = Config::load(path).map_err(sololexis_core::CoachError::from)?;
         Ok(Self::from_config(config))
     }
 
@@ -36,6 +36,8 @@ impl App {
 /// 打开数据库；失败时回退到内存库，同时返回必须展示给用户的警告。
 pub fn open_repo(config: &Config) -> (SqliteRepo, Option<String>) {
     let path = expand_tilde(&config.persistence.db_path);
+    // 品牌改名前留下的会话库还在旧目录里时先接管，否则打开会得到一张空表。
+    sololexis_core::adopt_legacy_db(std::path::Path::new(&path));
     if let Some(parent) = std::path::Path::new(&path).parent() {
         let _ = std::fs::create_dir_all(parent);
     }

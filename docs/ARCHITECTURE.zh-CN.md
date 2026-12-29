@@ -9,7 +9,7 @@
 
 ## 0. 摘要
 
-当前代码是**六边形 + Actor**：UI → `zantela-app`（`CoachService` + `CoachActor`）→ `zantela-core`，`model` 与 `store` 作为适配器挂在 app 外侧。核心逻辑零 GUI 依赖，`core` 的 73 个测试可秒级验证。
+当前代码是**六边形 + Actor**：UI → `sololexis-app`（`CoachService` + `CoachActor`）→ `sololexis-core`，`model` 与 `store` 作为适配器挂在 app 外侧。核心逻辑零 GUI 依赖，`core` 的 73 个测试可秒级验证。
 
 Phase 0–3 已全部落地：模型客户端、SQLite 持久化、Actor 串行、统一错误域、评测 CLI、TTS / ASR 与局域网只读同步。下面保留原迁移计划作为设计依据；与实现不一致处，以代码为准。
 
@@ -24,10 +24,10 @@ Phase 0–3 已全部落地：模型客户端、SQLite 持久化、Actor 串行�
         │ invoke
 src-tauri/commands.rs（薄壳）
         │
-zantela-app：CoachService + CoachActor（mpsc 串行）
-        ├── zantela-model：OpenAI 兼容 + SSE + 重试
-        ├── zantela-store：SQLite
-        └── zantela-core：配置 / 打分 / 状态机 / 端口
+sololexis-app：CoachService + CoachActor（mpsc 串行）
+        ├── sololexis-model：OpenAI 兼容 + SSE + 重试
+        ├── sololexis-store：SQLite
+        └── sololexis-core：配置 / 打分 / 状态机 / 端口
 ```
 
 ### 1.2 模块职责
@@ -51,7 +51,7 @@ zantela-app：CoachService + CoachActor（mpsc 串行）
 
 ### ADR-1：Rust 单一实现，前端只做镜像
 
-**决策**：业务规则只在 `zantela-core` 实现；前端 TS 是类型与展示镜像。
+**决策**：业务规则只在 `sololexis-core` 实现；前端 TS 是类型与展示镜像。
 
 **理由**：避免"前端一套 if、后端一套 if"的漂移。核心逻辑可脱离 UI 测试。
 
@@ -125,13 +125,13 @@ zantela-app：CoachService + CoachActor（mpsc 串行）
 │   命令 → CoachCommand → mpsc                 │
 └───────────────┬─────────────────────────────┘
 ┌───────────────▼─────────────────────────────┐
-│ zantela-app（用例编排 + 端口 trait）          │
+│ sololexis-app（用例编排 + 端口 trait）          │
 │ CoachActor：独占状态，串行处理命令            │
 │ ports: SessionRepo · ModelClient · TtsPort   │
 └───────┬───────────────────────┬─────────────┘
         │                       │
 ┌───────▼────────┐   ┌──────────▼────────────┐
-│ zantela-core   │   │ zantela-infra（适配器） │
+│ sololexis-core   │   │ sololexis-infra（适配器） │
 │ 纯领域：        │   │ SQLite · reqwest+SSE   │
 │ config/scoring │   │ Keychain · TTS         │
 │ state          │   └───────────────────────┘
@@ -142,10 +142,10 @@ zantela-app：CoachService + CoachActor（mpsc 串行）
 
 | 模块 | 职责 | 状态 |
 |---|---|---|
-| `zantela-model` | OpenAI 兼容客户端：打分非流式 / 对话流式 SSE / 三方 TTS | ✅ 已建 |
-| `zantela-store` | SQLite 仓储，实现 `SessionRepo` | ✅ 已建 |
-| `zantela-app` | 用例编排 + Actor（串行状态、命令通道） | ✅ 已建 |
-| `zantela-eval` | CLI：金标集回归，脱离 UI 运行 | ✅ 已建 |
+| `sololexis-model` | OpenAI 兼容客户端：打分非流式 / 对话流式 SSE / 三方 TTS | ✅ 已建 |
+| `sololexis-store` | SQLite 仓储，实现 `SessionRepo` | ✅ 已建 |
+| `sololexis-app` | 用例编排 + Actor（串行状态、命令通道） | ✅ 已建 |
+| `sololexis-eval` | CLI：金标集回归，脱离 UI 运行 | ✅ 已建 |
 
 ### 4.3 端口（trait 草案）
 
@@ -307,7 +307,7 @@ pub enum CoachError {
 对外通过 `ErrorPayload { code, message, retryable }` 序列化，前端按 `code` 分支、
 按 `retryable` 决定是否给「重试」。
 
-重试策略（已实现于 `zantela-model::score_with_retry`）：
+重试策略（已实现于 `sololexis-model::score_with_retry`）：
 
 - 网络 / 超时 / 5xx / 429 / 打分格式：指数退避（150ms → 300ms → 600ms），默认 3 次；
 - 401 / 4xx / 响应缺字段：立即失败，重试无意义。
@@ -318,7 +318,7 @@ SSE 必须在 **Rust 侧**消费，再通过 Tauri event 推给前端。不要�
 
 ### 7.4 供应商预设
 
-模型不一定在本地。`zantela-core::providers` 维护一个供应商注册表，
+模型不一定在本地。`sololexis-core::providers` 维护一个供应商注册表，
 把「确定」的信息（默认端点、鉴权要求、流式能力）固化下来，**显式配置永远优先**：
 
 ```rust
@@ -343,8 +343,8 @@ SSE 必须在 **Rust 侧**消费，再通过 Tauri event 推给前端。不要�
 
 | 引擎 | 合成位置 | 说明 |
 |---|---|---|
-| `browser` | 前端 WebView | 零成本；Rust 只校验参数并推 `zantela://tts` 事件，由 `SpeechSynthesis` 执行 |
-| `openai` / `azure` | Rust 侧 | 调 `/audio/speech`，结果以 `zantela://tts-audio`（base64）推给前端 |
+| `browser` | 前端 WebView | 零成本；Rust 只校验参数并推 `sololexis://tts` 事件，由 `SpeechSynthesis` 执行 |
+| `openai` / `azure` | Rust 侧 | 调 `/audio/speech`，结果以 `sololexis://tts-audio`（base64）推给前端 |
 | `edge` | 待实现 | 需要 WebSocket 客户端（tungstenite），当前返回明确错误而非半截实现 |
 
 要点：
@@ -377,7 +377,7 @@ SSE 必须在 **Rust 侧**消费，再通过 Tauri event 推给前端。不要�
 | 2 | `SessionRepo` + SQLite，状态机从 DB 恢复 | 重启后状态不丢 | ✅ 已落地（`store/` crate，21 测试） |
 | 3 | Mutex → Actor | 长 IO 期间其他命令不阻塞 | ✅ 已落地（`app/` crate，22 测试） |
 | 4 | 统一 `CoachError` + 重试 + tracing | 错误可分类、可观测 | ✅ 已落地（`ErrorPayload` 线格式 + 退避重试 + tracing） |
-| 5 | `zantela-eval` CLI | 金标集一键回归 | ✅ 已落地（`eval/` crate，9 测试） |
+| 5 | `sololexis-eval` CLI | 金标集一键回归 | ✅ 已落地（`eval/` crate，9 测试） |
 
 **顺序不可颠倒**：没有 1，UI 是空壳；没有 2，状态是幻觉；先做 1、2，3 的改动才最小。
 

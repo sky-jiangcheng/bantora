@@ -1,11 +1,11 @@
 //! Actor 的集成测试：消息串行、落库、恢复。
 
-use zantela_app::{CoachHandle, PersistMeta};
-use zantela_core::{
+use sololexis_app::{CoachHandle, PersistMeta};
+use sololexis_core::{
     DimensionScore, Language, PracticeAction, PracticeState, ScoreReport, SessionFilter,
     SessionMode, SessionSort, Thresholds, UiLanguage, Verdict,
 };
-use zantela_store::SqliteRepo;
+use sololexis_store::SqliteRepo;
 
 fn handle() -> CoachHandle {
     let repo = SqliteRepo::open(":memory:").expect("内存库");
@@ -42,8 +42,10 @@ fn meta() -> PersistMeta {
 #[tokio::test]
 async fn progress_overview_aggregates_recent_sessions() {
     let coach = handle();
-    let service =
-        zantela_app::CoachService::new(zantela_model::OpenAiClient::new().unwrap(), coach.clone());
+    let service = sololexis_app::CoachService::new(
+        sololexis_model::OpenAiClient::new().unwrap(),
+        coach.clone(),
+    );
 
     for (topic, total) in [("First topic", 60u8), ("Second topic", 90u8)] {
         coach
@@ -921,8 +923,10 @@ async fn article_scores_get_their_own_attempt_counter() {
 #[tokio::test]
 async fn progress_overview_keeps_articles_on_their_own_track() {
     let coach = handle();
-    let service =
-        zantela_app::CoachService::new(zantela_model::OpenAiClient::new().unwrap(), coach.clone());
+    let service = sololexis_app::CoachService::new(
+        sololexis_model::OpenAiClient::new().unwrap(),
+        coach.clone(),
+    );
 
     let writing = coach
         .start_session(

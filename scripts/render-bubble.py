@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 Zantela「茶话泡 Bubble Bars」品牌标识全套资产（v7）。
+"""生成 SoloLexis「茶话泡 Bubble Bars」品牌标识全套资产（v7）。
 
 概念：**一个正在说话的对话气泡，里面是三条正在打字的 Ease Bars。**
 

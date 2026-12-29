@@ -1,11 +1,11 @@
 //! SQLite 仓储的集成测试：覆盖落库、恢复、错题本。
 
-use zantela_core::{
+use sololexis_core::{
     DimensionScore, Language, PracticeMachine, PracticeState, ScoreRecord, ScoreReport,
     SessionFilter, SessionMode, SessionRepo, SessionSort, Thresholds, TurnRecord, UiLanguage,
     Verdict,
 };
-use zantela_store::SqliteRepo;
+use sololexis_store::SqliteRepo;
 
 fn repo() -> SqliteRepo {
     SqliteRepo::open(":memory:").expect("内存库应能打开")
@@ -13,8 +13,10 @@ fn repo() -> SqliteRepo {
 
 #[test]
 fn legacy_database_gets_language_defaults() {
-    let path =
-        std::env::temp_dir().join(format!("zantela-lang-migration-{}.db", std::process::id()));
+    let path = std::env::temp_dir().join(format!(
+        "sololexis-lang-migration-{}.db",
+        std::process::id()
+    ));
     let _ = std::fs::remove_file(&path);
     {
         let conn = rusqlite::Connection::open(&path).unwrap();
@@ -138,7 +140,7 @@ fn save_turn_state_rejects_unknown_turn() {
     let err = r
         .save_turn_state("trn_missing", PracticeState::Idle, 0)
         .unwrap_err();
-    assert!(matches!(err, zantela_core::RepoError::NotFound(_)));
+    assert!(matches!(err, sololexis_core::RepoError::NotFound(_)));
 }
 
 #[test]
@@ -493,7 +495,7 @@ fn rename_session_updates_topic() {
     assert_eq!(hits[0].id, s.id);
 
     let err = r.rename_session("ses_missing", "x").unwrap_err();
-    assert!(matches!(err, zantela_core::RepoError::NotFound(_)));
+    assert!(matches!(err, sololexis_core::RepoError::NotFound(_)));
 }
 
 #[test]
@@ -524,7 +526,7 @@ fn delete_session_cascades_and_keeps_other_sessions() {
 
     let d = r.create_turn(&doomed.id, 1, "p", 101).unwrap();
     r.append_score(&make_score(&d.id, 1, 60, 102)).unwrap();
-    r.append_message(&zantela_core::MessageRecord {
+    r.append_message(&sololexis_core::MessageRecord {
         id: "msg_doomed".to_string(),
         turn_id: d.id.clone(),
         role: "user".to_string(),
@@ -549,7 +551,7 @@ fn delete_session_cascades_and_keeps_other_sessions() {
     assert_eq!(r.list_scores(&kept.id).unwrap().len(), 1);
 
     let err = r.delete_session(&doomed.id).unwrap_err();
-    assert!(matches!(err, zantela_core::RepoError::NotFound(_)));
+    assert!(matches!(err, sololexis_core::RepoError::NotFound(_)));
 }
 
 #[test]
@@ -644,7 +646,7 @@ fn set_session_pinned_toggles_and_persists() {
     assert!(!unpinned.pinned);
 
     let err = r.set_session_pinned("ses_missing", true).unwrap_err();
-    assert!(matches!(err, zantela_core::RepoError::NotFound(_)));
+    assert!(matches!(err, sololexis_core::RepoError::NotFound(_)));
 }
 
 #[test]
@@ -764,7 +766,7 @@ fn legacy_database_gets_pinned_column_on_open() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("zantela-legacy-{nanos}.db"));
+    let path = std::env::temp_dir().join(format!("sololexis-legacy-{nanos}.db"));
     let path_str = path.to_string_lossy().to_string();
     let _ = std::fs::remove_file(&path);
 
@@ -854,7 +856,7 @@ fn pinned_state_survives_reopen() {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("zantela-pin-{nanos}.db"));
+    let path = std::env::temp_dir().join(format!("sololexis-pin-{nanos}.db"));
     let path_str = path.to_string_lossy().to_string();
     let _ = std::fs::remove_file(&path);
 
@@ -1148,8 +1150,8 @@ fn upgrade_survives_a_round_trip() {
 
 // ----- 连续学习单元：版本控制与整包替换 -----
 
-fn learning_unit(id: &str, stage: &str, updated: i64) -> zantela_core::LearningUnitInput {
-    zantela_core::LearningUnitInput {
+fn learning_unit(id: &str, stage: &str, updated: i64) -> sololexis_core::LearningUnitInput {
+    sololexis_core::LearningUnitInput {
         id: id.to_string(),
         language: "en".to_string(),
         stage: stage.to_string(),
@@ -1189,7 +1191,7 @@ fn learning_unit_version_must_match_to_overwrite() {
     // 旧视图拿着 version=1 再来写：必须冲突，不能把 feedback 覆盖回 attempt。
     let stale = learning_unit("u1", "attempt", 30);
     let err = r.upsert_learning_unit(&stale, Some(1)).expect_err("应冲突");
-    assert!(matches!(err, zantela_core::RepoError::Conflict(_)));
+    assert!(matches!(err, sololexis_core::RepoError::Conflict(_)));
     let listed = r.list_learning_units(None).expect("列表");
     assert_eq!(listed[0].stage, "feedback");
     assert_eq!(listed[0].version, 2);
@@ -1203,7 +1205,7 @@ fn learning_unit_insert_refuses_existing_id() {
     let err = r
         .upsert_learning_unit(&unit, None)
         .expect_err("重复新建应拒绝");
-    assert!(matches!(err, zantela_core::RepoError::Conflict(_)));
+    assert!(matches!(err, sololexis_core::RepoError::Conflict(_)));
 }
 
 #[test]
@@ -1211,7 +1213,7 @@ fn learning_unit_unknown_stage_is_rejected_before_write() {
     let mut r = repo();
     let unit = learning_unit("u1", "mastered", 10);
     let err = r.upsert_learning_unit(&unit, None).expect_err("阶段非法");
-    assert!(matches!(err, zantela_core::RepoError::Invalid(_)));
+    assert!(matches!(err, sololexis_core::RepoError::Invalid(_)));
     assert!(r.list_learning_units(None).expect("列表").is_empty());
 }
 
@@ -1240,7 +1242,7 @@ fn replacing_learning_units_is_all_or_nothing() {
             learning_unit("c", "attempt", 201),
         ])
         .expect_err("重复 id 应失败");
-    assert!(matches!(err, zantela_core::RepoError::Backend(_)));
+    assert!(matches!(err, sololexis_core::RepoError::Backend(_)));
     let listed = r.list_learning_units(None).expect("列表");
     assert_eq!(listed.len(), 2);
     assert!(listed.iter().all(|u| u.id != "c"));

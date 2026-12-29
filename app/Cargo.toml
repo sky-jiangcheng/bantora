@@ -1,13 +1,13 @@
 [package]
-name = "zantela-app"
+name = "sololexis-app"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
 description = "用例编排与 Actor"
 
 [dependencies]
-zantela-core = { path = "../core" }
-zantela-model = { path = "../model" }
-zantela-store = { path = "../store" }
+sololexis-core = { path = "../core" }
+sololexis-model = { path = "../model" }
+sololexis-store = { path = "../store" }
 tokio = { version = "1", features = ["sync", "rt", "rt-multi-thread", "macros"] }
 tracing = "0.1"

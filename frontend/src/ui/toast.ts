@@ -9,7 +9,7 @@
  */
 import { el } from '../lib/dom';
 
-const TOAST_ID = 'zantela-toast';
+const TOAST_ID = 'sololexis-toast';
 const TOAST_MS = 2400;
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null;

@@ -164,7 +164,7 @@ export function renderTimeline(): void {
     globalLink.type = 'button';
     globalLink.append(el('span', undefined, t('timeline.viewGlobal')));
     globalLink.addEventListener('click', () => {
-      document.dispatchEvent(new CustomEvent('zantela:growth-progress'));
+      document.dispatchEvent(new CustomEvent('sololexis:growth-progress'));
     });
     chartHead.append(globalLink);
     chartWrap.append(chartHead);

@@ -1,5 +1,5 @@
 /**
- * Rasterize the Zantela app icon into the Tauri icon assets.
+ * Rasterize the SoloLexis app icon into the Tauri icon assets.
  *
  * Usage:
  *   PYTHON=/path/to/python3 node scripts/render-brand.mjs            # write PNG/ICO into src-tauri/icons

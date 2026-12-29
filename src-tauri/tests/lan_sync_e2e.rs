@@ -3,8 +3,8 @@
 //! 覆盖设置页依赖的完整流程：健康检查、配对码校验、只读快照、密钥剥离、
 //! 运行期配置热更新，以及重复启动/停止的行为。
 
-use zantela_core::{Config, Secret};
-use zantela_lib::lan_server::LanServer;
+use sololexis_core::{Config, Secret};
+use sololexis_lib::lan_server::LanServer;
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
@@ -113,14 +113,14 @@ fn snapshot_rejects_missing_or_wrong_pairing_code() {
 #[test]
 fn snapshot_returns_config_without_any_secret() {
     let mut config = Config::default();
-    config.app.name = "Zantela-E2E".to_string();
+    config.app.name = "SoloLexis-E2E".to_string();
     config.model.api_key = Some(Secret::from_ciphertext("model-cipher"));
     config.asr.api_key = Some(Secret::from_ciphertext("asr-cipher"));
 
     let harness = Harness::new(config);
     let response = harness.snapshot();
     assert_eq!(response.status, 200);
-    assert!(response.body.contains("Zantela-E2E"), "应返回只读配置");
+    assert!(response.body.contains("SoloLexis-E2E"), "应返回只读配置");
     assert!(!response.body.contains("model-cipher"), "模型密钥必须剥离");
     assert!(!response.body.contains("asr-cipher"), "识别密钥必须剥离");
     assert!(

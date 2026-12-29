@@ -233,7 +233,7 @@ async function warnIfModelUnreachable(): Promise<void> {
 
 function bindShellEvents(): void {
   // 保存设置后端点可能变化：重新探测并替换旧横幅，避免拿旧 URL 误导用户。
-  window.addEventListener('zantela:settings-saved', () => void warnIfModelUnreachable());
+  window.addEventListener('sololexis:settings-saved', () => void warnIfModelUnreachable());
   byId('btn-collapse').addEventListener('click', () => setCollapsed(!store.collapsed));
   byId('btn-dict').addEventListener('click', () => toggleDictionary());
   // 顶栏模型芯片是运行状态的一部分：点一下直达设置的「模型连接」，不用自己找路。
@@ -278,7 +278,7 @@ function bindShellEvents(): void {
     store.autoSpeak = !store.autoSpeak;
     byId('btn-speak').classList.toggle('on', store.autoSpeak);
     byId('btn-speak').setAttribute('aria-pressed', String(store.autoSpeak));
-    localStorage.setItem('zantela.autoSpeak', store.autoSpeak ? '1' : '0');
+    localStorage.setItem('sololexis.autoSpeak', store.autoSpeak ? '1' : '0');
   });
 }
 
@@ -318,7 +318,7 @@ function bindViewEvents(): void {
   // 一级导航：练习 / 复盘 / 成长 / 设置。
   // 导航本身由 ui/nav.ts 的 rail 组件绘制，它只发一个「切到哪一级」的意图，
   // 真正切视图的判断放在这里（设置页有未保存改动的守卫）。
-  document.addEventListener('zantela:view', (event) => {
+  document.addEventListener('sololexis:view', (event) => {
     const next = (event as CustomEvent<string>).detail as View;
     if (next === 'settings') {
       openSettings();
@@ -330,7 +330,7 @@ function bindViewEvents(): void {
   });
   // 侧栏身份菜单「我的档案」：直接落到设置里的记忆卡（练习分区）。
   // 设置页内部处理分区切换与滚动，这里只负责进入设置视图。
-  document.addEventListener('zantela:archive', () => {
+  document.addEventListener('sololexis:archive', () => {
     openMemoryArchive();
   });
   for (const mode of MODES) {
@@ -434,7 +434,7 @@ async function boot(): Promise<void> {
   setSideWidth(loadSideWidth(), false);
   bindSideResize();
   store.sortMode = loadSortMode();
-  const storedSide = localStorage.getItem('zantela.sidebarCollapsed');
+  const storedSide = localStorage.getItem('sololexis.sidebarCollapsed');
   // 首次启动且窗口窄：先自动折叠，但**不写回偏好**——
   // 否则「在窄窗口开一次」会把侧栏永久藏起来，之后换宽窗口也回不来。
   setCollapsed(
@@ -442,7 +442,7 @@ async function boot(): Promise<void> {
     false,
   );
   bindAutoCollapse();
-  store.autoSpeak = localStorage.getItem('zantela.autoSpeak') === '1';
+  store.autoSpeak = localStorage.getItem('sololexis.autoSpeak') === '1';
   byId('btn-speak').classList.toggle('on', store.autoSpeak);
   byId('btn-speak').setAttribute('aria-pressed', String(store.autoSpeak));
   applyMode('coach');
@@ -453,7 +453,7 @@ async function boot(): Promise<void> {
 
   bindEvents();
   // 设置页切换界面语言时由设置模块派发事件，这里统一处理重绘。
-  document.addEventListener('zantela:ui-lang', (e) => {
+  document.addEventListener('sololexis:ui-lang', (e) => {
     const lang = (e as CustomEvent<string>).detail as Lang;
     switchLang(lang);
     // 界面语言也是「小译 / 点评 / 复盘」的说话语言：同步落盘，CLI 与提示词立刻跟上。
@@ -464,14 +464,14 @@ async function boot(): Promise<void> {
     }
   });
   // 换陪练对象：重绘欢迎页与顶栏，让新角色立刻可见。
-  document.addEventListener('zantela:role-change', () => {
+  document.addEventListener('sololexis:role-change', () => {
     renderHeader();
     refreshRoleSwitch();
     if (document.querySelector('.welcome')) showWelcome();
   });
   // P2-1：切换角色时给出「为什么推荐这个人」的理由（用途 + 语气）。
   // 在设置页切换时理由要就地可见——写进练习视图的 #messages 用户根本看不到。
-  document.addEventListener('zantela:role-reason', (e) => {
+  document.addEventListener('sololexis:role-reason', (e) => {
     const reason = (e as CustomEvent<string>).detail;
     if (!reason) return;
     // 理由就地展示，绝不往对话流插 system()——system() 会销毁欢迎页。
@@ -484,7 +484,7 @@ async function boot(): Promise<void> {
         note.classList.add('role-reason-note');
       }
     } else if (document.querySelector('.welcome')) {
-      // 欢迎页已由 zantela:role-change 重建，新角色的用途/语气已就地显示，
+      // 欢迎页已由 sololexis:role-change 重建，新角色的用途/语气已就地显示，
       // 这里不重复写、更不能用 system()（会销毁欢迎页）。留空即是正确处理。
     } else {
       system(reason);
@@ -492,7 +492,7 @@ async function boot(): Promise<void> {
   });
   // 评估卡的「按这个练」：切到写作模式，按推荐话题开一篇新文章。
   // 模式切换牵涉会话恢复、批改栏、输入区，只在这里做一份，评估卡只管发意图。
-  document.addEventListener('zantela:practice-writing', (event) => {
+  document.addEventListener('sololexis:practice-writing', (event) => {
     const topic = (event as CustomEvent<{ topic?: string }>).detail?.topic?.trim();
     if (!topic) return;
     void (async () => {
@@ -503,7 +503,7 @@ async function boot(): Promise<void> {
   });
   // 复盘页的「看全局」：切到成长视图并落在练习趋势。
   // 复盘讲的是这一段会话，成长讲的是全部——两者各说各的，但要能一键互通。
-  document.addEventListener('zantela:growth-progress', () => {
+  document.addEventListener('sololexis:growth-progress', () => {
     switchView('growth');
     switchGrowthTab('progress');
   });

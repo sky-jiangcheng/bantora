@@ -13,7 +13,7 @@ export interface TtsRequest {
 }
 
 /** Rust 侧推送的 TTS 事件。 */
-export const TTS_EVENT = 'zantela://tts';
+export const TTS_EVENT = 'sololexis://tts';
 
 /** Rust 侧推送的 TTS 音频事件（base64）。 */
-export const TTS_AUDIO_EVENT = 'zantela://tts-audio';
+export const TTS_AUDIO_EVENT = 'sololexis://tts-audio';

@@ -4,11 +4,11 @@
 //! 其余后端是纯函数式实现，测试无需异步。
 
 use crate::dataset::GoldCase;
-use zantela_core::{
+use sololexis_core::{
     parse_report, score_system_prompt, score_user_message, CoachError, Config, DimensionScore,
     Language, ModelEndpoint, Persona, Rubric, ScoreReport, Thresholds, UiLanguage, Verdict,
 };
-use zantela_model::{score_with_retry, OpenAiClient, RetryPolicy};
+use sololexis_model::{score_with_retry, OpenAiClient, RetryPolicy};
 use std::cell::RefCell;
 use std::collections::HashMap;
 
