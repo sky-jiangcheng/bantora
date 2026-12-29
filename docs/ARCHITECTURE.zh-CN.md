@@ -1,4 +1,4 @@
-# 架构设计 · Zantela
+# 架构设计 · SoloLexis
 
 > **简体中文** · [English](ARCHITECTURE.md)
 

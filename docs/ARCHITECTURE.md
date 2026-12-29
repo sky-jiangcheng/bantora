@@ -1,4 +1,4 @@
-# Architecture · Zantela
+# Architecture · SoloLexis
 
 > **English** · [简体中文](ARCHITECTURE.zh-CN.md)
 
