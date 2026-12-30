@@ -230,6 +230,26 @@ pub struct BackfillMemoriesReport {
     pub remaining: usize,
 }
 
+/// 记忆压缩（整理档案）的结果。
+///
+/// 压缩做三件事：去掉重复条目、把超量的旧记忆合并成更少的条目、
+/// 保证 AI 记忆条数不超过上限。用户手写的记忆不参与合并。
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct MemoryCompactionReport {
+    /// 压缩前的 AI 记忆条数。
+    pub before: usize,
+    /// 压缩后的 AI 记忆条数。
+    pub after: usize,
+    /// 被删掉的条数（重复条目 + 被合并掉的旧条目）。
+    pub removed: usize,
+    /// 合并后新写入的条数。
+    pub added: usize,
+    /// 是否真的做了压缩：没超限、也没重复时为假。
+    pub compacted: bool,
+    /// 本次生效的 AI 记忆条数上限。
+    pub limit: usize,
+}
+
 /// 一条对话消息。
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MessageRecord {
@@ -585,6 +605,33 @@ pub trait SessionRepo {
 
     /// 删除会话及其全部轮次、消息与打分；不存在返回 [`RepoError::NotFound`]。
     fn delete_session(&mut self, session_id: &str) -> Result<(), RepoError>;
+
+    /// 批量删除会话（按 id）：返回真正删掉的条数。
+    ///
+    /// 单事务：要么全删要么一条不动——删一半的会话列表比删不动更让人困惑。
+    /// 不存在的 id 直接跳过，不算失败。
+    fn delete_sessions(&mut self, _ids: &[Id]) -> Result<usize, RepoError> {
+        Err(RepoError::Backend("批量删除会话未实现".into()))
+    }
+
+    /// 一键清理会话：删掉开始时间早于 `before` 的会话；`before` 为 `None` 表示全部。
+    ///
+    /// `keep_pinned` 为真时置顶的会话一律保留——用户显式标记过的东西
+    /// 不该被自动清走。返回删掉的条数。
+    fn clear_sessions(
+        &mut self,
+        _before: Option<i64>,
+        _keep_pinned: bool,
+    ) -> Result<usize, RepoError> {
+        Err(RepoError::Backend("一键清理会话未实现".into()))
+    }
+
+    /// 批量删除记忆（按 id）：返回真正删掉的条数。
+    ///
+    /// 记忆压缩用它替换旧条目：先删掉被合并掉的，再写进合并后的新条目。
+    fn delete_memories(&mut self, _ids: &[Id]) -> Result<usize, RepoError> {
+        Err(RepoError::Backend("批量删除记忆未实现".into()))
+    }
 
     // ----- 连续学习（本机学习单元） -----
     //

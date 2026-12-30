@@ -8,12 +8,14 @@ use sololexis_core::{
     boost_paired_system_prompt, boost_paired_user_message, chat_system_prompt,
     coach_feedback_fallback, coach_feedback_prompt, coach_turn_system_prompt,
     coach_turn_user_message, define_word_prompt, define_word_user_message, deviates_from_target,
-    hint_system_prompt, hint_user_message, language_retry_hint, learning_criteria_system_prompt,
-    learning_criteria_user_message, level_assessment_prompt, level_assessment_user_message,
-    memory_block, memory_extract_system_prompt, memory_extract_user_message, parse_boost_reply,
-    parse_coach_turn, parse_criteria_reply, parse_level_assessment, parse_memory_drafts,
-    parse_report, parse_session_review, parse_suggested_topics, parse_translate_reply,
-    parse_word_entry, passage_translation_prompt, passage_translation_user_message,
+    hint_system_prompt, hint_user_message, is_useful_memory, is_worth_extracting,
+    language_retry_hint, learning_criteria_system_prompt, learning_criteria_user_message,
+    level_assessment_prompt, level_assessment_user_message, memory_block,
+    memory_compact_system_prompt, memory_compact_user_message, memory_extract_system_prompt,
+    memory_extract_user_message, parse_boost_reply, parse_coach_turn, parse_criteria_reply,
+    parse_level_assessment, parse_memory_compaction, parse_memory_drafts, parse_report,
+    parse_session_review, parse_suggested_topics, parse_translate_reply, parse_word_entry,
+    passage_translation_prompt, passage_translation_user_message, plan_compaction,
     score_system_prompt, score_user_message, session_review_prompt, session_review_user_message,
     suggest_topics_system_prompt, suggest_topics_user_message, translate_chat_system_prompt,
     translate_paired_system_prompt, translate_paired_user_message, translation_prompt,
@@ -21,10 +23,10 @@ use sololexis_core::{
     writing_score_system_prompt, writing_score_user_message, writing_translate_system_prompt,
     ArticleProgress, ArticleScoreRecord, BackfillMemoriesReport, BackfillReport, BoostReply,
     CoachError, CoachTurn, Config, CriteriaAssessment, Language, LearningUnitInput,
-    LearningUnitRecord, LevelAssessment, MachineSnapshot, MemoryRecord, ModelEndpoint,
-    ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret, Session, SessionExport,
-    SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds, TranslateReply,
-    TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX,
+    LearningUnitRecord, LevelAssessment, MachineSnapshot, MemoryCompactionReport, MemoryDraft,
+    MemoryRecord, ModelEndpoint, ProgressOverview, ProgressScore, ScoreRecord, ScoreReport, Secret,
+    Session, SessionExport, SessionFilter, SessionHistory, SessionMode, SessionSort, Thresholds,
+    TranslateReply, TurnRecord, UiLanguage, WordEntry, LEARNING_CRITERIA_MAX, MEMORY_AI_LIMIT,
 };
 use sololexis_model::{
     json_with_retry, json_with_retry_messages, score_with_retry, ChatMessage, OpenAiClient,
@@ -187,21 +189,33 @@ impl CoachService {
         let limit = limit.clamp(1, 10);
         let pending = self.coach.list_unscanned_turns(limit + 1).await?;
         report.remaining = pending.len().saturating_sub(limit);
+        // 已有档案整批带在上下文里：模型据此避免重复记账，
+        // 新写入的条目也要立刻并进去，同一批里才不会写出两条一样的。
+        let mut existing = self.coach.list_memories().await.unwrap_or_default();
         for item in pending.into_iter().take(limit) {
-            let existing = self.coach.list_memories().await.unwrap_or_default();
+            // 不值得记的轮次直接跳过：连一次模型请求都不发，
+            // 免得「他说了 hello」这种条目混进档案。
+            if !is_worth_extracting(&item.transcript) {
+                let _ = self.coach.mark_memory_scanned(item.turn_id).await;
+                continue;
+            }
             let extracted = self
                 .extract_memories(config, &item.transcript, &existing)
                 .await;
             match extracted {
                 Ok(drafts) => {
                     for draft in drafts {
-                        if self
+                        // 太短或与已有记忆重复的草稿不留：档案越短越准。
+                        if !is_useful_memory(&draft.content, &existing) {
+                            continue;
+                        }
+                        if let Ok(stored) = self
                             .coach
                             .put_memory(None, draft.content, draft.kind, "ai".to_string())
                             .await
-                            .is_ok()
                         {
                             report.updated += 1;
+                            existing.push(stored);
                         }
                     }
                     // 提取成功就标记扫过：哪怕一条都没提炼出，也别反复嚼同一轮。
@@ -210,7 +224,124 @@ impl CoachService {
                 Err(_) => report.failed += 1,
             }
         }
+        // 记完顺手整理一次：去重 + 超量压缩。
+        // 整理失败不影响提取结果——它是锦上添花的事。
+        let _ = self.compact_memories(config).await;
         Ok(report)
+    }
+
+    /// 整理档案：去重 + 把超量的 AI 记忆合并回上限之内。
+    ///
+    /// 三步：先按 core 的规则算出「留哪些、合并哪些、丢哪些」，
+    /// 再让模型把要合并的那批改写成更少的条目，最后落库。
+    ///
+    /// 合并失败（模型不可用）时**不动那批**：宁可档案暂时超量，
+    /// 也不能因为一次网络故障把用户的事实删掉——下一次提取会再试一次。
+    pub async fn compact_memories(
+        &self,
+        config: &Config,
+    ) -> Result<MemoryCompactionReport, CoachError> {
+        let limit = MEMORY_AI_LIMIT;
+        let memories = self.coach.list_memories().await?;
+        let before = memories.iter().filter(|m| !m.is_manual()).count();
+        let mut report = MemoryCompactionReport {
+            before,
+            after: before,
+            removed: 0,
+            added: 0,
+            compacted: false,
+            limit,
+        };
+
+        let plan = plan_compaction(&memories, limit);
+
+        // 重复条目直接删：它们不需要模型参与。
+        let dup_ids: Vec<String> = plan.drop.iter().map(|m| m.id.clone()).collect();
+        if !dup_ids.is_empty() {
+            report.removed += self.coach.delete_memories(dup_ids).await?;
+        }
+
+        if plan.compress.is_empty() {
+            report.after = self.count_ai_memories().await?;
+            report.compacted = report.removed > 0;
+            return Ok(report);
+        }
+
+        // 模型不可用时整批不动：等下一次再试。
+        let merged = match self
+            .merge_memories(config, &plan.compress, plan.target)
+            .await
+        {
+            Ok(drafts) => drafts,
+            Err(_) => {
+                report.after = self.count_ai_memories().await?;
+                return Ok(report);
+            }
+        };
+
+        // 旧条目一律删掉：合并结果是新条目，旧的不留。
+        let old_ids: Vec<String> = plan.compress.iter().map(|m| m.id.clone()).collect();
+        report.removed += self.coach.delete_memories(old_ids).await?;
+        for draft in &merged {
+            if self
+                .coach
+                .put_memory(
+                    None,
+                    draft.content.clone(),
+                    draft.kind.clone(),
+                    "ai".to_string(),
+                )
+                .await
+                .is_ok()
+            {
+                report.added += 1;
+            }
+        }
+        report.after = self.count_ai_memories().await?;
+        report.compacted = true;
+        Ok(report)
+    }
+
+    /// 当前 AI 记忆条数（用户手写的不计入上限）。
+    async fn count_ai_memories(&self) -> Result<usize, CoachError> {
+        Ok(self
+            .coach
+            .list_memories()
+            .await?
+            .iter()
+            .filter(|m| !m.is_manual())
+            .count())
+    }
+
+    /// 调对话模型把一批旧记忆合并成更少的条目。
+    async fn merge_memories(
+        &self,
+        config: &Config,
+        batch: &[MemoryRecord],
+        target: usize,
+    ) -> Result<Vec<MemoryDraft>, CoachError> {
+        let endpoint = config.model.chat_endpoint();
+        let api_key = Self::api_key(&endpoint);
+        let system = memory_compact_system_prompt(config.app.ui_language, target);
+        let user = memory_compact_user_message(batch, target);
+        json_with_retry(
+            &self.model,
+            &endpoint,
+            api_key.as_deref(),
+            &system,
+            &user,
+            RetryPolicy::default(),
+            |raw| {
+                parse_memory_compaction(raw, target).map_err(|e| {
+                    sololexis_model::ModelError::Truncated {
+                        detail: format!("记忆压缩结果解析失败：{e}"),
+                        hint_max_tokens: None,
+                    }
+                })
+            },
+        )
+        .await
+        .map_err(CoachError::from)
     }
 
     /// 调对话模型提炼记忆草稿。
@@ -244,6 +375,25 @@ impl CoachService {
 
     pub async fn list_memories(&self) -> Result<Vec<MemoryRecord>, CoachError> {
         self.coach.list_memories().await
+    }
+
+    /// 批量删除会话：返回真正删掉的条数。
+    pub async fn delete_sessions(&self, ids: Vec<String>) -> Result<usize, CoachError> {
+        self.coach.delete_sessions(ids).await
+    }
+
+    /// 一键清理会话：before 为空表示全部；keep_pinned 为真时保留置顶。
+    pub async fn clear_sessions(
+        &self,
+        before: Option<i64>,
+        keep_pinned: bool,
+    ) -> Result<usize, CoachError> {
+        self.coach.clear_sessions(before, keep_pinned).await
+    }
+
+    /// 批量删除记忆：返回真正删掉的条数。
+    pub async fn delete_memories(&self, ids: Vec<String>) -> Result<usize, CoachError> {
+        self.coach.delete_memories(ids).await
     }
 
     /// 写一条记忆：有 id 是编辑，没有 id 是新增（手动维护与自动提取共用）。

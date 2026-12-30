@@ -1270,3 +1270,108 @@ fn clearing_learning_units_keeps_sessions() {
     // 聊天与会话不受学习记录清空影响。
     assert!(r.get_session(&session.id).expect("读取").is_some());
 }
+
+// ---------------------------------------------------------------------------
+// 批量删除与一键清理
+// ---------------------------------------------------------------------------
+
+fn make_session(r: &mut SqliteRepo, topic: &str, at: i64) -> String {
+    r.create_session(
+        topic,
+        "1.0.0",
+        at,
+        None,
+        SessionMode::Coach,
+        Language::En,
+        UiLanguage::ZhCn,
+    )
+    .expect("会话")
+    .id
+}
+
+#[test]
+fn delete_sessions_removes_selected_sessions_and_their_content() {
+    let mut r = repo();
+    let keep = make_session(&mut r, "保留", 1_000);
+    let drop_a = make_session(&mut r, "删一", 2_000);
+    let drop_b = make_session(&mut r, "删二", 3_000);
+    let turn = r.create_turn(&drop_a, 1, "问题", 2_001).unwrap();
+    r.append_message(&sololexis_core::MessageRecord {
+        id: "msg_1".into(),
+        turn_id: turn.id.clone(),
+        role: "user".into(),
+        content: "你好".into(),
+        created_at: 2_002,
+    })
+    .unwrap();
+
+    let removed = r
+        .delete_sessions(&[drop_a.clone(), drop_b.clone()])
+        .expect("批量删除");
+    assert_eq!(removed, 2);
+    // 被删的会话连同轮次与消息一起没了。
+    assert!(r.get_session(&drop_a).expect("读取").is_none());
+    assert!(r.get_session(&drop_b).expect("读取").is_none());
+    assert!(r.list_messages(&drop_a).expect("消息").is_empty());
+    // 没选中的还在。
+    assert!(r.get_session(&keep).expect("读取").is_some());
+}
+
+#[test]
+fn delete_sessions_ignores_unknown_ids() {
+    let mut r = repo();
+    let keep = make_session(&mut r, "保留", 1_000);
+    // 不存在的 id 直接跳过，不算失败，也不该牵连别的会话。
+    let removed = r
+        .delete_sessions(&["ses_missing".into()])
+        .expect("批量删除");
+    assert_eq!(removed, 0);
+    assert!(r.get_session(&keep).expect("读取").is_some());
+}
+
+#[test]
+fn clear_sessions_only_removes_old_ones_and_keeps_pinned() {
+    let mut r = repo();
+    let old = make_session(&mut r, "旧的", 1_000);
+    let recent = make_session(&mut r, "新的", 9_000);
+    let pinned_old = make_session(&mut r, "旧的置顶", 1_100);
+    r.set_session_pinned(&pinned_old, true).expect("置顶");
+
+    let removed = r.clear_sessions(Some(5_000), true).expect("清理");
+    assert_eq!(removed, 1);
+    assert!(r.get_session(&old).expect("读取").is_none());
+    assert!(r.get_session(&recent).expect("读取").is_some());
+    // 置顶的会话不被自动清走。
+    assert!(r.get_session(&pinned_old).expect("读取").is_some());
+}
+
+#[test]
+fn clear_sessions_without_cutoff_removes_everything_including_pinned() {
+    let mut r = repo();
+    let a = make_session(&mut r, "一", 1_000);
+    let b = make_session(&mut r, "二", 2_000);
+    r.set_session_pinned(&b, true).expect("置顶");
+
+    let removed = r.clear_sessions(None, false).expect("清空");
+    assert_eq!(removed, 2);
+    assert!(r.get_session(&a).expect("读取").is_none());
+    assert!(r.get_session(&b).expect("读取").is_none());
+}
+
+#[test]
+fn delete_memories_removes_a_batch() {
+    let mut r = repo();
+    let one = r.add_memory("他喜欢咖啡", "interest", "ai", 1).unwrap();
+    let two = r.add_memory("他在准备雅思", "goal", "ai", 2).unwrap();
+    let three = r
+        .add_memory("他手写的偏好", "preference", "manual", 3)
+        .unwrap();
+
+    let removed = r
+        .delete_memories(&[one.id.clone(), two.id.clone()])
+        .expect("批量删除");
+    assert_eq!(removed, 2);
+    let left = r.list_memories().expect("列表");
+    assert_eq!(left.len(), 1);
+    assert_eq!(left[0].id, three.id);
+}

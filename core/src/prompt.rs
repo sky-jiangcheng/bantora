@@ -245,7 +245,9 @@ pub fn memory_extract_system_prompt(native: UiLanguage) -> String {
          不提什么：\n\
          - 对话里一次性的内容（这顿吃了什么、天气怎么样）；\n\
          - 陪练角色说的话；\n\
-         - 对用户具体某一句的评价（那是打分的事，档案只记长期有用的）。\n\n\
+         - 对用户具体某一句的评价（那是打分的事，档案只记长期有用的）；\n\
+         - 没有信息量的寒暄与试句（你好、ok、测试、再见）——\n\
+           这样的轮次直接返回空数组，不要为了凑数硬写一条。\n\n\
          要求：\n\
          - 每条一句话，用{native}写，写「用户是谁/怎么样」，不写「用户说了什么句子」；\n\
          - 最多提炼 3 条；没有值得记的就返回空数组；\n\
@@ -269,6 +271,36 @@ pub fn memory_extract_user_message(transcript: &str, existing: &[MemoryRecord]) 
         ));
     }
     message
+}
+
+/// 记忆压缩的 system prompt：把一批旧记忆压成更少、更精炼的条目。
+///
+/// 压缩不是删档：说同一件事的几条要并成一条，说法已经过时的要丢掉，
+/// 值得留的要用更短的话重写。留多少由调用方定，模型只管改写。
+pub fn memory_compact_system_prompt(native: UiLanguage, max_items: usize) -> String {
+    let native = native.label_zh();
+    format!(
+        "你是用户口语档案的整理员。给你一批旧的档案条目，请把它们整理成**最多 {max_items} 条**更精炼的条目。\n\n\
+         怎么整理：\n\
+         - 说同一件事的几条，合并成一条（信息全保留，话说短）；\n\
+         - 已经被新信息取代的旧说法，丢掉，不要两条都留；\n\
+         - 一次性的、没长期价值的，直接丢；\n\
+         - 每条仍然是一句话，写「用户是谁/怎么样」，用{native}写；\n\
+         - 如果这批里没有值得留的，就返回空数组。\n\n\
+         只输出 JSON 数组，不要 Markdown 代码块、不要解释。\n\
+         输出格式：\n\
+         [{{\"kind\":\"goal|habit|interest|preference|weakness|fact\",\"content\":\"<一句话>\"}}]"
+    )
+}
+
+/// 记忆压缩的 user message：待整理的旧条目 + 保留条数上限。
+pub fn memory_compact_user_message(memories: &[MemoryRecord], max_items: usize) -> String {
+    let list = memories
+        .iter()
+        .map(|m| format!("- [{}] {}", m.kind, m.content.trim()))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("用户档案里的旧条目：\n{list}\n\n整理成最多 {max_items} 条。")
 }
 
 /// 话题推荐的 system prompt：按档案生成可立刻开聊的开场问题。

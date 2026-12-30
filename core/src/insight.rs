@@ -180,6 +180,16 @@ pub struct MemoryDraft {
     pub content: String,
 }
 
+/// 记忆分类的合法取值。
+const MEMORY_KINDS: [&str; 6] = [
+    "goal",
+    "habit",
+    "interest",
+    "preference",
+    "weakness",
+    "fact",
+];
+
 /// 解析记忆提取结果：JSON 数组，每条 {kind, content}。
 ///
 /// 空数组是合法结果（没有值得记的）；非法条目跳过而不是整体失败——
@@ -189,36 +199,47 @@ pub fn parse_memory_drafts(raw: &str) -> Result<Vec<MemoryDraft>, InsightError> 
     let Some(arr) = value.as_array() else {
         return Err(InsightError::Empty);
     };
-    const KINDS: [&str; 6] = [
-        "goal",
-        "habit",
-        "interest",
-        "preference",
-        "weakness",
-        "fact",
-    ];
+    Ok(arr.iter().filter_map(memory_draft_from).take(5).collect())
+}
+
+/// 解析记忆压缩结果：JSON 数组，每条 {kind, content}。
+///
+/// 与提取的解析同一套字段，区别只有两点：
+/// - 条数按压缩目标截断（模型多给的不采纳，超额合并就等于没压）；
+/// - 空数组是合法结果——「这批旧记忆一条都不值得留」正是压缩想要的答案。
+pub fn parse_memory_compaction(
+    raw: &str,
+    max_items: usize,
+) -> Result<Vec<MemoryDraft>, InsightError> {
+    let value = parse_json(raw)?;
+    let Some(arr) = value.as_array() else {
+        return Err(InsightError::Empty);
+    };
     Ok(arr
         .iter()
-        .filter_map(|item| {
-            let obj = item.as_object()?;
-            let kind = pick_str(obj, &["kind", "type", "category"])?
-                .trim()
-                .to_lowercase();
-            let content = pick_str(obj, &["content", "fact", "memory", "text"])?
-                .trim()
-                .to_string();
-            if content.is_empty() || content.chars().count() > 120 {
-                return None;
-            }
-            let kind = if KINDS.contains(&kind.as_str()) {
-                kind
-            } else {
-                "fact".into()
-            };
-            Some(MemoryDraft { kind, content })
-        })
-        .take(5)
+        .filter_map(memory_draft_from)
+        .take(max_items.max(1))
         .collect())
+}
+
+/// 从一个 JSON 条目里取记忆草稿；字段缺失或内容过长的条目直接跳过。
+fn memory_draft_from(item: &Value) -> Option<MemoryDraft> {
+    let obj = item.as_object()?;
+    let kind = pick_str(obj, &["kind", "type", "category"])?
+        .trim()
+        .to_lowercase();
+    let content = pick_str(obj, &["content", "fact", "memory", "text"])?
+        .trim()
+        .to_string();
+    if content.is_empty() || content.chars().count() > 120 {
+        return None;
+    }
+    let kind = if MEMORY_KINDS.contains(&kind.as_str()) {
+        kind
+    } else {
+        "fact".into()
+    };
+    Some(MemoryDraft { kind, content })
 }
 
 /// 解析话题推荐：模型返回 JSON 字符串数组，每条是一个开场问题。

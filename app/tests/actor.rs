@@ -977,3 +977,116 @@ async fn progress_overview_keeps_articles_on_their_own_track() {
     assert_eq!(latest.total, 80);
     assert_eq!(latest.chars, 460, "字数跟记录一起走，进步曲线要看长度");
 }
+
+#[tokio::test]
+async fn delete_sessions_removes_many_and_resets_current_context() {
+    let coach = handle();
+    let a = coach
+        .start_session(
+            "a".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    let b = coach
+        .start_session(
+            "b".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    let c = coach
+        .start_session(
+            "c".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+
+    // 批量删两段（当前会话是 c，不在被删之列）。
+    let removed = coach
+        .delete_sessions(vec![a.id.clone(), b.id.clone()])
+        .await
+        .unwrap();
+    assert_eq!(removed, 2);
+    let listed = coach
+        .list_sessions(10, SessionSort::Recent, SessionFilter::All)
+        .await
+        .unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, c.id);
+
+    // 删掉当前会话：状态机与上下文一起清空。
+    let removed = coach.delete_sessions(vec![c.id.clone()]).await.unwrap();
+    assert_eq!(removed, 1);
+    let snap = coach.snapshot().await.unwrap();
+    assert_eq!(snap.state, PracticeState::Idle);
+    assert!(coach
+        .list_sessions(10, SessionSort::Recent, SessionFilter::All)
+        .await
+        .unwrap()
+        .is_empty());
+}
+
+#[tokio::test]
+async fn clear_sessions_keeps_pinned_and_recent_ones() {
+    let coach = handle();
+    let old = coach
+        .start_session(
+            "old".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    let pinned = coach
+        .start_session(
+            "pinned".to_string(),
+            "1.0.0".to_string(),
+            None,
+            SessionMode::Coach,
+            Language::En,
+            UiLanguage::ZhCn,
+        )
+        .await
+        .unwrap();
+    coach
+        .set_session_pinned(pinned.id.clone(), true)
+        .await
+        .unwrap();
+
+    // before 给一个很大的时间戳：两段都在清理范围内，置顶的那段留下。
+    let removed = coach.clear_sessions(Some(i64::MAX), true).await.unwrap();
+    assert_eq!(removed, 1);
+    let listed = coach
+        .list_sessions(10, SessionSort::Recent, SessionFilter::All)
+        .await
+        .unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].id, pinned.id);
+
+    // 不保留置顶时，全清。
+    let removed = coach.clear_sessions(None, false).await.unwrap();
+    assert_eq!(removed, 1);
+    assert!(coach
+        .list_sessions(10, SessionSort::Recent, SessionFilter::All)
+        .await
+        .unwrap()
+        .is_empty());
+    let _ = old.id;
+}

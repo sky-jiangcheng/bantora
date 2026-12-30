@@ -7,7 +7,7 @@
 
 use rusqlite::{params, params_from_iter, types::Value, Connection, OptionalExtension};
 use sololexis_core::{
-    ArticleScoreRecord, Language, LearningUnitInput, LearningUnitRecord, MemoryRecord,
+    ArticleScoreRecord, Id, Language, LearningUnitInput, LearningUnitRecord, MemoryRecord,
     MessageRecord, PendingMemory, PersistedTurn, PracticeState, RepoError, RoleId, ScoreRecord,
     Session, SessionFilter, SessionMode, SessionRepo, SessionSort, TurnRecord, TurnWrite,
     UiLanguage, Verdict,
@@ -277,6 +277,53 @@ impl SqliteRepo {
 
 fn backend(e: rusqlite::Error) -> RepoError {
     RepoError::Backend(e.to_string())
+}
+
+/// 删掉一个会话及其全部子记录；返回这个会话是否真的存在过。
+///
+/// 子表按 turn 归属删除，显式清理，不依赖调用方是否开启外键。
+/// 作文分数挂在会话上（一篇一个会话），直接按会话删。
+///
+/// 单条删除、批量删除、一键清理都走这一处：三条路径的清理范围必须完全一致，
+/// 否则会出现「列表里没了、分数还在」这种半删状态。
+fn delete_session_rows(
+    tx: &rusqlite::Transaction<'_>,
+    session_id: &str,
+) -> Result<bool, RepoError> {
+    let exists: Option<String> = tx
+        .query_row(
+            "SELECT id FROM sessions WHERE id = ?1",
+            params![session_id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(backend)?;
+    if exists.is_none() {
+        return Ok(false);
+    }
+    tx.execute(
+        "DELETE FROM article_scores WHERE session_id = ?1",
+        params![session_id],
+    )
+    .map_err(backend)?;
+    tx.execute(
+        "DELETE FROM scores WHERE turn_id IN (SELECT id FROM turns WHERE session_id = ?1)",
+        params![session_id],
+    )
+    .map_err(backend)?;
+    tx.execute(
+        "DELETE FROM messages WHERE turn_id IN (SELECT id FROM turns WHERE session_id = ?1)",
+        params![session_id],
+    )
+    .map_err(backend)?;
+    tx.execute(
+        "DELETE FROM turns WHERE session_id = ?1",
+        params![session_id],
+    )
+    .map_err(backend)?;
+    tx.execute("DELETE FROM sessions WHERE id = ?1", params![session_id])
+        .map_err(backend)?;
+    Ok(true)
 }
 
 fn new_id(prefix: &str) -> String {
@@ -1188,33 +1235,74 @@ impl SessionRepo for SqliteRepo {
         if exists.is_none() {
             return Err(RepoError::NotFound(session_id.to_string()));
         }
-
-        // 子表按 turn 归属删除，显式清理，不依赖调用方是否开启外键。
-        // 作文分数挂在会话上（一篇一个会话），直接按会话删。
-        tx.execute(
-            "DELETE FROM article_scores WHERE session_id = ?1",
-            params![session_id],
-        )
-        .map_err(backend)?;
-        tx.execute(
-            "DELETE FROM scores WHERE turn_id IN (SELECT id FROM turns WHERE session_id = ?1)",
-            params![session_id],
-        )
-        .map_err(backend)?;
-        tx.execute(
-            "DELETE FROM messages WHERE turn_id IN (SELECT id FROM turns WHERE session_id = ?1)",
-            params![session_id],
-        )
-        .map_err(backend)?;
-        tx.execute(
-            "DELETE FROM turns WHERE session_id = ?1",
-            params![session_id],
-        )
-        .map_err(backend)?;
-        tx.execute("DELETE FROM sessions WHERE id = ?1", params![session_id])
-            .map_err(backend)?;
+        delete_session_rows(&tx, session_id)?;
         tx.commit().map_err(backend)?;
         Ok(())
+    }
+
+    fn delete_sessions(&mut self, ids: &[Id]) -> Result<usize, RepoError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        let tx = self.conn.transaction().map_err(backend)?;
+        let mut removed = 0usize;
+        for id in ids {
+            if delete_session_rows(&tx, id)? {
+                removed += 1;
+            }
+        }
+        tx.commit().map_err(backend)?;
+        Ok(removed)
+    }
+
+    fn clear_sessions(
+        &mut self,
+        before: Option<i64>,
+        keep_pinned: bool,
+    ) -> Result<usize, RepoError> {
+        let tx = self.conn.transaction().map_err(backend)?;
+        // 先把要删的 id 查出来：删除过程中会话表会变，先取名单再逐条删，
+        // 免得边查边删漏掉一半。
+        let ids: Vec<Id> = {
+            let mut stmt = tx
+                .prepare(
+                    "SELECT id FROM sessions
+                     WHERE (?1 IS NULL OR started_at < ?1)
+                       AND (?2 = 0 OR pinned = 0)",
+                )
+                .map_err(backend)?;
+            let rows = stmt
+                .query_map(params![before, if keep_pinned { 1 } else { 0 }], |r| {
+                    r.get(0)
+                })
+                .map_err(backend)?
+                .collect::<Result<Vec<Id>, _>>()
+                .map_err(backend)?;
+            rows
+        };
+        let mut removed = 0usize;
+        for id in &ids {
+            if delete_session_rows(&tx, id)? {
+                removed += 1;
+            }
+        }
+        tx.commit().map_err(backend)?;
+        Ok(removed)
+    }
+
+    fn delete_memories(&mut self, ids: &[Id]) -> Result<usize, RepoError> {
+        if ids.is_empty() {
+            return Ok(0);
+        }
+        let tx = self.conn.transaction().map_err(backend)?;
+        let mut removed = 0usize;
+        for id in ids {
+            removed += tx
+                .execute("DELETE FROM user_memories WHERE id = ?1", params![id])
+                .map_err(backend)?;
+        }
+        tx.commit().map_err(backend)?;
+        Ok(removed)
     }
 
     fn list_learning_units(

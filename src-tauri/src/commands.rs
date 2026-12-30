@@ -7,10 +7,11 @@ use sololexis_core::{
     build_provider_config, expand_tilde, AsrEngine, AsrError, AsrResult, AsrTranscriber,
     BackfillMemoriesReport, BackfillReport, BoostReply, ChatOverride, CoachError, CoachTurn,
     Config, ErrorPayload, Language, LearningUnitInput, LearningUnitRecord, LevelAssessment,
-    MachineSnapshot, MemoryRecord, Persona, ProgressOverview, ProviderConfigRequest, ProviderId,
-    ProviderInfo, RoleId, RoleInfo, ScoreReport, Session, SessionExport, SessionFilter,
-    SessionHistory, SessionMode, SessionReview, SessionSort, Thresholds, TranslateReply, TtsEngine,
-    TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage, WordEntry,
+    MachineSnapshot, MemoryCompactionReport, MemoryRecord, Persona, ProgressOverview,
+    ProviderConfigRequest, ProviderId, ProviderInfo, RoleId, RoleInfo, ScoreReport, Session,
+    SessionExport, SessionFilter, SessionHistory, SessionMode, SessionReview, SessionSort,
+    Thresholds, TranslateReply, TtsEngine, TtsRequest, TtsSynthesizer, TurnRecord, UiLanguage,
+    WordEntry,
 };
 use sololexis_model::{ChatMessage, HttpAsrEngine, HttpTtsEngine, OpenAiClient};
 use tauri::State;
@@ -156,6 +157,26 @@ pub async fn delete_memory(
 ) -> Result<Vec<MemoryRecord>, ErrorPayload> {
     let _ = state.service.delete_memory(id).await?;
     Ok(state.service.list_memories().await?)
+}
+
+/// 批量删除记忆：返回真正删掉的条数。
+#[tauri::command]
+pub async fn delete_memories(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<usize, ErrorPayload> {
+    Ok(state.service.delete_memories(ids).await?)
+}
+
+/// 整理档案：去重，并把超量的 AI 记忆合并回上限之内。
+///
+/// 返回压缩前后的条数，界面据此告诉用户「整理了多少」。
+#[tauri::command]
+pub async fn compact_memories(
+    state: State<'_, AppState>,
+) -> Result<MemoryCompactionReport, ErrorPayload> {
+    let config = state.config.lock().map_err(lock_err)?.clone();
+    Ok(state.service.compact_memories(&config).await?)
 }
 
 // ---------------------------------------------------------------------------
@@ -1200,6 +1221,32 @@ pub async fn delete_session(
     session_id: String,
 ) -> Result<(), ErrorPayload> {
     Ok(state.service.delete_session(session_id).await?)
+}
+
+/// 批量删除会话：返回真正删掉的条数。
+///
+/// 单事务：要么全删要么一条不动。不存在的 id 直接跳过。
+#[tauri::command]
+pub async fn delete_sessions(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+) -> Result<usize, ErrorPayload> {
+    Ok(state.service.delete_sessions(ids).await?)
+}
+
+/// 一键清理会话：`before` 为空表示清空全部，否则只清开始时间早于它的。
+///
+/// `keep_pinned` 为真时置顶的会话保留——用户显式标记过的不该被自动清走。
+#[tauri::command]
+pub async fn clear_sessions(
+    state: State<'_, AppState>,
+    before: Option<i64>,
+    keep_pinned: Option<bool>,
+) -> Result<usize, ErrorPayload> {
+    Ok(state
+        .service
+        .clear_sessions(before, keep_pinned.unwrap_or(true))
+        .await?)
 }
 
 /// 导出会话：`format` 支持 `markdown` / `md` / `json`。

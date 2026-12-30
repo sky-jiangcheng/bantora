@@ -78,6 +78,8 @@ pub fn run() {
             commands::save_memory,
             commands::suggest_topics,
             commands::delete_memory,
+            commands::delete_memories,
+            commands::compact_memories,
             commands::set_memory_enabled,
             commands::list_learning_units,
             commands::upsert_learning_unit,
@@ -130,6 +132,8 @@ pub fn run() {
             commands::set_session_pinned,
             commands::rename_session,
             commands::delete_session,
+            commands::delete_sessions,
+            commands::clear_sessions,
             commands::export_session,
             commands::get_session,
         ])

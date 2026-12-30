@@ -90,6 +90,11 @@ const capabilities = [
     bridge: ['deleteSession'],
   },
   {
+    label: '批量删除 / 一键清理',
+    tauri: ['delete_sessions', 'clear_sessions'],
+    bridge: ['deleteSessions', 'clearSessions'],
+  },
+  {
     label: '导出',
     tauri: ['export_session'],
     bridge: ['exportSession'],
@@ -172,8 +177,24 @@ const capabilities = [
   },
   {
     label: 'AI 记录维护',
-    tauri: ['backfill_memories', 'list_memories', 'save_memory', 'delete_memory', 'set_memory_enabled'],
-    bridge: ['backfillMemories', 'listMemories', 'saveMemory', 'deleteMemory', 'setMemoryEnabled'],
+    tauri: [
+      'backfill_memories',
+      'list_memories',
+      'save_memory',
+      'delete_memory',
+      'delete_memories',
+      'compact_memories',
+      'set_memory_enabled',
+    ],
+    bridge: [
+      'backfillMemories',
+      'listMemories',
+      'saveMemory',
+      'deleteMemory',
+      'deleteMemories',
+      'compactMemories',
+      'setMemoryEnabled',
+    ],
   },
   {
     label: 'TTS',
@@ -258,6 +279,7 @@ const mirroredStructs = [
   ['ProgressScore', coreSessionSrc, tsDesktopSrc],
   ['LevelAssessment', coreInsightSrc, tsDesktopSrc],
   ['BackfillMemoriesReport', coreSessionSrc, tsDesktopSrc],
+  ['MemoryCompactionReport', coreSessionSrc, tsDesktopSrc],
 ];
 
 const snake = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();

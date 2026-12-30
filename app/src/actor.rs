@@ -159,6 +159,11 @@ pub enum CoachCommand {
         id: String,
         reply: Reply<bool>,
     },
+    /// 批量删除记忆：返回真正删掉的条数。
+    DeleteMemories {
+        ids: Vec<String>,
+        reply: Reply<usize>,
+    },
     /// 还没被记忆提取扫过的轮次。
     ListUnscannedTurns {
         limit: usize,
@@ -218,6 +223,17 @@ pub enum CoachCommand {
     DeleteSession {
         session_id: String,
         reply: Reply<()>,
+    },
+    /// 批量删除会话：返回真正删掉的条数。
+    DeleteSessions {
+        ids: Vec<String>,
+        reply: Reply<usize>,
+    },
+    /// 一键清理会话：before 为空表示全部；keep_pinned 为真时保留置顶。
+    ClearSessions {
+        before: Option<i64>,
+        keep_pinned: bool,
+        reply: Reply<usize>,
     },
     ExportSession {
         session_id: String,
@@ -369,6 +385,9 @@ impl CoachActor {
             CoachCommand::DeleteMemory { id, reply } => {
                 let _ = reply.send(self.delete_memory(&id));
             }
+            CoachCommand::DeleteMemories { ids, reply } => {
+                let _ = reply.send(self.delete_memories(&ids));
+            }
             CoachCommand::ListUnscannedTurns { limit, reply } => {
                 let _ = reply.send(self.list_unscanned_turns(limit));
             }
@@ -439,6 +458,16 @@ impl CoachActor {
             }
             CoachCommand::DeleteSession { session_id, reply } => {
                 let _ = reply.send(self.delete_session(&session_id));
+            }
+            CoachCommand::DeleteSessions { ids, reply } => {
+                let _ = reply.send(self.delete_sessions(&ids));
+            }
+            CoachCommand::ClearSessions {
+                before,
+                keep_pinned,
+                reply,
+            } => {
+                let _ = reply.send(self.clear_sessions(before, keep_pinned));
             }
             CoachCommand::ExportSession {
                 session_id,
@@ -880,6 +909,11 @@ impl CoachActor {
         })
     }
 
+    /// 批量删除记忆：记忆压缩用它替换旧条目。
+    fn delete_memories(&mut self, ids: &[String]) -> Result<usize, CoachError> {
+        Ok(self.repo.delete_memories(ids)?)
+    }
+
     fn delete_memory(&mut self, id: &str) -> Result<bool, CoachError> {
         Ok(self.repo.delete_memory(id)?)
     }
@@ -931,10 +965,42 @@ impl CoachActor {
     fn delete_session(&mut self, session_id: &str) -> Result<(), CoachError> {
         self.repo.delete_session(session_id)?;
         if self.current.session_id.as_deref() == Some(session_id) {
-            self.machine = PracticeMachine::new(self.thresholds);
-            self.current = CurrentContext::default();
+            self.reset_context();
         }
         Ok(())
+    }
+
+    /// 批量删除会话；当前会话被删掉时同样清空状态机与上下文。
+    fn delete_sessions(&mut self, ids: &[String]) -> Result<usize, CoachError> {
+        let removed = self.repo.delete_sessions(ids)?;
+        if let Some(current) = self.current.session_id.as_deref() {
+            if ids.iter().any(|id| id == current) {
+                self.reset_context();
+            }
+        }
+        Ok(removed)
+    }
+
+    /// 一键清理会话；当前会话被清掉时同样清空状态机与上下文。
+    fn clear_sessions(
+        &mut self,
+        before: Option<i64>,
+        keep_pinned: bool,
+    ) -> Result<usize, CoachError> {
+        let removed = self.repo.clear_sessions(before, keep_pinned)?;
+        if let Some(current) = self.current.session_id.as_deref() {
+            let still_there = self.repo.get_session(current)?.is_some();
+            if !still_there {
+                self.reset_context();
+            }
+        }
+        Ok(removed)
+    }
+
+    /// 当前会话不在了就把状态机与上下文清空。
+    fn reset_context(&mut self) {
+        self.machine = PracticeMachine::new(self.thresholds);
+        self.current = CurrentContext::default();
     }
 
     fn export_session(&self, session_id: &str, format: &str) -> Result<SessionExport, CoachError> {
@@ -1402,6 +1468,32 @@ impl CoachHandle {
 
     pub async fn delete_session(&self, session_id: String) -> Result<(), CoachError> {
         self.call(|reply| CoachCommand::DeleteSession { session_id, reply })
+            .await
+    }
+
+    /// 批量删除会话：返回真正删掉的条数。
+    pub async fn delete_sessions(&self, ids: Vec<String>) -> Result<usize, CoachError> {
+        self.call(|reply| CoachCommand::DeleteSessions { ids, reply })
+            .await
+    }
+
+    /// 一键清理会话：before 为空表示全部；keep_pinned 为真时保留置顶。
+    pub async fn clear_sessions(
+        &self,
+        before: Option<i64>,
+        keep_pinned: bool,
+    ) -> Result<usize, CoachError> {
+        self.call(|reply| CoachCommand::ClearSessions {
+            before,
+            keep_pinned,
+            reply,
+        })
+        .await
+    }
+
+    /// 批量删除记忆：返回真正删掉的条数。
+    pub async fn delete_memories(&self, ids: Vec<String>) -> Result<usize, CoachError> {
+        self.call(|reply| CoachCommand::DeleteMemories { ids, reply })
             .await
     }
 
