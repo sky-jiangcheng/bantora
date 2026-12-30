@@ -29,6 +29,7 @@ export type IconName =
   | 'plug'
   | 'plus'
   | 'search'
+  | 'select'
   | 'send'
   | 'settings'
   | 'sun'
@@ -74,6 +75,7 @@ const PATHS: Record<IconName, string> = {
     '<path d="M9 3v5"/><path d="M15 3v5"/><path d="M6.5 8h11v3a5.5 5.5 0 0 1-11 0V8Z"/><path d="M12 16.5V21"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+  select: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><path d="m8 12 2.6 2.6L16.2 9"/>',
   send: '<path d="M12 19V5"/><path d="m6.5 10.5 5.5-5.5 5.5 5.5"/>',
   settings:
     '<path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/>',

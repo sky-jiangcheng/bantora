@@ -5,6 +5,9 @@ export const zh = {
   // 屏幕上再写一遍就是同一个品牌摆两处。
   'app.title': 'SoloLexis',
 
+  // 品牌块副标题：场景描述（BRAND.md §6），不沿用旧名「伴叨」。
+  'brand.subtitle': '碎片时间的语言自习角',
+
   'side.collapse': '收起侧栏',
   'side.expand': '展开侧栏',
   'side.history': '会话',
@@ -47,6 +50,22 @@ export const zh = {
   'session.filterTranslate': '翻译会话',
   'session.filterGroup': '筛选',
   'session.sortGroup': '排序',
+  'session.selectMode': '批量管理会话',
+  'session.selectAll': '全选',
+  'session.deselectAll': '取消全选',
+  'session.deleteSelected': '删除所选',
+  'session.selectExit': '退出多选',
+  'session.selectedCount': '已选 {count} 项',
+  'session.deleteSelectedConfirm': '删除选中的 {count} 段会话？此操作不可撤销。',
+  'session.deleteSelectedDone': '已删除 {count} 段会话。',
+  'session.deleteFailed': '删除失败：{msg}',
+  'session.cleanupGroup': '清理',
+  'session.cleanupOld': '清理 {days} 天前的会话',
+  'session.cleanupAll': '清空全部会话',
+  'session.cleanupOldConfirm': '清理 {days} 天前的会话？置顶的会保留。此操作不可撤销。',
+  'session.cleanupAllConfirm': '清空全部会话（含置顶）？此操作不可撤销。',
+  'session.cleanupDone': '已清理 {count} 段会话。',
+  'session.cleanupFailed': '清理失败：{msg}',
 
   'top.defaultTitle': '新的练习',
   'top.defaultSub': '选一个茶水间场景，开始今天的闲聊练习',
@@ -244,6 +263,10 @@ export const zh = {
   'memory.on': 'AI 记录维护已开启：陪练会随练随记。',
   'memory.off': 'AI 记录维护已关闭：不再提取，也不再注入对话。',
   'memory.failed': '没保存上：{msg}',
+  'memory.compact': '整理档案',
+  'memory.count': 'AI 记了 {ai} 条 · 你写了 {manual} 条',
+  'memory.compacted': '已整理：{before} 条 → {after} 条。',
+  'memory.compactNothing': '档案还很整齐，暂时不用整理。',
   'settings.cardRubric': '评分维度',
   'settings.cardRubricDesc': '每次打分都会按这四个维度给分与写评语。',
   'settings.noRubric': '当前配置没有设置评分维度。',

@@ -4,6 +4,9 @@ import { zh } from './zh';
 export const de: Record<keyof typeof zh, string> = {
   'app.title': 'SoloLexis',
 
+  // Markenblock-Untertitel: eine Szenenbeschreibung (BRAND.md §6).
+  'brand.subtitle': 'Eine ruhige Ecke zum Sprachlernen',
+
   'side.collapse': 'Seitenleiste einklappen',
   'side.expand': 'Seitenleiste ausklappen',
   'side.history': 'Sitzungen',
@@ -46,6 +49,22 @@ export const de: Record<keyof typeof zh, string> = {
   'session.filterTranslate': 'Übersetzt',
   'session.filterGroup': 'Filter',
   'session.sortGroup': 'Sortierung',
+  'session.selectMode': 'Unterhaltungen verwalten',
+  'session.selectAll': 'Alle auswählen',
+  'session.deselectAll': 'Auswahl aufheben',
+  'session.deleteSelected': 'Auswahl löschen',
+  'session.selectExit': 'Beenden',
+  'session.selectedCount': '{count} ausgewählt',
+  'session.deleteSelectedConfirm': 'Die {count} ausgewählten Unterhaltungen löschen? Das lässt sich nicht rückgängig machen.',
+  'session.deleteSelectedDone': '{count} Unterhaltungen gelöscht.',
+  'session.deleteFailed': 'Löschen fehlgeschlagen: {msg}',
+  'session.cleanupGroup': 'Aufräumen',
+  'session.cleanupOld': 'Unterhaltungen älter als {days} Tage löschen',
+  'session.cleanupAll': 'Alle Unterhaltungen löschen',
+  'session.cleanupOldConfirm': 'Unterhaltungen älter als {days} Tage löschen? Angeheftete bleiben erhalten. Das lässt sich nicht rückgängig machen.',
+  'session.cleanupAllConfirm': 'Alle Unterhaltungen einschließlich angehefteter löschen? Das lässt sich nicht rückgängig machen.',
+  'session.cleanupDone': '{count} Unterhaltungen aufgeräumt.',
+  'session.cleanupFailed': 'Aufräumen fehlgeschlagen: {msg}',
 
   'top.defaultTitle': 'Neue Übung',
   'top.defaultSub': 'Thema festlegen und lossprechen',
@@ -243,6 +262,10 @@ export const de: Record<keyof typeof zh, string> = {
   'memory.on': 'Erinnerung aktiviert: Er lernt beim Üben dazu.',
   'memory.off': 'Erinnerung deaktiviert: nichts wird extrahiert oder injiziert.',
   'memory.failed': 'Konnte nicht gespeichert werden: {msg}',
+  'memory.compact': 'Profil aufräumen',
+  'memory.count': '{ai} von der KI gelernt · {manual} von dir geschrieben',
+  'memory.compacted': 'Aufgeräumt: {before} → {after} Einträge.',
+  'memory.compactNothing': 'Dein Profil ist bereits aufgeräumt.',
   'settings.cardRubric': 'Bewertungsdimensionen',
   'settings.cardRubricDesc': 'Jede Bewertung läuft über diese Dimensionen.',
   'settings.noRubric': 'Keine Bewertungsdimensionen konfiguriert.',

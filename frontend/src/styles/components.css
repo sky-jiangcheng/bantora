@@ -933,6 +933,20 @@
 
 /* ----- AI 记住的关于你（用户档案记忆） ----- */
 
+/* 档案头部：条数在左，「整理档案」在右。 */
+.memory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+
+.memory-count {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
 .memory-list {
   display: flex;
   flex-direction: column;

@@ -37,6 +37,141 @@ import { refreshGradePanel } from './review-panel';
 export const ACTIVE_KEY = 'sololexis.activeSession';
 export const SORT_KEY = 'sololexis.sessionSort';
 
+/** 一键清理「旧会话」时保留的天数。 */
+const CLEANUP_OLD_DAYS = 30;
+
+/** 多选模式下勾选的会话 id。 */
+const selected = new Set<string>();
+/** 是否处于多选模式。 */
+let selecting = false;
+
+/**
+ * 进入 / 退出多选模式。
+ *
+ * 多选是「批量删会话」的前半段：进多选后每行前面出现勾选框，
+ * 点整行就是勾上/取消，不再是打开那段会话。
+ */
+export function setSelectMode(on: boolean): void {
+  selecting = on;
+  if (!on) selected.clear();
+  document.querySelector('.sidebar')?.classList.toggle('selecting', on);
+  byId('btn-session-select')?.setAttribute('aria-pressed', String(on));
+  renderSessions();
+  renderBulkBar();
+}
+
+/** 多选工具条：已选几项、全选、删除、退出。 */
+function renderBulkBar(): void {
+  const bar = byId('session-bulk');
+  if (!bar) return;
+  bar.classList.toggle('hidden', !selecting);
+  if (!selecting) return;
+  const count = byId('session-bulk-count');
+  if (count) count.textContent = t('session.selectedCount', { count: selected.size });
+  const all = byId('btn-session-select-all');
+  if (all) {
+    const every = store.sessions.length > 0 && selected.size === store.sessions.length;
+    all.textContent = t(every ? 'session.deselectAll' : 'session.selectAll');
+  }
+  const del = byId<HTMLButtonElement>('btn-session-delete-selected');
+  if (del) del.disabled = selected.size === 0;
+}
+
+/** 勾上 / 取消一个会话。 */
+function toggleSelected(id: string): void {
+  if (selected.has(id)) selected.delete(id);
+  else selected.add(id);
+  const row = byId('session-list').querySelector<HTMLElement>(`.session-row[data-id="${id}"]`);
+  const check = row?.querySelector<HTMLInputElement>('.session-check');
+  if (check) check.checked = selected.has(id);
+  renderBulkBar();
+}
+
+/**
+ * 批量删除选中的会话。
+ *
+ * 一次事务删完（后端保证要么全删要么不动），所以不会留下「列表里没了、
+ * 内容还在」的半删状态。
+ */
+async function deleteSelected(): Promise<void> {
+  const ids = Array.from(selected);
+  if (ids.length === 0) return;
+  if (!window.confirm(t('session.deleteSelectedConfirm', { count: ids.length }))) return;
+  try {
+    const removed = await api.deleteSessions(ids);
+    selected.clear();
+    resetIfCurrentGone(ids);
+    await refreshSessions();
+    renderBulkBar();
+    announce(t('session.deleteSelectedDone', { count: removed }));
+  } catch (e) {
+    system(t('session.deleteFailed', { msg: errorMessage(e) }));
+  }
+}
+
+/**
+ * 一键清理历史会话。
+ *
+ * - `old`：清掉 30 天前的，置顶的保留（用户显式标记过的不该被自动清走）；
+ * - `all`：全清，置顶也清——用户点了两次确认，是真的要清。
+ */
+async function cleanupSessions(kind: 'old' | 'all'): Promise<void> {
+  const old = kind === 'old';
+  const before = old ? Date.now() - CLEANUP_OLD_DAYS * 86400000 : null;
+  const question = old
+    ? t('session.cleanupOldConfirm', { days: CLEANUP_OLD_DAYS })
+    : t('session.cleanupAllConfirm');
+  if (!window.confirm(question)) return;
+  try {
+    const removed = await api.clearSessions(before, old);
+    selected.clear();
+    await refreshSessions();
+    resetIfCurrentGone([]);
+    renderBulkBar();
+    announce(t('session.cleanupDone', { count: removed }));
+  } catch (e) {
+    system(t('session.cleanupFailed', { msg: errorMessage(e) }));
+  }
+}
+
+/**
+ * 当前会话被删掉时把界面带回欢迎页。
+ *
+ * `ids` 为空表示「刚清了一批，自己看列表还剩谁」——清理时后端不返回删了哪些。
+ */
+function resetIfCurrentGone(ids: string[]): void {
+  const current = store.session?.id;
+  if (!current) return;
+  const gone =
+    ids.length > 0
+      ? ids.includes(current)
+      : !store.sessions.some((s) => s.id === current);
+  if (!gone) return;
+  store.session = null;
+  store.snapshot = null;
+  store.chatHistory = [];
+  localStorage.removeItem(ACTIVE_KEY);
+  showWelcome();
+  renderHeader();
+  renderGoal();
+  renderTimeline();
+  updateSendState();
+}
+
+/** 多选相关的按钮绑定：多选开关、全选、删除所选、退出。 */
+export function bindSessionBulkActions(): void {
+  byId('btn-session-select')?.addEventListener('click', () => setSelectMode(!selecting));
+  byId('btn-session-select-all')?.addEventListener('click', () => {
+    const every = selected.size === store.sessions.length && store.sessions.length > 0;
+    if (every) selected.clear();
+    else for (const s of store.sessions) selected.add(s.id);
+    renderSessions();
+    renderBulkBar();
+  });
+  byId('btn-session-delete-selected')?.addEventListener('click', () => void deleteSelected());
+  byId('btn-session-select-exit')?.addEventListener('click', () => setSelectMode(false));
+}
+
 /**
  * 侧栏的「筛选」按钮 + 弹出菜单。
  *
@@ -61,8 +196,7 @@ export function bindSessionFilterMenu(): void {
   document.addEventListener('mousedown', (event) => {
     if (menu.classList.contains('hidden')) return;
     if (menu.contains(event.target as Node) || btn.contains(event.target as Node)) return;
-    menu.classList.add('hidden');
-    btn.setAttribute('aria-expanded', 'false');
+    closeFilterMenu(btn, menu);
   });
 
   menu.addEventListener('click', (event) => {
@@ -77,11 +211,34 @@ export function bindSessionFilterMenu(): void {
       localStorage.setItem(SORT_KEY, store.sortMode);
       store.sessionLimit = 50;
       void refreshSessions();
+    } else if (item.dataset.cleanup) {
+      // 清理是菜单里唯一会「离开当前页面状态」的动作：菜单先收起，
+      // 否则清理完菜单还盖在侧栏上，下一项（清空全部）点不到。
+      closeFilterMenu(btn, menu);
+      void cleanupSessions(item.dataset.cleanup === 'all' ? 'all' : 'old');
     }
     syncFilterMenuState();
   });
 
   syncFilterMenuState();
+  refreshCleanupLabels();
+}
+
+/** 收起筛选菜单。菜单开着的时候，底下的会话列表点不到。 */
+function closeFilterMenu(btn: HTMLElement, menu: HTMLElement): void {
+  menu.classList.add('hidden');
+  btn.setAttribute('aria-expanded', 'false');
+}
+
+/**
+ * 「清理 N 天前的会话」这条菜单的文案。
+ *
+ * 天数要插值，静态的 data-i18n 写不了，所以这里单独写一遍；
+ * 切界面语言时也要重写（app.ts 的 switchLang 会调它）。
+ */
+export function refreshCleanupLabels(): void {
+  const label = document.getElementById('session-cleanup-old');
+  if (label) label.textContent = t('session.cleanupOld', { days: CLEANUP_OLD_DAYS });
 }
 
 /** 把菜单里的选中态对齐到当前筛选与排序。 */
@@ -169,6 +326,17 @@ function sessionRow(s: Session): HTMLElement {
   if (store.session?.id === s.id) row.classList.add('active');
   if (s.pinned) row.classList.add('pinned');
 
+  // 多选模式下每行前面加一颗勾选框：批量删会话的总开关在这里。
+  if (selecting) {
+    const check = el('input', 'session-check');
+    check.type = 'checkbox';
+    check.checked = selected.has(s.id);
+    check.setAttribute('aria-label', s.topic);
+    check.addEventListener('click', (e) => e.stopPropagation());
+    check.addEventListener('change', () => toggleSelected(s.id));
+    row.append(check);
+  }
+
   const main = el('button', 'session-main');
   main.title = s.topic;
   main.append(el('span', 'session-topic', s.topic));
@@ -198,7 +366,14 @@ function sessionRow(s: Session): HTMLElement {
   meta.append(el('span', 'session-time', clockOf(s.started_at)));
   main.append(meta);
 
-  main.addEventListener('click', () => void openSession(s));
+  main.addEventListener('click', () => {
+    // 多选模式下点整行是勾选，不是打开那段会话。
+    if (selecting) {
+      toggleSelected(s.id);
+      return;
+    }
+    void openSession(s);
+  });
   row.append(main, sessionActions(s));
   return row;
 }
@@ -382,20 +557,11 @@ async function removeSession(s: Session): Promise<void> {
   if (!window.confirm(t('delete.confirm', { topic: s.topic }))) return;
   try {
     await api.deleteSession(s.id);
-    const wasCurrent = store.session?.id === s.id;
     store.sessions = store.sessions.filter((x) => x.id !== s.id);
-    if (wasCurrent) {
-      store.session = null;
-      store.snapshot = null;
-      store.chatHistory = [];
-      localStorage.removeItem(ACTIVE_KEY);
-      showWelcome();
-      renderHeader();
-      renderGoal();
-      renderTimeline();
-      updateSendState();
-    }
+    resetIfCurrentGone([s.id]);
+    selected.delete(s.id);
     renderSessions();
+    renderBulkBar();
     announce(t('delete.done', { topic: s.topic }));
   } catch (e) {
     system(t('delete.failed', { msg: errorMessage(e) }));

@@ -4,6 +4,9 @@ import { zh } from './zh';
 export const es: Record<keyof typeof zh, string> = {
   'app.title': 'SoloLexis',
 
+  // Subtítulo del bloque de marca: descripción de la escena (BRAND.md §6).
+  'brand.subtitle': 'Un rincón tranquilo para practicar idiomas',
+
   'side.collapse': 'Contraer la barra lateral',
   'side.expand': 'Expandir la barra lateral',
   'side.history': 'Sesiones',
@@ -46,6 +49,22 @@ export const es: Record<keyof typeof zh, string> = {
   'session.filterTranslate': 'Traducidas',
   'session.filterGroup': 'Filtro',
   'session.sortGroup': 'Orden',
+  'session.selectMode': 'Gestionar conversaciones',
+  'session.selectAll': 'Seleccionar todo',
+  'session.deselectAll': 'Quitar selección',
+  'session.deleteSelected': 'Eliminar selección',
+  'session.selectExit': 'Salir',
+  'session.selectedCount': '{count} seleccionadas',
+  'session.deleteSelectedConfirm': '¿Eliminar las {count} conversaciones seleccionadas? No se puede deshacer.',
+  'session.deleteSelectedDone': 'Se eliminaron {count} conversaciones.',
+  'session.deleteFailed': 'No se pudo eliminar: {msg}',
+  'session.cleanupGroup': 'Limpiar',
+  'session.cleanupOld': 'Eliminar conversaciones de hace más de {days} días',
+  'session.cleanupAll': 'Eliminar todas las conversaciones',
+  'session.cleanupOldConfirm': '¿Eliminar las conversaciones de hace más de {days} días? Las fijadas se conservan. No se puede deshacer.',
+  'session.cleanupAllConfirm': '¿Eliminar todas las conversaciones, incluidas las fijadas? No se puede deshacer.',
+  'session.cleanupDone': 'Se limpiaron {count} conversaciones.',
+  'session.cleanupFailed': 'No se pudo limpiar: {msg}',
 
   'top.defaultTitle': 'Nueva práctica',
   'top.defaultSub': 'Elige un tema y empieza a hablar',
@@ -243,6 +262,10 @@ export const es: Record<keyof typeof zh, string> = {
   'memory.on': 'Memoria activada: aprende mientras practicas.',
   'memory.off': 'Memoria desactivada: no extrae ni inyecta nada.',
   'memory.failed': 'No se pudo guardar: {msg}',
+  'memory.compact': 'Ordenar el perfil',
+  'memory.count': '{ai} aprendidas por la IA · {manual} escritas por ti',
+  'memory.compacted': 'Ordenado: {before} → {after} entradas.',
+  'memory.compactNothing': 'Tu perfil ya está ordenado.',
   'settings.cardRubric': 'Dimensiones de puntuación',
   'settings.cardRubricDesc': 'Cada puntuación se calcula con estas dimensiones.',
   'settings.noRubric': 'No hay dimensiones de puntuación configuradas.',

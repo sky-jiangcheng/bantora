@@ -4,6 +4,9 @@ import { zh } from './zh';
 export const ja: Record<keyof typeof zh, string> = {
   'app.title': 'SoloLexis',
 
+  // ブランドブロックのサブタイトル：場面の説明（BRAND.md §6）。
+  'brand.subtitle': '隙間時間の語学自習コーナー',
+
   'side.collapse': 'サイドバーを閉じる',
   'side.expand': 'サイドバーを開く',
   'side.history': 'セッション',
@@ -46,6 +49,22 @@ export const ja: Record<keyof typeof zh, string> = {
   'session.filterTranslate': '翻訳セッション',
   'session.filterGroup': '絞り込み',
   'session.sortGroup': '並び順',
+  'session.selectMode': '会話を管理',
+  'session.selectAll': 'すべて選択',
+  'session.deselectAll': '選択を解除',
+  'session.deleteSelected': '選択を削除',
+  'session.selectExit': '終了',
+  'session.selectedCount': '{count} 件選択中',
+  'session.deleteSelectedConfirm': '選択した {count} 件の会話を削除しますか？元に戻せません。',
+  'session.deleteSelectedDone': '{count} 件の会話を削除しました。',
+  'session.deleteFailed': '削除に失敗しました：{msg}',
+  'session.cleanupGroup': '整理',
+  'session.cleanupOld': '{days} 日前の会話を削除',
+  'session.cleanupAll': 'すべての会話を削除',
+  'session.cleanupOldConfirm': '{days} 日前の会話を削除しますか？ピン留めは残ります。元に戻せません。',
+  'session.cleanupAllConfirm': 'ピン留めを含むすべての会話を削除しますか？元に戻せません。',
+  'session.cleanupDone': '{count} 件の会話を整理しました。',
+  'session.cleanupFailed': '整理に失敗しました：{msg}',
 
   'top.defaultTitle': '新しい練習',
   'top.defaultSub': 'お題を決めて話し始めましょう',
@@ -243,6 +262,10 @@ export const ja: Record<keyof typeof zh, string> = {
   'memory.on': '記録を有効にしました：練習とともに学びます。',
   'memory.off': '記録を無効にしました：抽出も注入もしません。',
   'memory.failed': '保存できませんでした：{msg}',
+  'memory.compact': 'プロフィールを整理',
+  'memory.count': 'AI が {ai} 件 · あなたが {manual} 件',
+  'memory.compacted': '整理しました：{before} 件 → {after} 件。',
+  'memory.compactNothing': 'プロフィールはすでに整っています。',
   'settings.cardRubric': '採点の観点',
   'settings.cardRubricDesc': '毎回この観点で採点し、講評を書きます。',
   'settings.noRubric': '採点の観点が設定されていません。',

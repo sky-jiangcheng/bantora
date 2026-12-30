@@ -92,6 +92,22 @@ export interface BackfillMemoriesReport {
   remaining: number;
 }
 
+/** 记忆压缩（整理档案）的结果：镜像 core/src/session.rs 的 `MemoryCompactionReport`。 */
+export interface MemoryCompactionReport {
+  /** 压缩前的 AI 记忆条数。 */
+  before: number;
+  /** 压缩后的 AI 记忆条数。 */
+  after: number;
+  /** 被删掉的条数（重复条目 + 被合并掉的旧条目）。 */
+  removed: number;
+  /** 合并后新写入的条数。 */
+  added: number;
+  /** 是否真的做了压缩：没超限、也没重复时为假。 */
+  compacted: boolean;
+  /** 本次生效的 AI 记忆条数上限。 */
+  limit: number;
+}
+
 export interface MachineSnapshot {
   state: PracticeState;
   round: number;

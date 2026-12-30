@@ -344,6 +344,10 @@ ${TARGET_LANGUAGES.map(([code, endonym]) => `                     <option value=
                 </div>
               </div>
               <div class="card-body">
+                <div class="memory-head">
+                  <span class="memory-count" id="f-memory-count"></span>
+                  <button type="button" class="btn btn--ghost btn--sm" id="btn-memory-compact" data-i18n="memory.compact">整理档案</button>
+                </div>
                 <div class="memory-list" id="f-memories"></div>
                 <div class="memory-add">
                   <!-- 分类先行：写「我喜欢聊咖啡」默认进其他（fact）就成了无主事实，
@@ -901,12 +905,27 @@ export async function refreshMemoryCard(): Promise<void> {
   const box = byId<HTMLInputElement>('f-memory-enabled');
   if (box) box.checked = enabled;
   list.classList.toggle('disabled', !enabled);
+  renderMemoryCount(memories);
   if (memories.length === 0) {
     const empty = el('div', 'memory-empty', t('memory.empty'));
     list.replaceChildren(empty);
     return;
   }
   list.replaceChildren(...memories.map(memoryRow));
+}
+
+/**
+ * 档案条数：AI 记的几条 + 你自己写了几条。
+ *
+ * 上限由后端说了算（core 的 `MEMORY_AI_LIMIT`），前端不自己写一份，
+ * 压缩时后端会把实际生效的上限带回来。
+ */
+function renderMemoryCount(memories: MemoryRecord[]): void {
+  const count = byId('f-memory-count');
+  if (!count) return;
+  const ai = memories.filter((m) => m.source !== 'manual').length;
+  const manual = memories.length - ai;
+  count.textContent = t('memory.count', { ai, manual });
 }
 
 /**
@@ -1409,6 +1428,21 @@ function bindSettingsEvents(): void {
         system(t('memory.failed', { msg: errorMessage(err) }));
         byId<HTMLInputElement>('f-memory-enabled').checked = !enabled;
       });
+  });
+  // 整理档案：去重 + 把超量的 AI 记忆合并回上限之内。
+  // 后端算好了合并哪些、留多少，前端只负责把结果讲给用户听。
+  byId('btn-memory-compact').addEventListener('click', () => {
+    void api
+      .compactMemories()
+      .then((report) => {
+        void refreshMemoryCard();
+        system(
+          report.compacted
+            ? t('memory.compacted', { before: report.before, after: report.after })
+            : t('memory.compactNothing'),
+        );
+      })
+      .catch((err: unknown) => system(t('memory.failed', { msg: errorMessage(err) })));
   });
   byId('btn-memory-add').addEventListener('click', () => {
     const input = byId<HTMLInputElement>('f-memory-input');

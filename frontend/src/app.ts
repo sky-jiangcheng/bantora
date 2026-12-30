@@ -29,6 +29,7 @@ import {
   renderGoal,
   renderHeader,
   renderModel,
+  renderStarterStrip,
   setCollapsed,
   setContextDetailOpen,
   setDrawerOpen,
@@ -43,9 +44,11 @@ import { errorMessage, refreshWritingActions, showWelcome, system, TEMPLATES } f
 import { renderTimeline } from './ui/timeline';
 import {
   ACTIVE_KEY,
+  bindSessionBulkActions,
   bindSessionFilterMenu,
   loadSortMode,
   openSession,
+  refreshCleanupLabels,
   refreshSessions,
   renderSessions,
 } from './ui/sessions';
@@ -183,6 +186,10 @@ export function switchLang(lang: Lang): void {
   refreshLangPreviewInSettings();
   refreshDictionary();
   refreshGrowth();
+  // 起步入口条也是运行时拼的：文案得跟着界面语言重画一遍。
+  renderStarterStrip();
+  // 「清理 N 天前」这条菜单带天数插值，切语言时要重写。
+  refreshCleanupLabels();
   // 场景选择器是动态拼的：场景名与说明都跟着界面语言走，得重画一遍。
   renderScenarioPicker();
 
@@ -294,6 +301,7 @@ function bindSessionEvents(): void {
 
   // 排序与筛选收进侧栏那颗「筛选」按钮的弹出菜单。
   bindSessionFilterMenu();
+  bindSessionBulkActions();
 
   document.addEventListener('click', () => {
     document.querySelectorAll('.row-menu:not(.hidden)').forEach((n) => n.classList.add('hidden'));

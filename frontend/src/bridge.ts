@@ -29,6 +29,7 @@ import type {
   LanStatus,
   LevelAssessment,
   MachineSnapshot,
+  MemoryCompactionReport,
   MemoryRecord,
   ProgressOverview,
   ScoreReport,
@@ -115,6 +116,11 @@ export const api = {
   renameSession: (sessionId: string, topic: string) =>
     call<Session>('rename_session', { sessionId, topic }),
   deleteSession: (sessionId: string) => call<void>('delete_session', { sessionId }),
+  /** 批量删除会话：返回真正删掉的条数。 */
+  deleteSessions: (ids: string[]) => call<number>('delete_sessions', { ids }),
+  /** 一键清理会话：before 为空表示全部；keepPinned 为真时保留置顶。 */
+  clearSessions: (before: number | null, keepPinned = true) =>
+    call<number>('clear_sessions', { before, keepPinned }),
   exportSession: (sessionId: string, format: 'markdown' | 'json') =>
     call<SessionExport>('export_session', { sessionId, format }),
   restoreSession: (sessionId: string) =>
@@ -308,6 +314,10 @@ export const api = {
     call<MemoryRecord>('save_memory', { id, content, kind, source }),
   /** 删除一条记忆，返回删除后的完整列表。 */
   deleteMemory: (id: string) => call<MemoryRecord[]>('delete_memory', { id }),
+  /** 批量删除记忆：返回真正删掉的条数。 */
+  deleteMemories: (ids: string[]) => call<number>('delete_memories', { ids }),
+  /** 整理档案：去重并把超量的 AI 记忆合并回上限之内。 */
+  compactMemories: () => call<MemoryCompactionReport>('compact_memories', {}),
   /** 话题推荐：按学习者档案生成几个可以立刻开聊的开场问题；档案为空返回空数组。 */
   suggestTopics: (n = 3) => call<string[]>('suggest_topics', { n }),
   /** AI 记录维护开关：关闭后不再提取，也不注入对话。 */

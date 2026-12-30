@@ -4,6 +4,9 @@ import { zh } from './zh';
 export const en: Record<keyof typeof zh, string> = {
   'app.title': 'SoloLexis',
 
+  // Brand block subtitle: a scene description (BRAND.md §6).
+  'brand.subtitle': 'A quiet corner for language study',
+
   'side.collapse': 'Collapse sidebar',
   'side.expand': 'Expand sidebar',
   'side.history': 'Sessions',
@@ -46,6 +49,22 @@ export const en: Record<keyof typeof zh, string> = {
   'session.filterTranslate': 'Translated',
   'session.filterGroup': 'Filter',
   'session.sortGroup': 'Sort',
+  'session.selectMode': 'Manage conversations',
+  'session.selectAll': 'Select all',
+  'session.deselectAll': 'Clear selection',
+  'session.deleteSelected': 'Delete selected',
+  'session.selectExit': 'Exit',
+  'session.selectedCount': '{count} selected',
+  'session.deleteSelectedConfirm': 'Delete the {count} selected conversations? This cannot be undone.',
+  'session.deleteSelectedDone': 'Deleted {count} conversations.',
+  'session.deleteFailed': 'Delete failed: {msg}',
+  'session.cleanupGroup': 'Clean up',
+  'session.cleanupOld': 'Delete conversations older than {days} days',
+  'session.cleanupAll': 'Delete all conversations',
+  'session.cleanupOldConfirm': 'Delete conversations older than {days} days? Pinned ones are kept. This cannot be undone.',
+  'session.cleanupAllConfirm': 'Delete every conversation, including pinned ones? This cannot be undone.',
+  'session.cleanupDone': 'Cleaned up {count} conversations.',
+  'session.cleanupFailed': 'Clean up failed: {msg}',
 
   'top.defaultTitle': 'New practice',
   'top.defaultSub': 'Pick a pantry scene and start today’s small talk',
@@ -243,6 +262,10 @@ export const en: Record<keyof typeof zh, string> = {
   'memory.on': 'Memory keeping is on: the coach learns as you practise.',
   'memory.off': 'Memory keeping is off: nothing is extracted or injected.',
   'memory.failed': "Couldn't save: {msg}",
+  'memory.compact': 'Tidy up profile',
+  'memory.count': '{ai} learned by AI · {manual} written by you',
+  'memory.compacted': 'Tidied up: {before} → {after} entries.',
+  'memory.compactNothing': 'Your profile is already tidy — nothing to do.',
   'settings.cardRubric': 'Scoring dimensions',
   'settings.cardRubricDesc': 'Every score is computed across these dimensions.',
   'settings.noRubric': 'No scoring dimensions are configured.',
