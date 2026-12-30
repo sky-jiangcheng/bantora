@@ -7,23 +7,18 @@
  *
  * 不反向依赖 coach.ts：跟现有话题 chip / 三级入口一样，只填输入框 + 聚焦。
  */
-import { el, byId } from '../lib/dom';
+import { el } from '../lib/dom';
 import { t } from '../i18n';
 import { scenarioPrompt, SCENARIOS, taskFor, type Scenario } from '../lib/scenarios';
 import { revisitLine, practicesInLast7Days } from '../lib/telemetry';
 import { store } from '../state/store';
-import { updateSendState } from './shell';
+import { fillComposer } from './shell';
 import { createBrowserAsr } from '../asr/browser';
 import { voiceReadiness, type VoiceReady } from '../lib/voice-status';
 
 /** 把文本填进输入框并聚焦、触发发送态刷新。 */
 export function fillInput(text: string): void {
-  const input = byId<HTMLTextAreaElement>('input');
-  input.value = text;
-  input.style.height = 'auto';
-  input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
-  input.focus();
-  updateSendState();
+  fillComposer(text);
 }
 
 /** 近 7 天练习次数：从埋点日期里数真正落在最近 7 个自然日的天数。 */

@@ -15,10 +15,12 @@ import { t, languageName, uiLanguageName } from '../i18n';
 import { icon, setIcon } from '../icons';
 import { mascotImg } from '../mascots';
 import { SCENARIOS, taskFor, type Scenario } from '../lib/scenarios';
+import { STARTER_HINT_KEY, STARTER_LABEL_KEY, starterText, type StarterLevel } from '../lib/starters';
 import type { InputLang, Mode, Theme, View } from '../lib/types';
 import { bindProfileMenu, profileBlock, renderAwards } from './family';
 import { bindRail, rail, selectRail } from './nav';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
+import { brandLockup, LOCKUP_WIDTH, type LockupTier } from './brand-lockup';
 
 export const THEME_KEY = 'sololexis.theme';
 
@@ -255,6 +257,17 @@ export function mountShell(): void {
 
       <div class="shell-body">
       <aside class="sidebar">
+        <!-- 品牌块：符号 + 字标 + 场景副标题。
+             它以前浮在对话框正上方，下面紧跟着阿叩主视觉——对话区里两个图形叠着，
+             品牌反而像贴纸。挪到产品框架上，它才像「这是哪个应用」。
+             侧栏是应用自己的框架位，和系统标题栏不是一回事：窗口标题栏交给
+             macOS 菜单栏（那里已经常驻应用名），这里负责把「符号 + SoloLexis +
+             副标题」这套组合完整摆出来（见 brand/BRAND.md §7.3）。 -->
+        <div class="side-brand" id="side-brand">
+          <div class="side-brand-lockup" id="side-brand-lockup"></div>
+          <div class="side-brand-sub" data-i18n="brand.subtitle">碎片时间的语言自习角</div>
+        </div>
+
         <div class="side-top" id="side-top">
           <button class="new-chat" id="btn-new" data-i18n-title="nav.newTitle" data-i18n-aria-label="nav.new">
             ${icon('plus')}
@@ -272,6 +285,12 @@ export function mountShell(): void {
             ${icon('search', 'search-icon')}
             <input id="session-search" type="search" data-i18n-placeholder="session.search" data-i18n-aria-label="session.searchLabel" autocomplete="off" />
           </div>
+          <!-- 多选：批量删会话用的开关。图标与搜索框同行（省一行高度），
+               语义走 title/aria。进多选后每行前面出现勾选框。 -->
+          <button class="side-filter-btn" id="btn-session-select" type="button" aria-pressed="false"
+            data-i18n-title="session.selectMode" data-i18n-aria-label="session.selectMode">
+            ${icon('select')}
+          </button>
           <!-- 排序与筛选收进一颗「筛选」图标按钮 + 弹出菜单：
                两个原生下拉并排时，侧栏顶上一排六个控件，挤得跟正文抢地方。
                图标与搜索框同行（省一行高度），语义走 title/aria。 -->
@@ -295,8 +314,25 @@ export function mountShell(): void {
                 <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-sort="oldest"><span data-i18n="session.sortOldest">最早</span></button>
                 <button class="side-filter-item" type="button" role="menuitemradio" aria-checked="false" data-sort="topic"><span data-i18n="session.sortTopic">名称</span></button>
               </div>
+              <!-- 一键清理：历史会话攒久了要能一次清掉，不必一段一段删。
+                   「清理旧的」保留置顶，「清空全部」连置顶一起清。 -->
+              <div class="side-filter-group">
+                <div class="side-filter-group-title" data-i18n="session.cleanupGroup">清理</div>
+                <!-- 天数要插值，静态 data-i18n 写不了：这颗按钮的文案由
+                     ui/sessions.ts 的 refreshCleanupLabels() 写。 -->
+                <button class="side-filter-item" type="button" role="menuitem" data-cleanup="old"><span id="session-cleanup-old">清理 30 天前的会话</span></button>
+                <button class="side-filter-item side-filter-item--danger" type="button" role="menuitem" data-cleanup="all"><span data-i18n="session.cleanupAll">清空全部会话</span></button>
+              </div>
             </div>
           </div>
+        </div>
+
+        <!-- 批量操作条：只在多选模式下出现，平时不占位置。 -->
+        <div class="side-bulk hidden" id="session-bulk">
+          <span class="side-bulk-count" id="session-bulk-count"></span>
+          <button class="side-bulk-btn" id="btn-session-select-all" type="button" data-i18n="session.selectAll">全选</button>
+          <button class="side-bulk-btn side-bulk-btn--danger" id="btn-session-delete-selected" type="button" data-i18n="session.deleteSelected">删除所选</button>
+          <button class="side-bulk-btn" id="btn-session-select-exit" type="button" data-i18n="session.selectExit">退出</button>
         </div>
 
         <div class="side-scroll" id="session-list"></div>
@@ -378,6 +414,10 @@ export function mountShell(): void {
 
                 <div class="composer-wrap" id="composer-wrap">
                   <div class="template-host" id="template-host"></div>
+                  <!-- 起步入口条：常驻在输入框正上方。
+                       这套入口以前只长在欢迎屏里，用户一开口就被对话流顶掉，
+                       占位文案还让人「点上面的入口」，上面却空了。 -->
+                  <div class="starter-strip" id="starter-strip"></div>
                   <div class="composer">
                     <!-- 第一行：这一屏在干什么——对话/写作 与 输入语言。
                          两者合成一行：它们都在回答「我现在要说什么」，拆成两行
@@ -469,6 +509,113 @@ export function mountShell(): void {
   mountProfile();
   mountRoleSwitch();
   mountViewNav();
+  mountSideBrand();
+  bindSideBrandTier();
+}
+
+/**
+ * 侧栏顶部的品牌块：茶话泡符号 + SoloLexis 字标 + 场景副标题。
+ *
+ * 组合规则见 brand/BRAND.md §6 / §7.3：
+ * - 符号用**完整版**（三条杠）；完整版的最小尺寸是 48px（§7.1 分档），
+ *   侧栏窄到放不下这个尺寸时换成**紧凑版**（两条杠），而不是把三条杠硬缩小；
+ * - 字样在符号右侧（横排），基线与气泡本体底沿对齐；
+ * - 符号本体右缘到字样左缘的间距 = 2.6 × 首条线宽。
+ * 字样的几何唯一权威是 `brand/sololexis-lockup.svg`，界面内联版
+ * `frontend/src/ui/brand-wordmark.ts` 与它逐字一致（check-brand.mjs 会校验）。
+ *
+ * 颜色走 CSS 变量，深浅主题自动跟随：符号是 `--brand-mark` / `--brand-mark-bar`，
+ * 字样是当前文字色（`--text`）。
+ */
+function mountSideBrand(): void {
+  const host = byId('side-brand-lockup');
+  if (!host) return;
+  const tier = sideBrandTier(host);
+  if (host.dataset.tier === tier) return;
+  host.dataset.tier = tier;
+  host.innerHTML = brandLockup(tier);
+}
+
+/**
+ * 按可用宽度挑符号档位。
+ *
+ * 放得下 48px 的完整版就用完整版（三条杠）；放不下换紧凑版（两条杠）。
+ * 阈值是锁标的固有宽度——再多一点也还是放不下完整版。
+ */
+function sideBrandTier(host: HTMLElement): LockupTier {
+  return host.clientWidth >= LOCKUP_WIDTH ? 'full' : 'compact';
+}
+
+/**
+ * 侧栏宽度变了（窗口缩放、用户拖拽把手）要重挑一次档位。
+ *
+ * 用 ResizeObserver 而不是只听 window resize：拖拽把手改的是 --side-w，
+ * 并不触发窗口 resize。
+ */
+function bindSideBrandTier(): void {
+  const host = byId('side-brand-lockup');
+  if (!host || typeof ResizeObserver === 'undefined') return;
+  const observer = new ResizeObserver(() => mountSideBrand());
+  observer.observe(host);
+}
+
+/**
+ * 输入区上方的常驻起步入口条。
+ *
+ * 三个入口：主行动「开始写一句」、三级里的「照着写一句」与「随便写写」。
+ * 「开始写一句」填的就是三级里「回答一问」那道起步问句——
+ * 同一件事不再摆第二颗按钮，两个按钮做同一件事就是冗余。
+ *
+ * 写作模式不摆：它写的是一篇文章，没有「先说一句」这回事。
+ */
+export function renderStarterStrip(): void {
+  const host = byId('starter-strip');
+  if (!host) return;
+  host.replaceChildren();
+  if (store.mode === 'writing') {
+    host.classList.add('hidden');
+    return;
+  }
+  host.classList.remove('hidden');
+
+  // 主行动：填一道起步问句过去——一个问题最容易被接过话去，比空输入框好开口。
+  // 提示里带上「回答一问」：预填进去的是一道问题，不说明用户会以为要自己出题。
+  const cta = el('button', 'starter-cta');
+  cta.type = 'button';
+  cta.append(el('span', undefined, t('start.cta')));
+  cta.title = `${t('start.answer')} · ${t('start.ctaHint')}`;
+  cta.addEventListener('click', () => fillStarter('answer'));
+  host.append(cta);
+
+  // 三级入口里剩下的两级：照着写一句（有人领着写）、随便写写（自己写）。
+  for (const level of ['shadow', 'free'] as StarterLevel[]) {
+    const chip = el('button', 'starter-chip');
+    chip.type = 'button';
+    chip.append(el('span', undefined, t(STARTER_LABEL_KEY[level])));
+    chip.title = t(STARTER_HINT_KEY[level]);
+    chip.addEventListener('click', () => fillStarter(level));
+    host.append(chip);
+  }
+}
+
+/** 把某一级的起步话填进输入框并聚焦；自由对话留空，只给焦点。 */
+function fillStarter(level: StarterLevel): void {
+  fillComposer(starterText(level, t));
+}
+
+/**
+ * 往输入框里写一段话并聚焦。
+ *
+ * 输入框只有这一处，填它的地方也只有这一处：话题 chip、情境任务、回访、
+ * 起步入口条都从这里走，免得各写一套「赋值 + 撑高 + 聚焦 + 刷新发送态」。
+ */
+export function fillComposer(text: string): void {
+  const input = byId<HTMLTextAreaElement>('input');
+  input.value = text;
+  input.style.height = 'auto';
+  input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+  input.focus();
+  updateSendState();
 }
 
 /**
@@ -601,6 +748,8 @@ export function applyMode(next: Mode): void {
   // 输入语言开关写作模式也显示：母语草稿→翻译、目标语言草稿→润色，
   // 两种动作共用同一段文章，切换不丢已采用的段落。
   renderModeHint();
+  // 起步入口条跟着模式走：写作是写一篇文章，没有「先说一句」。
+  renderStarterStrip();
   renderGoal();
   renderHeader();
 }

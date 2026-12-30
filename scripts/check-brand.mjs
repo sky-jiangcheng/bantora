@@ -103,7 +103,9 @@ expectExcludes('scripts/release-macos.sh', '/Applications/OpenSay.app', '本地�
 expectExcludes('scripts/release-macos.sh', '/Applications/SentenceCraft.app', '本地打包提示仍含 v4 包名');
 
 // 字标文件本体
-for (const lockup of ['brand/sololexis-lockup.svg', 'brand/sololexis-lockup-dark.svg']) {
+const LOCKUP = 'brand/sololexis-lockup.svg';
+const LOCKUP_DARK = 'brand/sololexis-lockup-dark.svg';
+for (const lockup of [LOCKUP, LOCKUP_DARK]) {
   expectIncludes(lockup, '<title>SoloLexis', '字标标题');
   if (!read(lockup).includes('<path')) {
     failures.push(`${lockup}：字标没有转曲路径`);
@@ -165,6 +167,64 @@ if (!bodyMatch) {
   if (!inline.includes(normalized)) {
     failures.push('frontend/src/ui/brand-mark.ts：气泡路径与 brand/sololexis-mark.svg 不一致（几何只有一处权威）');
   }
+}
+
+// 字标（转曲字样）：界面内联版必须与资产逐字一致，两档资产之间也必须同一条路径
+function assetWordPath(svg) {
+  // 锁标里唯一带 transform 的那条 path 就是字样（符号组在 <g> 里，路径没有 transform）
+  const match = svg.match(/<path\s+transform="[^"]*"\s+d="([^"]+)"/);
+  return match ? match[1] : '';
+}
+
+function inlineWordPath() {
+  const source = read('frontend/src/ui/brand-wordmark.ts');
+  const start = source.indexOf('const WORDMARK_PATH');
+  const end = source.indexOf(';', start);
+  if (start < 0 || end < 0) return '';
+  return [...source.slice(start, end).matchAll(/'([^']*)'/g)].map((m) => m[1]).join('');
+}
+
+const lockupWord = assetWordPath(read(LOCKUP));
+const lockupDarkWord = assetWordPath(read(LOCKUP_DARK));
+if (!lockupWord) {
+  failures.push(`${LOCKUP}：找不到字样路径`);
+} else if (inlineWordPath() !== lockupWord) {
+  failures.push(
+    'frontend/src/ui/brand-wordmark.ts：字样路径与 brand/sololexis-lockup.svg 不一致（转曲几何只有一处权威）',
+  );
+}
+if (lockupWord && lockupDarkWord !== lockupWord) {
+  failures.push(`${LOCKUP_DARK}：深色版字样路径与浅色版不是同一条（只能换填色，不能换字形）`);
+}
+
+// 横排锁标：组合规则（BRAND.md §6 / §7.1）要在界面里真的成立
+const lockup = read('frontend/src/ui/brand-lockup.ts');
+expectIncludes('frontend/src/ui/brand-lockup.ts', 'LOCKUP_GAP_RATIO = 2.6', '锁标间距比例（2.6 × 首条线宽）');
+const markPx = lockup.match(/LOCKUP_MARK_PX = (\d+)/);
+if (!markPx) {
+  failures.push('frontend/src/ui/brand-lockup.ts：缺少 LOCKUP_MARK_PX（完整版最小尺寸）');
+} else if (Number(markPx[1]) < 48) {
+  failures.push(`frontend/src/ui/brand-lockup.ts：完整版符号 ${markPx[1]}px < 48px（BRAND.md §7.1）`);
+}
+
+// 锁标资产里的相对位置：符号组的缩放、字样基线的高度。
+// 界面内联版照搬这组数（brand-lockup.ts 的 BASELINE_GAP = 0.95 / 0.73），
+// 资产改了这里也要跟着改——不然界面里的字样会跟资产对不上。
+const assetScale = Number(read(LOCKUP).match(/scale\(([\d.]+)\)/)?.[1]);
+const assetWordY = Number(read(LOCKUP).match(/<path transform="translate\([\d.]+,([\d.]+)\)"/)?.[1]);
+if (assetScale !== 0.73 || assetWordY !== 75.71) {
+  failures.push(
+    `${LOCKUP}：符号组缩放或字样基线变了（scale=${assetScale} / 基线 y=${assetWordY}），` +
+      '界面内联版 brand-lockup.ts 的 BASELINE_GAP 要跟着改',
+  );
+}
+expectIncludes('frontend/src/ui/brand-lockup.ts', 'BASELINE_GAP = 0.95 / 0.73', '字样基线与气泡本体底沿的关系');
+
+// 侧栏品牌块：符号 + 字标 + 副标题三层都要在
+expectIncludes('frontend/src/styles.css', '.side-brand-sub', '侧栏品牌块副标题样式');
+expectIncludes('frontend/src/styles.css', '.brand-lockup', '横排锁标样式');
+for (const locale of ['zh', 'en', 'ja', 'de', 'es']) {
+  expectIncludes(`frontend/src/i18n/${locale}.ts`, "'brand.subtitle':", `${locale} 品牌块副标题`);
 }
 
 // 轻条纹零件系统仍在（打字节奏 / 进度 / 里程碑）

@@ -342,6 +342,74 @@ button {
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
+/* 多选模式：每行前面多一颗勾选框，点整行就是勾上/取消。 */
+.session-check {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  margin: 0 8px 0 10px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* 批量操作条：只在多选模式下出现，平时不占位置。 */
+.side-bulk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-panel);
+}
+
+.side-bulk-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.side-bulk-btn {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-size: 12px;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.side-bulk-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.side-bulk-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.side-bulk-btn:disabled:hover {
+  background: none;
+  color: var(--text-dim);
+}
+
+.side-bulk-btn--danger {
+  color: var(--danger);
+}
+
+.side-bulk-btn--danger:hover {
+  background: var(--bad-soft);
+  color: var(--danger);
+}
+
 .group-label.pinned-label {
   color: var(--text-dim);
 }
@@ -1253,6 +1321,16 @@ button {
   content: '✓';
   color: var(--accent);
   font-size: var(--fs-sm);
+}
+
+/* 「清空全部会话」这类不可撤销的动作：颜色要说清楚，别和筛选混在一起。 */
+.side-filter-item--danger {
+  color: var(--danger);
+}
+
+.side-filter-item--danger:hover {
+  background: var(--bad-soft);
+  color: var(--danger);
 }
 
 /* 小译气泡的「照抄」按钮：与评分卡的「照抄这句」同一语义，
@@ -2585,10 +2663,36 @@ button {
 /* 主视觉的尺寸在 mascots.css 里有一份默认（.welcome-art / .welcome-mark），
    那份后加载但特异性更低，所以这里带 .welcome 前缀压得住它。 */
 
-/* 首屏品牌符号：宽度固定，高度随 viewBox 比例；不做任何滤镜与投影（红线 02）。 */
-.welcome-brand {
-  width: 56px;
-  margin: 0 auto var(--sp-3);
+/* 侧栏顶部的品牌块：符号 + 字标 + 场景副标题。
+   侧栏是应用自己的框架位，和系统标题栏不是一回事：窗口标题栏只放紧凑符号
+   （那里留给系统菜单栏和应用名），这里负责把整套品牌组合摆出来
+   （brand/BRAND.md §7.3）。 */
+.side-brand {
+  margin: 0 0 14px;
+}
+
+/* 品牌块的两层：上面是横排锁标，下面是场景副标题。 */
+.side-brand-lockup {
+  display: block;
+}
+
+/* 横排锁标：按自己的固有尺寸摆（侧栏再宽也不放大，放大了字样会喧宾夺主）；
+   侧栏窄到装不下时才被 max-width 缩下去。 */
+.brand-lockup {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+/* 场景副标题：中文是「碎片时间的语言自习角」（BRAND.md §6 指定的场景描述，
+   不沿用旧名「伴叨」）。 */
+.side-brand-sub {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-dim);
+  letter-spacing: 0.01em;
 }
 
 /* 品牌符号（茶话泡）：正方形 viewBox，宽度撑满外层、高度自动。 */
@@ -2603,10 +2707,6 @@ button {
   display: block;
   width: 100%;
   height: auto;
-}
-
-.welcome-brand .brand-bars--full {
-  width: 100%;
 }
 
 .welcome h2 {
@@ -5074,59 +5174,56 @@ button.dict-chip:hover {
 
 /* ---------- 阶段一：可测首练闭环 ---------- */
 
-/* 欢迎页主 CTA + 三级入口：新用户第一眼只有一个主行动 */
-.start-ladder {
+/* 起步入口条：常驻在输入框正上方，一行三颗。
+   以前这套入口长在欢迎屏里，用户一开口就被对话流顶掉——现在它跟着输入框走，
+   对话开始后照样一眼可见、一点就走。 */
+.starter-strip {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: var(--sp-2);
-  margin: 0 auto var(--sp-4);
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 0 10px;
 }
 
-.start-cta {
-  display: flex;
-  flex-direction: column;
+.starter-strip:empty {
+  display: none;
+}
+
+/* 主行动：写完这一句，右边立刻给批改。 */
+.starter-cta {
+  display: inline-flex;
   align-items: center;
-  gap: 1px;
-  min-width: 250px;
-  padding: var(--sp-2) var(--sp-6);
+  gap: 6px;
+  padding: 6px 14px;
   border: 1px solid var(--accent);
-  border-radius: var(--r-md);
+  border-radius: 999px;
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-accent);
+  font-size: 12.5px;
+  font-weight: 650;
   cursor: pointer;
   transition: filter var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
 }
 
-.start-cta:hover { filter: brightness(1.07); }
-.start-cta:active { transform: translateY(1px); }
-.start-cta:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.starter-cta:hover { filter: brightness(1.08); }
+.starter-cta:active { transform: translateY(1px); }
+.starter-cta:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
-.start-cta-title { font-size: var(--fs-md); font-weight: 650; }
-.start-cta-hint { font-size: var(--fs-xs); opacity: 0.82; }
-
-.start-steps { display: flex; gap: var(--sp-2); flex-wrap: wrap; justify-content: center; }
-
-/* 三级入口做成带说明的小卡片：新手一眼看懂每一级是什么，而不是三个孤零零的词。 */
-.start-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-width: 118px;
-  padding: var(--sp-2) var(--sp-3);
-  color: var(--text);
+/* 三级入口里的另外两级：照着写一句 / 随便写写。 */
+.starter-chip {
+  padding: 6px 13px;
+  color: var(--text-dim);
   border: 1px solid var(--line);
-  border-radius: var(--r-sm);
+  border-radius: 999px;
   background: var(--bg-panel);
+  font-size: 12.5px;
   cursor: pointer;
-  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease);
 }
 
-.start-step:hover { background: var(--accent-soft); border-color: var(--accent); }
-.start-step:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-.start-step-name { font-size: var(--fs-sm); font-weight: 650; }
-.start-step-hint { font-size: var(--fs-xs); color: var(--text-faint); }
+.starter-chip:hover { background: var(--bg-hover); color: var(--text); border-color: var(--line-strong); }
+.starter-chip:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 
 /* 渐进披露：探索区默认收起，首屏清爽；新手想深挖时点开就有。 */
 .welcome-more { width: min(100%, 620px); margin: var(--sp-4) auto 0; text-align: left; }
@@ -5282,8 +5379,8 @@ button.dict-chip:hover {
 .loop-metrics { margin-bottom: var(--sp-6); }
 .metrics-local-note { margin-top: var(--sp-3); font-size: var(--fs-xs); color: var(--text-faint); }
 
-/* 欢迎页加了首练阶梯后整体变高：默认高度也收紧主视觉与段落，
-   保证「阶梯 + 选人 + 话题」在输入区浮层之上完整可见。 */
+/* 欢迎页整体变高：默认高度收紧主视觉与段落，
+   保证「主视觉 + 选人 + 话题」在输入区浮层之上完整可见。 */
 @media (max-height: 940px) {
   .welcome .welcome-art { width: 200px; height: 150px; border-radius: 16px; margin-bottom: 8px; }
   .welcome h2 { margin-bottom: 4px; }
@@ -5293,8 +5390,6 @@ button.dict-chip:hover {
 }
 
 @media (max-height: 760px) {
-  .start-ladder { gap: var(--sp-1); margin-bottom: var(--sp-2); }
-  .start-cta { padding: var(--sp-1) var(--sp-5); }
   .welcome > p { display: none; }
 }
 

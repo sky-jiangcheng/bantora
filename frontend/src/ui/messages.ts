@@ -9,9 +9,7 @@ import { languageName, t, uiLanguageName } from '../i18n';
 import { el, byId, iconLabelButton, scrollBottom } from '../lib/dom';
 import { extractSayLine } from '../lib/sayline';
 import { clock } from '../lib/format';
-import { STARTER_HINT_KEY, STARTER_LABEL_KEY, STARTER_LEVELS, starterText, type StarterLevel } from '../lib/starters';
 import { scenarioTasks, voiceCard } from './practice-entry';
-import { brandMark } from './brand-mark';
 import { captureChatUnit } from '../lib/learning';
 import { loadLearningUnits, saveLearningUnit } from '../lib/learning-store';
 import type { MessageRole } from '../lib/types';
@@ -616,12 +614,9 @@ export function showWelcome(): void {
     return;
   }
 
-  // 品牌符号（茶话泡）压在最上方：首屏是品牌落地最贵的一屏，
-  // 一个正在说话的对话气泡 + 三条正在打字的圆头杠，
-  // 正好接住「写一句，改一句」。
-  const brand = el('div', 'welcome-brand');
-  brand.innerHTML = brandMark('full');
-  wrap.append(brand);
+  // 品牌符号不在这里：茶话泡在侧栏顶部（产品的框架上）。
+  // 欢迎屏只留一张主视觉——两个图形叠在对话框正上方，品牌像贴纸，
+  // 主视觉反而被挤成配角。
 
   const role = currentRole();
   const art = el('div', 'welcome-art');
@@ -654,9 +649,9 @@ export function showWelcome(): void {
     wrap.append(el('p', undefined, t('welcome.bodyFriendly')));
   }
 
-  // 阶段一 P0-1：降低开口门槛。主行动只有「开始 3 分钟口语练习」一个，
-  // 下面三级入口按难度递进，每个带一句说明，点一下把起步话填进输入框。
-  wrap.append(startLadder());
+  // 阶段一 P0-1：降低开口门槛。起步入口条常驻在输入框正上方
+  // （见 ui/shell.ts 的 renderStarterStrip）——对话开始后它还在，
+  // 不用回到欢迎页才找得到。
 
   // 为你推荐：档案非空时按角色与喜好生成开场话题，异步挂载不阻塞首屏。
   void mountForYou(wrap);
@@ -732,49 +727,11 @@ function writingWelcome(wrap: HTMLElement): HTMLElement {
 }
 
 /**
- * 首练阶梯：一个主 CTA + 三级入口。
- *
- * 这是欢迎页唯一的主行动区。三级入口从「跟读一句」到「回答一问」到「自由对话」
- * 开放度递增，点任一级都把起步话填进输入框并聚焦——用户按一下发送就说出来了，
- * 不必先弄懂话题 / 模式 / 达标线。跟现有话题 chip 一样只填输入框，不触发发送，
- * 避免 messages.ts 反向依赖 coach.ts 形成循环引用。
+ * 首练阶梯的旧位置已经撤掉：
+ * 起步入口（主 CTA + 三级入口）常驻在输入框正上方，由
+ * `ui/shell.ts` 的 `renderStarterStrip()` 画——对话开始后它还在，
+ * 不用回到欢迎页才找得到；这里只留欢迎页的主视觉与说明。
  */
-function startLadder(): HTMLElement {
-  const ladder = el('div', 'start-ladder');
-
-  const cta = el('button', 'start-cta');
-  cta.type = 'button';
-  cta.append(el('span', 'start-cta-title', t('start.cta')));
-  cta.append(el('span', 'start-cta-hint', t('start.ctaHint')));
-  cta.addEventListener('click', () => {
-    // 主 CTA 默认走「回答一问」：一个问题最容易被接过话去，比空输入框好开口。
-    fillStarter('answer');
-  });
-  ladder.append(cta);
-
-  const steps = el('div', 'start-steps');
-  for (const level of STARTER_LEVELS) {
-    const step = el('button', 'start-step');
-    step.type = 'button';
-    step.dataset.level = level;
-    step.append(el('span', 'start-step-name', t(STARTER_LABEL_KEY[level])));
-    step.append(el('span', 'start-step-hint', t(STARTER_HINT_KEY[level])));
-    step.addEventListener('click', () => fillStarter(level));
-    steps.append(step);
-  }
-  ladder.append(steps);
-  return ladder;
-}
-
-/** 把某一级的起步话填进输入框并聚焦；自由对话留空，只给焦点。 */
-function fillStarter(level: StarterLevel): void {
-  const input = byId<HTMLTextAreaElement>('input');
-  input.value = starterText(level, t);
-  input.style.height = 'auto';
-  input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
-  input.focus();
-  updateSendState();
-}
 
 /** 一个可点的话题按钮：点一下填进输入框，用户还能改。 */
 function topicChip(topic: string): HTMLElement {
