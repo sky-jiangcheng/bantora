@@ -1,0 +1,58 @@
+{
+  "startedAt": "2026-12-30T14:58:49.325Z",
+  "shots": [
+    {
+      "name": "A1-after-cleanup-old",
+      "file": "A1-after-cleanup-old.png",
+      "note": "清理 30 天前的会话之后：置顶仍在、菜单收起",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "A2-after-cleanup-all",
+      "file": "A2-after-cleanup-all.png",
+      "note": "清空全部会话之后：侧栏回到空状态",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    }
+  ],
+  "steps": [
+    {
+      "label": "清理 30 天前的会话（保留置顶）",
+      "ok": true
+    },
+    {
+      "label": "清空全部会话",
+      "ok": true
+    }
+  ],
+  "scenarios": []
+}

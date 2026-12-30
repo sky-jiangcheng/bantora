@@ -1,0 +1,186 @@
+{
+  "startedAt": "2026-12-30T13:13:04.318Z",
+  "shots": [
+    {
+      "name": "01-welcome",
+      "file": "01-welcome.png",
+      "note": "欢迎屏：品牌符号已在侧栏，欢迎屏只剩主视觉",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "02-in-conversation",
+      "file": "02-in-conversation.png",
+      "note": "对话开始之后：起步入口条仍在输入框上方",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "03-writing-mode",
+      "file": "03-writing-mode.png",
+      "note": "写作模式：起步入口条收起",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "04-narrow-960",
+      "file": "04-narrow-960.png",
+      "note": "窄窗 960×720",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\"",
+          "h2#context-title \"Did you make the lemonade yourself, \" \"Did you make the lemonade yourself, or is it a family recipe\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "05-narrow-720",
+      "file": "05-narrow-720.png",
+      "note": "最小窗 720×560",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "h2#context-title \"Did you make the lemonade yourself, \" \"Did you make the lemonade yourself, or is it a family recipe\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "name": "06-english",
+      "file": "06-english.png",
+      "note": "英文界面：入口条重画",
+      "anomalies": {
+        "clipped": [],
+        "overlap": [],
+        "offscreen": [],
+        "tinyTarget": [],
+        "tinyText": [],
+        "truncated": [
+          "span.session-topic \"Talk about a mistake you made and wh\" \"Talk about a mistake you made and what you learned from it\"",
+          "span.session-topic \"Introduce yourself and say which sub\" \"Introduce yourself and say which subject you like best\"",
+          "span.session-topic \"Describe a trip you would like to ta\" \"Describe a trip you would like to take with your family and \"",
+          "span.session-topic \"Write an email to your teacher askin\" \"Write an email to your teacher asking for a day off\""
+        ],
+        "brokenImg": [],
+        "unnamed": [],
+        "hscroll": []
+      },
+      "console": [],
+      "errors": [],
+      "failed": []
+    }
+  ],
+  "steps": [
+    {
+      "label": "品牌符号只留在侧栏",
+      "ok": true
+    },
+    {
+      "label": "起步入口条常驻",
+      "ok": true
+    },
+    {
+      "label": "入口条与输入框不重叠",
+      "ok": true
+    },
+    {
+      "label": "入口条按钮可用",
+      "ok": true
+    },
+    {
+      "label": "开口之后入口条仍在",
+      "ok": true
+    },
+    {
+      "label": "写作模式收起入口条",
+      "ok": true
+    },
+    {
+      "label": "窄窗 960×720",
+      "ok": true
+    },
+    {
+      "label": "最小窗 720×560",
+      "ok": true
+    },
+    {
+      "label": "切英文后入口条重画",
+      "ok": true
+    }
+  ],
+  "scenarios": []
+}
