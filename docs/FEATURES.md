@@ -78,6 +78,8 @@ Both are stored with the score, so **older records can still be copied**. The "c
 | Pin | Pin / unpin |
 | Rename | Change the topic name |
 | Delete | Delete the session and its turns, messages, and scores |
+| Bulk delete | The sidebar's multi-select toggle: entering it puts a checkbox on every row (clicking the row checks it), the bulk bar counts the selection, and "delete selected" removes them in one transaction |
+| One-click cleanup | The "cleanup" group in the filter menu: "clean sessions older than 30 days" keeps pinned sessions, "clear all sessions" removes pinned ones too (two confirmations) |
 | Export | Markdown / JSON |
 | Restore | Rebuild the state machine from the database and replay the conversation, scorecard, and trail |
 | Review | `analyze_session`: break a whole conversation down into highlights, problems (with better phrasings) and next steps |
@@ -217,18 +219,35 @@ Logging uses `tracing`, controlled by `RUST_LOG`; the default is `sololexis=info
 
 ## 11. Desktop interface
 
-- **Left sidebar**: new conversation (⌘T), session search / sort / filter, the session list (grouped by "Today / Yesterday / date", pinned first; two lines per row — the topic, then "score · partner · time"), the profile block at the bottom (level, medals, best score) and a data-boundary notice. The sidebar width is draggable and remembered; narrow windows shrink it automatically without overwriting the preference.
+- **Left sidebar**: at the top the **brand block** — the Bubble Bar symbol (48px, full tier with three bars) + the SoloLexis wordmark + the scene subtitle "A quiet corner for language study" (the window title bar only carries the compact symbol and the macOS menu bar carries the product name; the sidebar brand slot is the one place the brand shows up complete in-app — see `brand/BRAND.md` §7.3). Below it: new conversation (⌘T), session search / sort / filter (with a multi-select toggle and a cleanup group), the session list (grouped by "Today / Yesterday / date", pinned first; two lines per row — the topic, then "score · partner · time"), the profile block at the bottom (level, medals, best score) and a data-boundary notice. The sidebar width is draggable and remembered; narrow windows shrink it automatically without overwriting the preference; when it gets too narrow for a 48px symbol the brand block switches to the compact tier (two bars).
 - **Top bar**: current topic plus "who you are practicing with · turn number"; on the right, the "Conversation / Trail / Insights" view tabs and the settings entry.
-- **Welcome page**: pick who to practice with today (five partners with a one-line relationship), then start from that partner's topics or the sample topics.
+- **Welcome page**: the key visual, one opening line, the topics picked for you and a "More ways to play" section (partner / topics / scenario tasks / voice). The starter entries are not here — they live permanently right above the input box, so they stay visible once the conversation starts.
 - **Conversation view**: user bubbles are right-aligned; teacher messages include the four-dimension scorecard (with the upgraded expression) and action buttons; Yi's Chinese hint is a different bubble sitting next to the English conversation; restoring a session adds a "current question" card at the end of the stream.
 - **Trail view**: four stats (rounds / average / best / latest), a score line chart (pass line, dots jump to the matching detail row) and a collapsible state-machine log.
 - **Insights view**: the mistakes / progress / assessment sub-tabs (see section 4).
-- **Input area**: goal bar, topic templates, dictionary lookup, practice partner / boost / translate, voice input, auto read-aloud and send.
+- **Input area**: a permanent **starter strip** right above the input box ("Write one sentence / Copy a line / Write freely" — one click drops the opening line into the input; it is hidden in writing mode), then the goal bar, topic templates, dictionary lookup, practice partner / boost / translate, voice input, auto read-aloud and send.
 - **Settings view**: six sections in the left rail (model / practice / voice / appearance / sync / data), the selection marked by a single left bar; the content column is capped at 620px and every field is a narrow label column plus the control, with the explanation always under the control (a long sentence in the label column wraps and drags the row height and the control baseline with it). Groups are separated by a horizontal rule instead of a card box — the panel already has a border, and stacking cards on it makes the edges louder than the content. The panel takes focus for screen readers only: the default focus ring is suppressed except for keyboard navigation.
 
 ---
 
-## 12. Tauri commands
+## 12. AI memory profile
+
+The profile holds reusable facts *about the user*; a finished turn may add one.
+
+| Stage | Rule |
+| :--- | :--- |
+| Worth keeping | A deterministic gate runs first: if the user's line normalizes to fewer than 3 characters, or is one-off small talk (hi / 你好 / ok / 测试…), **no model request is sent at all** and nothing enters the profile |
+| What to keep | Reusable facts like "he likes coffee" or "he is preparing for the IELTS speaking test"; only the user's half of the turn is read — what the counterpart answered does not count |
+| Duplicates | Content that normalizes to an existing entry (ignoring whitespace, punctuation, and case) is dropped instead of piling up |
+| Limit | At most **40** AI memories (`MEMORY_AI_LIMIT`); manually written memories do not count against it and are never compressed |
+| Compaction | Over the limit, the newest entries are kept as-is and the oldest batch is merged by the model down to roughly half its size, so the total stays within the limit; when the model is unavailable the batch is left untouched (no data loss) |
+| Manual tidy | Settings → practice section → "tidy profile" runs a dedupe + compaction on demand |
+
+Commands: `delete_memories` (drop specific entries), `compact_memories` (tidy on demand; returns the before/after counts and the limit).
+
+---
+
+## 13. Tauri commands
 
 | Command | Purpose |
 | :--- | :--- |
@@ -252,6 +271,10 @@ Logging uses `tracing`, controlled by `RUST_LOG`; the default is `sololexis=info
 | `list_sessions` / `search_sessions` | List / search; supports sorting and filtering |
 | `set_session_pinned` | Pin / unpin |
 | `rename_session` / `delete_session` | Rename / delete |
+| `delete_sessions` | Bulk delete (one transaction) |
+| `clear_sessions` | One-click cleanup: by age (keeping pinned) or everything (pinned included) |
+| `delete_memories` | Delete specific memory entries |
+| `compact_memories` | Tidy the memory profile (dedupe + compact back to the limit) |
 | `export_session` | Export Markdown / JSON |
 | `low_score_turns` | Mistakes notebook |
 | `tts_speak` | Read aloud (event routing) |
