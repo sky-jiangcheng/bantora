@@ -10,5 +10,10 @@
 	     注意：bundle.iOS.infoPlist 字段类型是「文件路径字符串」，不能写成键值字典。 -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Microphone access is required for voice practice input.</string>
+	<!-- 出口合规：本 App 仅用系统钥匙串与标准 HTTPS/TLS，无受出口管制的非豁免加密
+	     （config.rs 里的 XOR 混淆不是加密）。设为 Boolean NO 后 App Store Connect
+	     不会再让构建卡在 Missing Compliance，TestFlight 外部测试组才能拿到构建。 -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>

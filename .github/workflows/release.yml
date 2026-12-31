@@ -371,7 +371,7 @@ jobs:
           done
           echo "iOS 图标 alpha 校验通过"
 
-      # 校验归档产物（而非仓库源文件）里的麦克风权限声明，避免假绿灯到 TestFlight。
+      # 校验归档产物（而非仓库源文件）里的权限与出口合规声明，避免假绿灯到 TestFlight。
       - name: Verify microphone permission in source plist
         run: |
           for P in src-tauri/Info.ios.plist src-tauri/gen/apple/*_iOS/Info.plist; do
@@ -380,6 +380,15 @@ jobs:
               echo "OK: $P 含 NSMicrophoneUsageDescription"
             else
               echo "WARN: $P 缺失 NSMicrophoneUsageDescription，语音输入会被 iOS 拒绝"
+            fi
+            # 缺失会让 App Store Connect 把构建卡在 Missing Compliance，
+            # 外部测试组公开链接报「此 Beta 版现在不接受任何新的测试人员」。
+            ENV_EXEMPT=$(/usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$P" 2>/dev/null || true)
+            if [ "$ENV_EXEMPT" = "false" ]; then
+              echo "OK: $P 含 ITSAppUsesNonExemptEncryption = NO"
+            else
+              echo "::error::$P 缺失或非 NO 的 ITSAppUsesNonExemptEncryption（当前: ${ENV_EXEMPT:-缺失}），构建会卡在 Missing Compliance"
+              exit 1
             fi
           done
 
@@ -473,6 +482,10 @@ jobs:
           APP_PLIST=$(find "$ARCHIVE/Products/Applications" -maxdepth 2 -name Info.plist | head -1)
           if [ -n "$APP_PLIST" ] && ! /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$APP_PLIST" >/dev/null 2>&1; then
             echo "::error::归档产物缺少 NSMicrophoneUsageDescription，语音输入会崩，中止导出"
+            exit 1
+          fi
+          if [ -n "$APP_PLIST" ] && [ "$(/usr/libexec/PlistBuddy -c "Print :ITSAppUsesNonExemptEncryption" "$APP_PLIST" 2>/dev/null || true)" != "false" ]; then
+            echo "::error::归档产物缺少 ITSAppUsesNonExemptEncryption = NO，上传后会卡在 Missing Compliance，中止导出"
             exit 1
           fi
 
