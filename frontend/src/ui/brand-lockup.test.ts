@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandLockup, LOCKUP_GAP_RATIO, LOCKUP_MARK_PX, lockupGeometry } from './brand-lockup';
+import { brandLockup, LOCKUP_GAP_RATIO, LOCKUP_MARK_PX, LOCKUP_WORD_PX, lockupGeometry } from './brand-lockup';
 import { MARK_FIRST_BAR_WIDTH } from './brand-mark';
 import { WORDMARK_BOX } from './brand-wordmark';
 
@@ -24,9 +24,23 @@ function parseTransform(transform: string): { tx: number; ty: number; scale: num
 }
 
 describe('横排锁标几何', () => {
-  it('完整版的气泡本体不小于 48px（BRAND.md §7.1 的分档下限）', () => {
-    expect(LOCKUP_MARK_PX).toBeGreaterThanOrEqual(48);
-    expect(lockupGeometry('full').bodyHeight).toBe(LOCKUP_MARK_PX);
+  it('侧栏品牌位用紧凑版：符号落在 20–48px 档（BRAND.md §7.1）', () => {
+    expect(LOCKUP_MARK_PX).toBeGreaterThanOrEqual(20);
+    expect(LOCKUP_MARK_PX).toBeLessThanOrEqual(48);
+    expect(lockupGeometry('compact').bodyHeight).toBe(LOCKUP_MARK_PX);
+  });
+
+  it('完整版只在 ≥48px 用（BRAND.md §7.1 的分档下限）', () => {
+    expect(lockupGeometry('full').bodyHeight).toBeGreaterThanOrEqual(48);
+  });
+
+  it('字样高度与符号本体成比例（横排时才压得住）', () => {
+    for (const tier of ['full', 'compact'] as const) {
+      const geometry = lockupGeometry(tier);
+      const ratio = LOCKUP_WORD_PX / geometry.bodyHeight;
+      expect(ratio).toBeGreaterThan(0.4);
+      expect(ratio).toBeLessThan(0.6);
+    }
   });
 
   it('符号右缘到字样左缘的间距 = 2.6 × 首条线宽（BRAND.md §6）', () => {
@@ -43,32 +57,34 @@ describe('横排锁标几何', () => {
   });
 
   it('字样基线与气泡本体底沿的关系照搬锁标资产', () => {
-    const geometry = lockupGeometry('full');
+    const geometry = lockupGeometry('compact');
     const mark = parseTransform(geometry.markTransform);
     const word = parseTransform(geometry.wordTransform);
     const bodyBottom = mark.ty + 92 * mark.scale;
     const gap = bodyBottom - word.ty;
-    expect(gap).toBeCloseTo((ASSET_BASELINE_GAP / ASSET_MARK_SCALE) * mark.scale, 4);
+    expect(gap).toBeCloseTo((ASSET_BASELINE_GAP / ASSET_MARK_SCALE) * mark.scale, 3);
   });
 
-  it('两档共用同一个视框，换档时符号不会缩一圈', () => {
-    expect(lockupGeometry('compact').viewBox).toBe(lockupGeometry('full').viewBox);
-  });
-
-  it('紧凑版的间距比完整版宽（首条杠更粗，间距跟着变）', () => {
-    expect(lockupGeometry('compact').gap).toBeGreaterThan(lockupGeometry('full').gap);
+  it('紧凑版的符号比完整版小一档', () => {
+    expect(lockupGeometry('compact').bodyHeight).toBeLessThan(lockupGeometry('full').bodyHeight);
   });
 
   it('锁标对读屏报出产品名', () => {
-    const svg = brandLockup('full');
+    const svg = brandLockup('compact');
     expect(svg).toContain('role="img"');
     expect(svg).toContain('aria-label="SoloLexis"');
   });
 
   it('锁标不描边、不投影、标识内无渐变（BRAND.md §7.2 红线）', () => {
-    const svg = brandLockup('full');
+    const svg = brandLockup('compact');
     expect(svg).not.toContain('stroke=');
     expect(svg).not.toContain('filter=');
     expect(svg).not.toMatch(/Gradient|gradient/);
+  });
+
+  it('紧凑版是两条杠（§7.1 的分档，不是硬缩的三条杠）', () => {
+    const svg = brandLockup('compact');
+    expect((svg.match(/<rect /g) ?? []).length).toBe(2);
+    expect((brandLockup('full').match(/<rect /g) ?? []).length).toBe(3);
   });
 });

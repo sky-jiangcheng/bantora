@@ -200,12 +200,26 @@ if (lockupWord && lockupDarkWord !== lockupWord) {
 // 横排锁标：组合规则（BRAND.md §6 / §7.1）要在界面里真的成立
 const lockup = read('frontend/src/ui/brand-lockup.ts');
 expectIncludes('frontend/src/ui/brand-lockup.ts', 'LOCKUP_GAP_RATIO = 2.6', '锁标间距比例（2.6 × 首条线宽）');
-const markPx = lockup.match(/LOCKUP_MARK_PX = (\d+)/);
-if (!markPx) {
-  failures.push('frontend/src/ui/brand-lockup.ts：缺少 LOCKUP_MARK_PX（完整版最小尺寸）');
-} else if (Number(markPx[1]) < 48) {
-  failures.push(`frontend/src/ui/brand-lockup.ts：完整版符号 ${markPx[1]}px < 48px（BRAND.md §7.1）`);
+
+// 每档的尺寸写在 SPEC 表里：完整版（三条杠）≥48px，紧凑版（两条杠）20–48px。
+const fullSpec = lockup.match(/full:\s*\{\s*mark:\s*(\d+),\s*word:\s*(\d+)\s*\}/);
+const compactSpec = lockup.match(/compact:\s*\{\s*mark:\s*(\d+),\s*word:\s*(\d+)\s*\}/);
+if (!fullSpec || !compactSpec) {
+  failures.push('frontend/src/ui/brand-lockup.ts：找不到锁标档位规格表（full / compact 的 mark 与 word）');
+} else {
+  const fullMark = Number(fullSpec[1]);
+  const compactMark = Number(compactSpec[1]);
+  if (fullMark < 48) {
+    failures.push(`frontend/src/ui/brand-lockup.ts：完整版符号 ${fullMark}px < 48px（BRAND.md §7.1）`);
+  }
+  if (compactMark < 20 || compactMark > 48) {
+    failures.push(
+      `frontend/src/ui/brand-lockup.ts：紧凑版符号 ${compactMark}px 不在 20–48px 区间（BRAND.md §7.1）`,
+    );
+  }
 }
+// 侧栏品牌位固定用紧凑版：48px 的完整版摆在侧栏里过于抢眼。
+expectIncludes('frontend/src/ui/shell.ts', "brandLockup('compact')", '侧栏品牌位用紧凑版符号（两条杠）');
 
 // 锁标资产里的相对位置：符号组的缩放、字样基线的高度。
 // 界面内联版照搬这组数（brand-lockup.ts 的 BASELINE_GAP = 0.95 / 0.73），

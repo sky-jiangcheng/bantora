@@ -345,49 +345,94 @@ button {
 /* 多选模式：每行前面多一颗勾选框，点整行就是勾上/取消。 */
 .session-check {
   flex: 0 0 auto;
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   margin: 0 8px 0 10px;
   accent-color: var(--accent);
   cursor: pointer;
 }
 
-/* 批量操作条：只在多选模式下出现，平时不占位置。 */
+/* 多选模式下收起每行的「更多」：这时一行的作用是勾选，
+   多出来的那颗操作键只会把话题挤短，还容易被误点。 */
+.sidebar.selecting .row-more {
+  display: none;
+}
+
+/* 批量操作条：只在多选模式下出现，平时不占位置。
+   两行布局：计数独占一行（永远看得见），下面两颗按钮并排。
+   以前计数和三颗按钮挤在同一行，侧栏只有 239px，「已选 N 项」被压成 0 宽。 */
 .side-bulk {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 6px 8px;
+  flex-direction: column;
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--bg-panel);
 }
 
-.side-bulk-count {
-  flex: 1 1 auto;
+.side-bulk-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
   min-width: 0;
-  font-size: 12px;
-  color: var(--text-dim);
+}
+
+.side-bulk-count {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.side-bulk-btn {
+.side-bulk-exit {
   flex: 0 0 auto;
-  padding: 4px 9px;
-  border-radius: 8px;
-  color: var(--text-dim);
-  font-size: 12px;
-  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
+  font-size: var(--fs-sm);
+  color: var(--text-faint);
   transition:
     background-color var(--dur-1) var(--ease),
     color var(--dur-1) var(--ease);
 }
 
-.side-bulk-btn:hover {
+.side-bulk-exit:hover {
   background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* 两颗按钮并排：第一颗按内容宽（但不至于太窄），第二颗吃掉剩下的宽度。 */
+.side-bulk-actions {
+  display: grid;
+  grid-template-columns: minmax(70px, auto) 1fr;
+  gap: var(--sp-2);
+}
+
+.side-bulk-btn {
+  min-height: 30px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  color: var(--text-dim);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    background-color var(--dur-1) var(--ease),
+    border-color var(--dur-1) var(--ease),
+    color var(--dur-1) var(--ease);
+}
+
+.side-bulk-btn:hover:not(:disabled) {
+  background: var(--bg-active);
   color: var(--text);
 }
 
@@ -397,16 +442,22 @@ button {
 }
 
 .side-bulk-btn:disabled:hover {
-  background: none;
+  background: var(--bg-elevated);
   color: var(--text-dim);
 }
 
+/* 危险动作给实底：批量条里那颗「删除所选」要是这一屏最醒目的按钮，
+   用户才敢确认自己删的是哪一批。 */
 .side-bulk-btn--danger {
+  border-color: var(--bad);
+  background: var(--bad-soft);
   color: var(--danger);
+  font-weight: 600;
 }
 
-.side-bulk-btn--danger:hover {
+.side-bulk-btn--danger:hover:not(:disabled) {
   background: var(--bad-soft);
+  border-color: var(--danger);
   color: var(--danger);
 }
 
@@ -2524,23 +2575,32 @@ button {
   color: var(--accent-strong);
 }
 
-/* 顶部统计条：轮次 / 均分 / 最高 / 最新。 */
+/* 顶部概览卡行：轮次 / 均分 / 最高 / 最新 / 达标率。
+   五个格子一行排开：窄了自动折行，不挤成一列。 */
 .tl-stats {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
 }
 
 .tl-stat {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 84px;
+  min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--bg-panel);
+}
+
+.tl-stat-note {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tl-stat-label {
@@ -2554,6 +2614,9 @@ button {
   font-weight: 650;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  /* 数字本身不要底色：.score-good 那条色带是用来当徽标的，
+     铺在统计数字上会读成一块输入框。 */
+  background: transparent;
 }
 
 .tl-stat-value.score-good { color: var(--good); }
@@ -2594,6 +2657,199 @@ button {
 .tl-chart-dot.score-bad { fill: var(--bad); }
 
 .tl-chart-dot:hover { r: 6; }
+
+/* 均分线：比达标线更浅，但它是这一段的「水平线」，该有。 */
+.tl-chart-avglabel {
+  font-family: var(--mono);
+  font-size: var(--fs-xs);
+  fill: var(--text-faint);
+}
+
+/* ---------- 复盘的内容卡 ----------
+   轨迹 / 维度 / 逐轮各一张卡，边界与内距一致，
+   一屏从上到下读下来是同一套语言。 */
+
+.tl-card {
+  margin-bottom: var(--sp-4);
+  padding: var(--sp-5);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+}
+
+.tl-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+
+.tl-card-title {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.tl-card-hint {
+  margin: 0 0 var(--sp-4);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* 维度条：名称 · 条 · 分数。 */
+.tl-dims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.tl-dim {
+  display: grid;
+  grid-template-columns: 88px 1fr 38px;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.tl-dim-name {
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tl-dim-track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--track);
+  overflow: hidden;
+}
+
+.tl-dim-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--good);
+}
+
+.tl-dim-fill.warn { background: var(--warn); }
+.tl-dim-fill.bad { background: var(--bad); }
+
+.tl-dim-score {
+  font-family: var(--mono);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-weakest {
+  margin: var(--sp-4) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+
+/* ---------- 逐轮回看 ---------- */
+
+.tl-rounds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.tl-round {
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg-elevated);
+  transition: background-color var(--dur-2) var(--ease);
+}
+
+.tl-round-flash {
+  background: var(--accent-soft) !important;
+}
+
+.tl-round-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-3);
+}
+
+.tl-round-no {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+.tl-round-score {
+  font-family: var(--mono);
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  padding: 0 8px;
+  border-radius: var(--r-xs);
+}
+
+.tl-round-asked,
+.tl-round-answer {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: baseline;
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.tl-round-tag {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.tl-round-asked-text {
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.tl-round-quote {
+  margin: 0;
+  font-family: var(--font-read);
+  font-size: var(--fs-base);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.tl-round-dims {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.tl-round-better {
+  margin-top: var(--sp-3);
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line-soft);
+}
+
+.tl-round-better-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: 4px;
+}
+
+.tl-round-better-text {
+  font-family: var(--font-read);
+  font-size: var(--fs-base);
+  color: var(--good);
+  overflow-wrap: anywhere;
+}
+
+.tl-more {
+  align-self: flex-start;
+}
 
 /* 明细区折叠开关 */
 .tl-detail-toggle {
@@ -3282,6 +3538,86 @@ button {
   display: grid;
   place-items: center;
   color: var(--text-dim);
+}
+
+/* ---------- 应用内确认弹窗 ----------
+   替掉 window.confirm：Tauri 的 WKWebView 里原生 confirm 不弹窗、直接返回 false，
+   删除 / 清理全被它悄悄吞掉（详见 ui/confirm.ts 的说明）。 */
+
+.confirm-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-5);
+  background: var(--overlay);
+  backdrop-filter: blur(2px);
+  animation: confirm-fade var(--dur-2) var(--ease);
+}
+
+.confirm-panel {
+  width: min(400px, 100%);
+  padding: var(--sp-6);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--bg-panel);
+  box-shadow: var(--shadow-modal);
+  outline: none;
+  animation: confirm-pop var(--dur-2) var(--ease);
+}
+
+.confirm-title {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-xl);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.confirm-message {
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.6;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+}
+
+.confirm-actions .btn {
+  min-width: 88px;
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes confirm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-mask,
+  .confirm-panel {
+    animation: none;
+  }
 }
 
 /* ---------- 局域网同步 ---------- */
@@ -5845,118 +6181,6 @@ button.dict-chip:hover {
   gap: 10px;
 }
 
-.drawer-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.drawer-section-title {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.drawer-summary {
-  padding: 12px 14px;
-  border: 1px solid var(--line-border);
-  border-radius: var(--r-lg);
-  background: var(--surface-panel);
-}
-
-.drawer-summary-row {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  flex-wrap: wrap;
-}
-
-.drawer-summary-round {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-.drawer-summary-total {
-  font-size: var(--fs-2xl);
-  font-weight: 650;
-  color: var(--text-strong);
-}
-
-.drawer-summary-total.pass {
-  color: var(--good);
-}
-
-.drawer-summary-total.needs {
-  color: var(--warn);
-}
-
-.drawer-summary-line {
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-}
-
-.drawer-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.drawer-turn {
-  padding: 12px 14px;
-  border: 1px solid var(--line-border);
-  border-radius: var(--r-lg);
-  background: var(--surface-panel);
-}
-
-.drawer-turn-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-3);
-  margin-bottom: 8px;
-}
-
-.drawer-turn-round {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-.drawer-turn-total {
-  font-size: var(--fs-lg);
-  font-weight: 650;
-  color: var(--text-strong);
-}
-
-.drawer-turn-total.pass {
-  color: var(--good);
-}
-
-.drawer-turn-total.needs {
-  color: var(--warn);
-}
-
-/* 这一轮问的是什么：抽屉里每一轮的开头一句。 */
-.grade-ask {
-  padding: 8px 10px;
-  border-radius: var(--r-md);
-  background: var(--bg-panel);
-  font-size: var(--fs-md);
-  line-height: 1.6;
-  margin-bottom: var(--sp-3);
-}
-
-.grade-ask-label {
-  display: block;
-  margin-bottom: 2px;
-  font-size: var(--fs-xs);
-  color: var(--text-faint);
-}
-
-.grade-ask-text {
-  color: var(--text-read);
-}
 
 /* ---------- 逐句批改（内联在对应那句话下面）---------- */
 

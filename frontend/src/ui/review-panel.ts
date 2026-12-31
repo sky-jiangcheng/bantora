@@ -1,13 +1,14 @@
 /**
  * 批改：抽屉内容 + 逐句内联反馈。
  *
- * 两处呈现的是**同一份数据**（`scores` 表）：
- * - 抽屉（默认收起）：本轮评分汇总 + 逐句批改全文 + 整篇批改；
- * - 对话流：每句话下面贴着它自己的那一条批改。
+ * 两处呈现的是**同一份数据**（`scores` 表），但**同一时刻只摆一处**：
+ * - 对话模式：每句话下面贴着它自己的那一条批改（`renderInlineGrades`），
+ *   右边不再开一栏摆同一批分数卡——同一份数据摆两遍，用户只会当成两回事；
+ * - 写作模式：整篇作文的批改没有逐句内联的地方，它的落点是批改抽屉
+ *   （`refreshArticleGrade`），抽屉入口也只在写作模式出现。
  *
- * 批改栏以前是右侧常驻一列，写第一句之前只有一句占位，白占两成屏宽。
- * 现在它默认收起，要看才从顶栏唤出来；而「这句话写得怎么样」这种就地信息
- * 直接贴在它批的那句话下面——反馈跟着句子走，不必另开一栏去找。
+ * 批改栏以前是右侧常驻一列，写第一句之前只有一句占位，白占两成屏宽；
+ * 现在它在对话模式干脆不存在，只有写作模式才唤得出来。
  *
  * 数据只从 `get_session_history` 取：那一份是落库的权威记录，和成长页里
  * 展开看到的是同一份，不存在「聊天窗里 88、成长页里 85」的错位。
@@ -39,41 +40,32 @@ export function refreshGradeLine(): void {
 }
 
 /**
- * 重画批改抽屉，并把逐句批改贴回对话流里对应的那句话下面。
+ * 重画批改内容，并把逐句批改贴回对话流里对应的那句话下面。
  *
  * 两种模式各读各的库：对话读 `scores`（一句一行），写作读 `article_scores`
- * （一篇一行）。同一抽屉、两套标尺，靠这里分开，界面上不会串味。
+ * （一篇一行）。两套标尺靠这里分开，界面上不会串味。
  */
 export async function refreshGradePanel(): Promise<void> {
-  const body = gradeHost();
-  if (!body) return;
   refreshGradeLine();
   const mine = ++seq;
 
   if (store.mode === 'writing') {
     // 作文卡从 `article_scores` 读回来：重进会话、重启之后，
     // 「第几次批改」和上次的分差都还在，不在前端另存一份计数。
+    const body = gradeHost();
+    if (!body) return;
     await refreshArticleGrade();
     clearInlineGrades();
     return;
   }
 
-  if (!store.session) {
-    body.replaceChildren(emptyState(t('grade.empty'), t('grade.emptyHint')));
-    clearInlineGrades();
-    return;
-  }
+  // 对话模式：抽屉不出现，里面也不留旧内容——
+  // 留着的话，哪天抽屉又被唤出来，用户会看到一份和对话流重复的批改。
+  const body = gradeHost();
+  if (body) body.replaceChildren();
+  clearInlineGrades();
 
-  // 刚发完还没回来：先摆骨架，别让人对着空白等。
-  if (store.busy) {
-    body.replaceChildren(skeleton(t('grade.pending')));
-    return;
-  }
-
-  // 先把已有的卡留在原地（刷新是后台换新，不是清空重来）；
-  // 只有从来没内容时才摆加载占位。
-  if (!body.firstElementChild) body.append(skeleton(t('grade.loading')));
-
+  if (!store.session) return;
   let history: SessionHistory | null = null;
   try {
     history = await api.sessionHistory(store.session.id);
@@ -81,44 +73,7 @@ export async function refreshGradePanel(): Promise<void> {
     history = null;
   }
   if (mine !== seq) return;
-  renderGradeFromHistory(history);
   renderInlineGrades(history);
-}
-
-/**
- * 按一份会话历史画批改抽屉（空态 / 骨架 / 到达三选一）。
- *
- * 单独抽出来是因为它必须是**纯渲染**：数据从哪来（IPC、还是自检页面里的假数据）
- * 不归它管。三态的判断规则只有这一处，界面自检才有意义。
- */
-export function renderGradeFromHistory(history: SessionHistory | null): void {
-  const body = gradeHost();
-  if (!body) return;
-  if (!history) {
-    body.replaceChildren(emptyState(t('grade.failed'), ''));
-    return;
-  }
-  const scored = scoredTurns(history);
-  if (scored.length === 0) {
-    body.replaceChildren(emptyState(t('grade.empty'), t('grade.emptyHint')));
-    return;
-  }
-
-  const wrap = el('div', 'drawer-stack');
-
-  // 本轮评分汇总：这一段会话现在是什么水平。
-  wrap.append(summaryBlock(scored));
-
-  // 逐句批改全文：每一轮的原话与那张分数卡。
-  const listTitle = el('div', 'drawer-section-title', t('drawer.list'));
-  wrap.append(listTitle);
-  const list = el('div', 'drawer-list');
-  for (const { turn, score } of scored) {
-    list.append(turnCard(turn, score));
-  }
-  wrap.append(list);
-
-  body.replaceChildren(wrap);
 }
 
 /**
@@ -168,74 +123,6 @@ function scoredTurns(history: SessionHistory): Array<{ turn: TurnRecord; score: 
   return out.sort((a, b) => a.turn.ordinal - b.turn.ordinal);
 }
 
-/** 本轮评分汇总：这一段会话的轮次、均分、达标线与已尝试次数。 */
-function summaryBlock(scored: Array<{ turn: TurnRecord; score: ScoreRecord }>): HTMLElement {
-  const limits = thresholds(store.config);
-  const latest = scored[scored.length - 1];
-  const box = el('div', 'drawer-summary');
-  box.append(el('div', 'drawer-section-title', t('drawer.summary')));
-
-  const row = el('div', 'drawer-summary-row');
-  row.append(el('span', 'drawer-summary-round', t('grade.round', { n: latest.turn.ordinal })));
-  row.append(
-    el(
-      'span',
-      `drawer-summary-total ${latest.score.total >= limits.confirm ? 'pass' : 'needs'}`,
-      String(latest.score.total),
-    ),
-  );
-  row.append(el('span', 'drawer-summary-line', t('grade.line', { score: limits.confirm })));
-  if (store.snapshot && store.snapshot.attempts > 0) {
-    row.append(
-      el(
-        'span',
-        'drawer-summary-line',
-        t('goal.attempted', { n: store.snapshot.attempts, max: limits.max }),
-      ),
-    );
-  }
-  box.append(row);
-  return box;
-}
-
-/** 抽屉里的一轮：原话 + 那张分数卡。 */
-function turnCard(turn: TurnRecord, score: ScoreRecord): HTMLElement {
-  const wrap = el('div', 'drawer-turn');
-  const head = el('div', 'drawer-turn-head');
-  head.append(el('span', 'drawer-turn-round', t('grade.round', { n: turn.ordinal })));
-  head.append(
-    el(
-      'span',
-      `drawer-turn-total ${score.total >= thresholds(store.config).confirm ? 'pass' : 'needs'}`,
-      String(score.total),
-    ),
-  );
-  wrap.append(head);
-  if (turn.prompt.trim()) {
-    const ask = el('div', 'grade-ask');
-    ask.append(el('span', 'grade-ask-label', t('grade.asked')));
-    ask.append(el('span', 'grade-ask-text', turn.prompt.trim()));
-    wrap.append(ask);
-  }
-  wrap.append(scoreCard(score));
-  return wrap;
-}
-
-/** 分数卡本体：维度、改哪儿、更好的说法。 */
-function scoreCard(score: ScoreRecord): HTMLElement {
-  const passed = score.total >= thresholds(store.config).confirm;
-  return scoreDetails(
-    {
-      dimensions: score.dimensions,
-      total: score.total,
-      comments: [],
-      upgrade: score.upgrade ?? null,
-      alternatives: score.alternatives ?? [],
-    },
-    passed,
-  );
-}
-
 /** 内联的那一条：贴在用户气泡正下方。 */
 function inlineCard(turn: TurnRecord, score: ScoreRecord): HTMLElement {
   const passed = score.total >= thresholds(store.config).confirm;
@@ -268,22 +155,4 @@ function latestScoreOf(scores: ScoreRecord[], turnId: string): ScoreRecord | nul
     if (!best || score.created_at >= best.created_at) best = score;
   }
   return best;
-}
-
-/** 空态：一句说明 + 一句「要做什么」的引导。 */
-function emptyState(title: string, hint: string): HTMLElement {
-  const box = el('div', 'grade-empty');
-  box.append(el('div', 'grade-empty-title', title));
-  if (hint) box.append(el('div', 'grade-empty-hint', hint));
-  return box;
-}
-
-/** 骨架：标题 + 三条占位条，用同一支脉冲动画表示「在算」。 */
-function skeleton(label: string): HTMLElement {
-  const box = el('div', 'grade-skeleton');
-  box.append(el('div', 'grade-skeleton-label', label));
-  const bars = el('div', 'grade-skeleton-bars');
-  for (let i = 0; i < 3; i += 1) bars.append(el('span', 'grade-skeleton-bar'));
-  box.append(bars);
-  return box;
 }

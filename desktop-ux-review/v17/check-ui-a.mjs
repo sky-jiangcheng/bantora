@@ -28,10 +28,18 @@ async function run() {
     }));
     await page.click('#btn-session-filter');
     await settle(page, 400);
-    const dialogsBefore = page.__log.dialogs.length;
     await page.click('#session-filter-menu [data-cleanup="old"]');
+    await settle(page, 400);
+    // 确认由应用自己画（原生 confirm 在 Tauri 的 WKWebView 里不弹窗）。
+    const confirmText = await page.evaluate(() => {
+      const mask = document.querySelector('.confirm-mask');
+      return {
+        title: mask?.querySelector('.confirm-title')?.textContent?.trim() ?? '',
+        message: mask?.querySelector('.confirm-message')?.textContent?.trim() ?? '',
+      };
+    });
+    await page.click('.confirm-actions .btn:not(.btn--ghost)');
     await settle(page, 1000);
-    const lastDialog = page.__log.dialogs.slice(dialogsBefore).join(' | ');
 
     const after = await page.evaluate(() => ({
       rows: document.querySelectorAll('.session-row').length,
@@ -43,14 +51,17 @@ async function run() {
     check('老会话被清掉了', after.rows < before.rows, `清前 ${before.rows} 清后 ${after.rows}`);
     check('置顶的会话留着', after.pinned === before.pinned && before.pinned > 0, JSON.stringify({ before, after }));
     check('界面回报了清理结果', after.toast.length > 0, after.toast);
-    check('确认框写清了天数与「置顶保留」', /30/.test(lastDialog) && /置顶/.test(lastDialog), lastDialog);
+    check(
+      '确认框写清了天数与「置顶保留」',
+      /30/.test(confirmText.message) && /置顶/.test(confirmText.message),
+      `${confirmText.title} / ${confirmText.message}`,
+    );
     check('清理完菜单自动收起', after.menuHidden === true, JSON.stringify(after));
     check('清理完筛选按钮标记为未展开', after.expanded === 'false', String(after.expanded));
   });
   await shot(page, 'A1-after-cleanup-old', '清理 30 天前的会话之后：置顶仍在、菜单收起');
 
   await step(page, '清空全部会话', async () => {
-    const dialogsBefore = page.__log.dialogs.length;
     await page.click('#btn-session-filter');
     await settle(page, 400);
     const menuOpen = await page.evaluate(
@@ -58,8 +69,12 @@ async function run() {
     );
     check('菜单能重新打开', menuOpen === true, String(menuOpen));
     await page.click('#session-filter-menu [data-cleanup="all"]');
+    await settle(page, 400);
+    const confirmText = await page.evaluate(
+      () => document.querySelector('.confirm-message')?.textContent?.trim() ?? '',
+    );
+    await page.click('.confirm-actions .btn:not(.btn--ghost)');
     await settle(page, 1000);
-    const lastDialog = page.__log.dialogs.slice(dialogsBefore).join(' | ');
 
     const after = await page.evaluate(() => ({
       rows: document.querySelectorAll('.session-row').length,
@@ -70,7 +85,7 @@ async function run() {
     check('全部会话都没了', after.rows === 0, `还剩 ${after.rows} 段`);
     check('置顶的也被清掉了', after.pinned === 0, `还剩 ${after.pinned} 段置顶`);
     check('列表显示空状态', after.empty === true, JSON.stringify(after));
-    check('确认框写清了「含置顶」', /置顶/.test(lastDialog), lastDialog);
+    check('确认框写清了「含置顶」', /置顶/.test(confirmText), confirmText);
     check('清空完菜单自动收起', after.menuHidden === true, JSON.stringify(after));
   });
   await shot(page, 'A2-after-cleanup-all', '清空全部会话之后：侧栏回到空状态');

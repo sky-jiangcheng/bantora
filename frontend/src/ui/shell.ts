@@ -20,7 +20,7 @@ import type { InputLang, Mode, Theme, View } from '../lib/types';
 import { bindProfileMenu, profileBlock, renderAwards } from './family';
 import { bindRail, rail, selectRail } from './nav';
 import { coachLabel, currentRole, roleAvatar, rolePicker } from './roles';
-import { brandLockup, LOCKUP_WIDTH, type LockupTier } from './brand-lockup';
+import { brandLockup } from './brand-lockup';
 
 export const THEME_KEY = 'sololexis.theme';
 
@@ -80,8 +80,12 @@ export function setToolsOpen(open: boolean): void {
 /**
  * 右侧批改抽屉的开合。
  *
- * 抽屉默认收起：写第一句之前它只有一句占位，白占两成屏宽。
- * 需要看批改时从顶栏唤出来，看完就收回去。
+ * 抽屉只服务**写作模式**：整篇作文的批改没有逐句内联的地方，它的落点就是
+ * 这栏抽屉（点「批改这篇」会自动打开）。
+ *
+ * 对话模式不提供这栏抽屉——逐句批改已经就地贴在它批的那句话下面
+ * （见 review-panel 的内联批改），右边再摆一遍同一批分数卡，
+ * 就是同一份数据在屏幕上摆两遍。
  */
 export function setDrawerOpen(open: boolean): void {
   byId('drawer').classList.toggle('hidden', !open);
@@ -92,6 +96,18 @@ export function setDrawerOpen(open: boolean): void {
 
 export function toggleDrawer(): void {
   setDrawerOpen(byId('drawer').classList.contains('hidden'));
+}
+
+/**
+ * 批改抽屉入口的可见性：只有写作模式才有这栏抽屉。
+ *
+ * 视图切走或从写作切回对话时，顺手把开着的抽屉收起来——
+ * 它留着只会挡住对话区，还会让人以为那是另一份批改。
+ */
+function syncDrawerButton(): void {
+  const show = store.view === 'practice' && store.mode === 'writing';
+  byId('btn-drawer').classList.toggle('hidden', !show);
+  if (!show) setDrawerOpen(false);
 }
 
 /**
@@ -327,12 +343,20 @@ export function mountShell(): void {
           </div>
         </div>
 
-        <!-- 批量操作条：只在多选模式下出现，平时不占位置。 -->
+        <!-- 批量操作条：只在多选模式下出现，平时不占位置。
+             分两行：计数独占一行，下面两颗按钮各占一格。
+             以前四样东西挤在一行，侧栏只有 239px，「已选 N 项」被三颗按钮
+             压到 0 宽——用户看不见自己选了几项，也点不准「删除所选」。 -->
         <div class="side-bulk hidden" id="session-bulk">
-          <span class="side-bulk-count" id="session-bulk-count"></span>
-          <button class="side-bulk-btn" id="btn-session-select-all" type="button" data-i18n="session.selectAll">全选</button>
-          <button class="side-bulk-btn side-bulk-btn--danger" id="btn-session-delete-selected" type="button" data-i18n="session.deleteSelected">删除所选</button>
-          <button class="side-bulk-btn" id="btn-session-select-exit" type="button" data-i18n="session.selectExit">退出</button>
+          <div class="side-bulk-head">
+            <span class="side-bulk-count" id="session-bulk-count"></span>
+            <button class="side-bulk-exit" id="btn-session-select-exit" type="button"
+              data-i18n="session.selectExit" data-i18n-aria-label="session.selectExit">退出多选</button>
+          </div>
+          <div class="side-bulk-actions">
+            <button class="side-bulk-btn" id="btn-session-select-all" type="button" data-i18n="session.selectAll">全选</button>
+            <button class="side-bulk-btn side-bulk-btn--danger" id="btn-session-delete-selected" type="button" data-i18n="session.deleteSelected">删除所选</button>
+          </div>
         </div>
 
         <div class="side-scroll" id="session-list"></div>
@@ -510,15 +534,14 @@ export function mountShell(): void {
   mountRoleSwitch();
   mountViewNav();
   mountSideBrand();
-  bindSideBrandTier();
 }
 
 /**
  * 侧栏顶部的品牌块：茶话泡符号 + SoloLexis 字标 + 场景副标题。
  *
  * 组合规则见 brand/BRAND.md §6 / §7.3：
- * - 符号用**完整版**（三条杠）；完整版的最小尺寸是 48px（§7.1 分档），
- *   侧栏窄到放不下这个尺寸时换成**紧凑版**（两条杠），而不是把三条杠硬缩小；
+ * - 符号用**紧凑版**（两条杠，40px）：40px 落在 §7.1 的 20–48px 档，
+ *   完整版（三条杠）留给 ≥48px 的场合（应用图标、印刷物料）；
  * - 字样在符号右侧（横排），基线与气泡本体底沿对齐；
  * - 符号本体右缘到字样左缘的间距 = 2.6 × 首条线宽。
  * 字样的几何唯一权威是 `brand/sololexis-lockup.svg`，界面内联版
@@ -530,33 +553,8 @@ export function mountShell(): void {
 function mountSideBrand(): void {
   const host = byId('side-brand-lockup');
   if (!host) return;
-  const tier = sideBrandTier(host);
-  if (host.dataset.tier === tier) return;
-  host.dataset.tier = tier;
-  host.innerHTML = brandLockup(tier);
-}
-
-/**
- * 按可用宽度挑符号档位。
- *
- * 放得下 48px 的完整版就用完整版（三条杠）；放不下换紧凑版（两条杠）。
- * 阈值是锁标的固有宽度——再多一点也还是放不下完整版。
- */
-function sideBrandTier(host: HTMLElement): LockupTier {
-  return host.clientWidth >= LOCKUP_WIDTH ? 'full' : 'compact';
-}
-
-/**
- * 侧栏宽度变了（窗口缩放、用户拖拽把手）要重挑一次档位。
- *
- * 用 ResizeObserver 而不是只听 window resize：拖拽把手改的是 --side-w，
- * 并不触发窗口 resize。
- */
-function bindSideBrandTier(): void {
-  const host = byId('side-brand-lockup');
-  if (!host || typeof ResizeObserver === 'undefined') return;
-  const observer = new ResizeObserver(() => mountSideBrand());
-  observer.observe(host);
+  // 固定紧凑版：侧栏再窄，整块等比缩，缩出来仍在紧凑版的尺寸区间内。
+  host.innerHTML = brandLockup('compact');
 }
 
 /**
@@ -750,6 +748,8 @@ export function applyMode(next: Mode): void {
   renderModeHint();
   // 起步入口条跟着模式走：写作是写一篇文章，没有「先说一句」。
   renderStarterStrip();
+  // 批改抽屉是写作模式的落点：切回对话就收起来，别让同一份批改摆两遍。
+  syncDrawerButton();
   renderGoal();
   renderHeader();
 }
@@ -946,8 +946,9 @@ export function applyViewDom(next: View): void {
     byId(`view-${id}`).classList.toggle('hidden', id !== next);
   }
   selectRail(byId('viewtabs'), next);
-  // 批改抽屉只在练习视图里有意义：别的视图没有「这一轮」可批。
-  byId('btn-drawer').classList.toggle('hidden', next !== 'practice');
+  // 批改抽屉只在写作模式的练习视图里有意义：别的视图没有「这一轮」可批，
+  // 对话模式的批改就地贴在句子下面，不需要另开一栏。
+  syncDrawerButton();
   syncComposerVisibility();
 }
 

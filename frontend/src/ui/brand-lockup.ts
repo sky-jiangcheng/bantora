@@ -4,7 +4,8 @@
  * 组合规则见 brand/BRAND.md §6 / §7.3：
  * - 符号在左、字样在右（横排），字样基线与气泡本体底沿对齐；
  * - 符号本体右缘到字样左缘的间距 = 2.6 × 首条线宽；
- * - 符号用完整版（三条杠）时，气泡本体不小于 48px（§7.1 的分档下限）。
+ * - 符号用**紧凑版**（气泡 + 2 条杠，40px）：40px 落在 §7.1 的 20–48px 档。
+ *   完整版（三条杠）留给 ≥48px 的场合（应用图标、印刷物料）。
  *
  * 几何不是在这儿重新设计的，是从两份权威资产推出来的：
  * - 符号：128 模数（`scripts/render-bubble.py` 是几何唯一权威，
@@ -27,15 +28,29 @@ import {
   MARK_INK_BOTTOM,
   MARK_INK_LEFT,
   MARK_INK_RIGHT,
-  type Tier,
 } from './brand-mark';
 import { WORDMARK_BOX, wordmarkPath } from './brand-wordmark';
 
-/** 侧栏品牌位里气泡本体的目标高度（用户单位 = 屏幕像素）。 */
-export const LOCKUP_MARK_PX = 48;
+/** 横排锁标用到的两档符号（超小版不参与横排组合）。 */
+export type LockupTier = 'full' | 'compact';
 
-/** 字样墨迹的目标高度（用户单位）。 */
-export const LOCKUP_WORD_PX = 24;
+/**
+ * 每一档的规格：符号本体高度 + 字样墨迹高度（用户单位 = 屏幕像素）。
+ *
+ * 尺寸不是审美偏好，是 BRAND.md §7.1 的分档：
+ * - 完整版（三条杠）只在 ≥48px 用；
+ * - 紧凑版（两条杠）用 20–48px。
+ * 侧栏品牌位取 40px 的紧凑版：48px 的完整版摆在 272px 宽的侧栏里过于抢眼，
+ * 收一档既合手册，也把这一行的分量让给会话列表。
+ */
+const SPEC: Record<LockupTier, { mark: number; word: number }> = {
+  full: { mark: 48, word: 24 },
+  compact: { mark: 40, word: 20 },
+};
+
+/** 侧栏品牌位那一档的规格。 */
+export const LOCKUP_MARK_PX = SPEC.compact.mark;
+export const LOCKUP_WORD_PX = SPEC.compact.word;
 
 /** 符号与字样之间的间距 = 2.6 × 首条线宽（BRAND.md §6）。 */
 export const LOCKUP_GAP_RATIO = 2.6;
@@ -66,22 +81,17 @@ export interface LockupGeometry {
   gap: number;
   /** 气泡本体高度（用户单位）。 */
   bodyHeight: number;
-  /** 画布宽（用户单位）。两档共用同一个视框，切换时符号尺寸才不会跳。 */
+  /** 画布宽（用户单位）。 */
   width: number;
   /** 画布高（用户单位）。 */
   height: number;
 }
 
-/**
- * 算出横排锁标的全部几何。
- *
- * 视框宽度取「紧凑版」那一档（间距更大 → 更宽）并让两档共用：
- * 侧栏窄到放不下 48px 的完整版时要换成紧凑版，如果视框跟着变，
- * 符号会在换档的瞬间缩一圈——那一下跳动比它本身更扎眼。
- */
-export function lockupGeometry(tier: Tier = 'full'): LockupGeometry {
-  const markScale = LOCKUP_MARK_PX / (MARK_BODY_BOTTOM - MARK_BODY_TOP);
-  const wordScale = LOCKUP_WORD_PX / WORDMARK_BOX.height;
+/** 算出横排锁标的全部几何。 */
+export function lockupGeometry(tier: LockupTier = 'compact'): LockupGeometry {
+  const spec = SPEC[tier];
+  const markScale = spec.mark / (MARK_BODY_BOTTOM - MARK_BODY_TOP);
+  const wordScale = spec.word / WORDMARK_BOX.height;
 
   const tx = PAD - MARK_INK_LEFT * markScale;
   const ty = PAD - MARK_BODY_TOP * markScale;
@@ -94,12 +104,10 @@ export function lockupGeometry(tier: Tier = 'full'): LockupGeometry {
   const wordLeft = markRight + gap;
   const wx = wordLeft - WORDMARK_BOX.x * wordScale;
 
-  const widest =
-    markRight +
-    LOCKUP_GAP_RATIO * MARK_FIRST_BAR_WIDTH.compact * markScale +
-    WORDMARK_BOX.width * wordScale;
-  const width = Math.ceil(widest + PAD);
-  const height = Math.ceil(ty + MARK_INK_BOTTOM * markScale + PAD);
+  const contentRight = wordLeft + WORDMARK_BOX.width * wordScale;
+  const contentBottom = ty + MARK_INK_BOTTOM * markScale;
+  const width = Math.ceil(contentRight + PAD);
+  const height = Math.ceil(contentBottom + PAD);
 
   return {
     viewBox: `0 0 ${width} ${height}`,
@@ -108,7 +116,7 @@ export function lockupGeometry(tier: Tier = 'full'): LockupGeometry {
     markScale,
     wordScale,
     gap,
-    bodyHeight: LOCKUP_MARK_PX,
+    bodyHeight: spec.mark,
     width,
     height,
   };
@@ -118,26 +126,15 @@ function round(value: number, digits = 3): number {
   return Number(value.toFixed(digits));
 }
 
-/** 锁标在侧栏里用到的两档符号（超小版不参与横排组合）。 */
-export type LockupTier = 'full' | 'compact';
-
-/**
- * 锁标的固有宽度（用户单位 = 屏幕像素）。
- *
- * 两档共用同一个视框，所以这个数不随档位变：侧栏窄到放不下 48px 的完整版时，
- * 换紧凑版（两条杠）而不是把三条杠硬缩到 48px 以下（BRAND.md §7.1 的分档）。
- */
-export const LOCKUP_WIDTH = lockupGeometry('compact').width;
-
 /**
  * 横排锁标：茶话泡 + SoloLexis 字样。
  *
  * 这是文字标识，对读屏要报出名字，所以 role="img" + aria-label。
  *
  * svg 上带 width/height：锁标有自己的固有尺寸，侧栏宽就按固有尺寸摆（不放大），
- * 窄了才由 CSS 的 max-width 缩下去（缩到 48px 以下时档位由界面换成紧凑版）。
+ * 窄了才由 CSS 的 max-width 缩下去。
  */
-export function brandLockup(tier: Tier = 'full'): string {
+export function brandLockup(tier: LockupTier = 'compact'): string {
   const geometry = lockupGeometry(tier);
   return (
     `<svg class="brand-lockup brand-lockup--${tier}" viewBox="${geometry.viewBox}" ` +

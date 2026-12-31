@@ -78,7 +78,7 @@ Both are stored with the score, so **older records can still be copied**. The "c
 | Pin | Pin / unpin |
 | Rename | Change the topic name |
 | Delete | Delete the session and its turns, messages, and scores |
-| Bulk delete | The sidebar's multi-select toggle: entering it puts a checkbox on every row (clicking the row checks it), the bulk bar counts the selection, and "delete selected" removes them in one transaction |
+| Bulk delete | The sidebar's multi-select toggle: entering it puts a checkbox on every row (clicking the row checks it). The bulk bar is two rows — the top one holds the "N selected" count and "exit multi-select", the bottom one holds "select all / delete selected" (delete is a solid warning button). The count owns its own row and is always readable; the buttons get one cell each and a ≥30px touch target instead of squeezing each other. "Delete selected" removes them in one transaction |
 | One-click cleanup | The "cleanup" group in the filter menu: "clean sessions older than 30 days" keeps pinned sessions, "clear all sessions" removes pinned ones too (two confirmations) |
 | Export | Markdown / JSON |
 | Restore | Rebuild the state machine from the database and replay the conversation, scorecard, and trail |
@@ -87,6 +87,16 @@ Both are stored with the score, so **older records can still be copied**. The "c
 | Score | Every session carries its latest score (`last_score`); the list shows "score · partner · time" on a second line |
 
 All session operations live in the left sidebar.
+
+> **Destructive actions are confirmed by an in-app dialog** (`frontend/src/ui/confirm.ts`), not by the
+> native `window.confirm`. The Tauri desktop app runs in a WKWebView and wry's `WKUIDelegate` implements
+> only the file-upload and media-permission methods — not
+> `runJavaScriptConfirmPanelWithMessage` — so WebKit **shows no panel and returns false immediately**
+> (verified on this machine with Swift + WKWebView reproducing wry's delegate setup).
+> Every delete / cleanup was therefore aborted before it reached the backend, which is exactly what the
+> user saw as "nothing happens, nothing gets deleted".
+> The in-app dialog uses the app's own tokens and copy: Esc cancels, dangerous actions focus "cancel"
+> first, and focus returns to the button that opened it.
 
 ---
 
@@ -117,6 +127,24 @@ Assessment samples mix two genres: single sentences (one per line) and whole ess
 - The assessment lives under "Insights → Assessment", expanded by default (collapsible, preference stored locally), refreshable by hand; it does not throttle by time but by the material fingerprint, reusing the cache silently at start-up and on tab switches;
 - Both are produced by the model; the backend only assembles the material and tolerates imperfect output;
 - Recommended partners are restricted to the ones that actually exist in the product (teacher / classmate / mum / dad / friend).
+
+### The four blocks of the Review tab
+
+The "Review" entry in the top navigation talks about **this one session** (a different level from
+"Insights", which covers all history). Top to bottom:
+
+1. **Overview**: rounds / average (with the pass line) / best (with which round it came from) /
+   latest (with the delta against the previous round) / pass rate;
+2. **Score trail**: a line with an area fill, the pass line and the average line; clicking a dot
+   jumps to the matching round card;
+3. **Weakest dimensions**: the average per dimension for this session, with the shortest one called
+   out — a high total does not mean there is no weak spot;
+4. **Round by round**: what was asked, what the learner wrote, the four dimension scores and the
+   "better phrasing" (one click copies it into the composer); more than 8 rounds need "load more".
+
+Verdicts always come from the backend's authoritative record; the frontend only aggregates for
+display (average, per-dimension average, pass rate). Business rules stay in the Rust core.
+The raw state-machine trail sits at the very bottom, collapsed by default.
 
 ---
 
@@ -219,10 +247,11 @@ Logging uses `tracing`, controlled by `RUST_LOG`; the default is `sololexis=info
 
 ## 11. Desktop interface
 
-- **Left sidebar**: at the top the **brand block** — the Bubble Bar symbol (48px, full tier with three bars) + the SoloLexis wordmark + the scene subtitle "A quiet corner for language study" (the window title bar only carries the compact symbol and the macOS menu bar carries the product name; the sidebar brand slot is the one place the brand shows up complete in-app — see `brand/BRAND.md` §7.3). Below it: new conversation (⌘T), session search / sort / filter (with a multi-select toggle and a cleanup group), the session list (grouped by "Today / Yesterday / date", pinned first; two lines per row — the topic, then "score · partner · time"), the profile block at the bottom (level, medals, best score) and a data-boundary notice. The sidebar width is draggable and remembered; narrow windows shrink it automatically without overwriting the preference; when it gets too narrow for a 48px symbol the brand block switches to the compact tier (two bars).
+- **Left sidebar**: at the top the **brand block** — the Bubble Bar symbol (40px, compact tier with two bars) + the SoloLexis wordmark (20px) + the scene subtitle "A quiet corner for language study" (the window title bar only carries the compact symbol and the macOS menu bar carries the product name; the sidebar brand slot is the one place the brand shows up complete in-app — see `brand/BRAND.md` §7.3). Below it: new conversation (⌘T), session search / sort / filter (with a multi-select toggle and a cleanup group), the session list (grouped by "Today / Yesterday / date", pinned first; two lines per row — the topic, then "score · partner · time"). Entering multi-select puts a bulk bar at the bottom of the sidebar: the top row holds the always-readable "N selected" count and "exit multi-select", the bottom row holds the "select all / delete selected" buttons, the profile block at the bottom (level, medals, best score) and a data-boundary notice. The sidebar width is draggable and remembered; narrow windows shrink it automatically without overwriting the preference; the brand block scales down with the sidebar instead of switching tiers or squeezing the bars.
 - **Top bar**: current topic plus "who you are practicing with · turn number"; on the right, the "Conversation / Trail / Insights" view tabs and the settings entry.
 - **Welcome page**: the key visual, one opening line, the topics picked for you and a "More ways to play" section (partner / topics / scenario tasks / voice). The starter entries are not here — they live permanently right above the input box, so they stay visible once the conversation starts.
 - **Conversation view**: user bubbles are right-aligned; teacher messages include the four-dimension scorecard (with the upgraded expression) and action buttons; Yi's Chinese hint is a different bubble sitting next to the English conversation; restoring a session adds a "current question" card at the end of the stream.
+- **Where the grading shows up**: in dialogue mode each grading is pinned **right under the sentence it grades**, and there is no second column on the right repeating the same scorecards — the same data shown twice reads as two different results. Writing mode has no per-sentence inline spot, so the whole-article grading lands in the right-hand drawer (the top bar's grading button only appears in writing mode).
 - **Trail view**: four stats (rounds / average / best / latest), a score line chart (pass line, dots jump to the matching detail row) and a collapsible state-machine log.
 - **Insights view**: the mistakes / progress / assessment sub-tabs (see section 4).
 - **Input area**: a permanent **starter strip** right above the input box ("Write one sentence / Copy a line / Write freely" — one click drops the opening line into the input; it is hidden in writing mode), then the goal bar, topic templates, dictionary lookup, practice partner / boost / translate, voice input, auto read-aloud and send.

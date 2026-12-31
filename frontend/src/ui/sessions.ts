@@ -33,6 +33,7 @@ import { coachLabel, setRoleInfos } from './roles';
 import { renderMic } from './voice';
 import { openReview } from './review';
 import { refreshGradePanel } from './review-panel';
+import { confirmAction } from './confirm';
 
 export const ACTIVE_KEY = 'sololexis.activeSession';
 export const SORT_KEY = 'sololexis.sessionSort';
@@ -96,7 +97,13 @@ function toggleSelected(id: string): void {
 async function deleteSelected(): Promise<void> {
   const ids = Array.from(selected);
   if (ids.length === 0) return;
-  if (!window.confirm(t('session.deleteSelectedConfirm', { count: ids.length }))) return;
+  const ok = await confirmAction({
+    title: t('session.deleteSelectedTitle'),
+    message: t('session.deleteSelectedConfirm', { count: ids.length }),
+    confirmLabel: t('session.delete'),
+    danger: true,
+  });
+  if (!ok) return;
   try {
     const removed = await api.deleteSessions(ids);
     selected.clear();
@@ -121,7 +128,12 @@ async function cleanupSessions(kind: 'old' | 'all'): Promise<void> {
   const question = old
     ? t('session.cleanupOldConfirm', { days: CLEANUP_OLD_DAYS })
     : t('session.cleanupAllConfirm');
-  if (!window.confirm(question)) return;
+  const ok = await confirmAction({
+    title: old ? t('session.cleanupOldTitle') : t('session.cleanupAllTitle'),
+    message: question,
+    danger: true,
+  });
+  if (!ok) return;
   try {
     const removed = await api.clearSessions(before, old);
     selected.clear();
@@ -265,6 +277,9 @@ export function dayLabel(ts: number): string {
 export function renderSessions(): void {
   const list = byId('session-list');
   list.replaceChildren();
+  // 批量条跟着列表走：会话数变了（「全选 / 取消全选」的措辞），
+  // 计数和按钮可用状态都得跟上，不能等用户点一下才更新。
+  renderBulkBar();
   const query =
     (document.getElementById('session-search') as HTMLInputElement | null)?.value.trim() ?? '';
   if (store.sessions.length === 0) {
@@ -554,7 +569,13 @@ async function exportSession(s: Session, format: 'markdown' | 'json'): Promise<v
 }
 
 async function removeSession(s: Session): Promise<void> {
-  if (!window.confirm(t('delete.confirm', { topic: s.topic }))) return;
+  const ok = await confirmAction({
+    title: t('session.deleteOneTitle'),
+    message: t('delete.confirm', { topic: s.topic }),
+    confirmLabel: t('session.delete'),
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await api.deleteSession(s.id);
     store.sessions = store.sessions.filter((x) => x.id !== s.id);

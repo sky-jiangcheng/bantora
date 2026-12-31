@@ -463,7 +463,7 @@ export async function runScore(
   renderHeader();
   updateSendState();
 
-  // 这一轮刚说完：批改栏先摆骨架，等后台算完由 grading 自己换成分数。
+  // 这一轮刚说完：把已有的批改贴回各自那句话下面，等后台算完由 grading 自己补上这一轮的。
   void refreshGradePanel();
   // 对话已经结束，现在才轮到评分与记忆提取。不 await：它们只影响后台数据。
   void backfillScores();

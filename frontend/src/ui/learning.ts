@@ -27,6 +27,7 @@ import {
 import { criteriaFor, goalFor, SCENARIOS } from '../lib/scenarios';
 import { asrLanguage } from '../lib/voiceLang';
 import { store } from '../state/store';
+import { confirmAction } from './confirm';
 
 // 欢迎页与洞察可能同时挂载，同一单元的参考请求复用，避免切页重复计费。
 const referenceRequests = new Map<string, Promise<string>>();
@@ -126,12 +127,12 @@ export function learningPanel(): HTMLElement {
     );
     host.append(
       button(t('learning.panel.resetDamaged'), async () => {
-        if (
-          !window.confirm(
-            t('learning.panel.resetConfirm'),
-          )
-        )
-          return;
+        const ok = await confirmAction({
+          title: t('learning.panel.resetTitle'),
+          message: t('learning.panel.resetConfirm'),
+          danger: true,
+        });
+        if (!ok) return;
         await clearLearningUnits();
       }),
     );
@@ -499,12 +500,13 @@ export function learningPanel(): HTMLElement {
 
       host.append(
         button(t('learning.panel.delete'), async () => {
-          if (
-            !window.confirm(
-              t('learning.panel.deleteConfirm'),
-            )
-          )
-            return;
+          const ok = await confirmAction({
+            title: t('learning.panel.deleteTitle'),
+            message: t('learning.panel.deleteConfirm'),
+            confirmLabel: t('learning.panel.delete'),
+            danger: true,
+          });
+          if (!ok) return;
           const target = current;
           if (!target) return;
           await deleteLearningUnit(target.id);
@@ -528,12 +530,12 @@ export function learningPanel(): HTMLElement {
           return;
         }
         const units = learningBackupUnits(JSON.parse(await picked.text()));
-        if (
-          !window.confirm(
-            t('learning.panel.importConfirm'),
-          )
-        )
-          return;
+        const ok = await confirmAction({
+          title: t('learning.panel.importTitle'),
+          message: t('learning.panel.importConfirm'),
+          confirmLabel: t('learning.panel.import'),
+        });
+        if (!ok) return;
         await replaceLearningUnits(units);
       }),
     );
