@@ -245,6 +245,38 @@ jobs:
         with:
           fetch-depth: 0
 
+      # 90725: 2027-04 起 App Store Connect 要求 iOS 27 SDK+。
+      # 探测 runner 上已安装的最高 Xcode 27+ 并用 DEVELOPER_DIR 切过去；
+      # 若镜像尚未提供 Xcode 27，只告警不中断，避免硬编码路径把构建打挂。
+      - name: Select Xcode 27+ SDK
+        run: |
+          XCODE=$(python3 - <<'PY'
+          import glob, os, plistlib
+          best = None
+          for app in glob.glob('/Applications/Xcode*.app'):
+              p = os.path.join(app, 'Contents/Info.plist')
+              if not os.path.isfile(p):
+                  continue
+              try:
+                  v = plistlib.load(open(p, 'rb')).get('CFBundleShortVersionString', '')
+                  parts = tuple(int(x) for x in v.split('.')[:2])
+              except Exception:
+                  continue
+              if parts[0] >= 27 and (best is None or parts > best[0]):
+                  best = (parts, app)
+          print(best[1] if best else '')
+          PY
+          )
+          if [ -n "$XCODE" ]; then
+            echo "DEVELOPER_DIR=$XCODE/Contents/Developer" >> "$GITHUB_ENV"
+            export DEVELOPER_DIR="$XCODE/Contents/Developer"
+            echo "Selected Xcode: $XCODE"
+          else
+            echo "::warning::Runner 未安装 Xcode 27+，本次仍使用旧 SDK（90725；2027-04 起会被 App Store Connect 拒绝）"
+          fi
+          echo "xcodebuild: $(xcodebuild -version | tr '\n' ' ')"
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+
       - name: Install Rust targets
         run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
 
