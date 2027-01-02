@@ -458,6 +458,18 @@ jobs:
           print("Xcode signing configured")
           PYEOF
 
+      # Tauri 的 ios init 合并 Info.ios.plist 时不会带入布尔型出口合规键，
+      # 直接对生成后的 Xcode Info.plist 注入，确保归档产物一定有
+      # ITSAppUsesNonExemptEncryption = NO（否则会卡在 Missing Compliance）。
+      - name: Inject export compliance into generated Info.plist
+        run: |
+          for P in src-tauri/gen/apple/*_iOS/Info.plist; do
+            [ -f "$P" ] || continue
+            /usr/libexec/PlistBuddy -c "Delete :ITSAppUsesNonExemptEncryption" "$P" >/dev/null 2>&1 || true
+            /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$P"
+            echo "OK: $P 已注入 ITSAppUsesNonExemptEncryption = NO"
+          done
+
       - name: Build iOS archive
         env:
           APPLE_DEVELOPMENT_TEAM: ${{ secrets.APPLE_TEAM_ID }}
